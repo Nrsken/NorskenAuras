@@ -9,6 +9,7 @@ local tostring = tostring
 local tonumber = tonumber
 
 local GetItemIconByID = C_Item.GetItemIconByID
+local GetItemNameByID = C_Item.GetItemNameByID
 
 local Shared = NRSKNUI.CDMOptions
 local ITEMS = Shared.ITEMS
@@ -75,11 +76,13 @@ function TriggerRows.item(card, typeRow, display, trigger, id, apply)
                 card:Rebuild()
             end,
         })
+        local name = trigger.ItemID and GetItemNameByID(trigger.ItemID)
         itemRow:Icon({
-            width = 0.1,
+            width = 0.5,
             size = 24,
             yOffset = -14,
             texture = trigger.ItemID and GetItemIconByID(trigger.ItemID) or QUESTION_MARK,
+            text = name and { text = name } or nil,
             tooltip = function(tooltip)
                 if trigger.ItemID then tooltip:SetItemByID(trigger.ItemID) end
             end,
