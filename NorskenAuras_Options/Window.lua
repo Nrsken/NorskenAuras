@@ -67,6 +67,8 @@ window = GUI:CreateGUIWindow({
     end,
     onClose = function()
         NRSKNUI.GUIOpen = false
+        -- The box goes before the previews end, else it follows its display away for a frame
+        NRSKNUI.Anchors:SetBox(nil)
         NRSKNUI:PromptPendingReload()
         PreviewManager:SetGUIOpen(false)
     end,
