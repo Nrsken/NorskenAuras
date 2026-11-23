@@ -435,6 +435,16 @@ local function RuleWants(check, index)
     return check.trigger == index and check.value ~= false
 end
 
+-- Only these can be combined, shown by the display itself or animated on its frame
+---@param display CDMDisplay
+---@return boolean
+local function HasReadableTrigger(display)
+    for _, trigger in ipairs(display.Triggers) do
+        if not CDM.TriggerTypes[trigger.Type].Secret then return true end
+    end
+    return false
+end
+
 -- A rule that wants no readable trigger active never shows
 ---@param display CDMDisplay
 ---@return boolean
@@ -534,11 +544,91 @@ function CDM:SelectLayer(frame, display)
     frame.hasActive = frame.activeLayer ~= nil or maybeAura
 end
 
+---@param display CDMDisplay
+---@param shown boolean
+local function PlayActions(display, shown)
+    local action = display.Actions[shown and 'Show' or 'Hide']
+    if action.Sound ~= 'None' then
+        NRSKNUI:PlaySafeSound(action.Sound, action.Channel)
+    end
+end
+
+-- The layer a Finish held up goes, unless it's the one showing again
+---@param frame CDMIcon
+local function EndFinish(frame)
+    local layer = frame.finishLayer
+    if not layer then return end
+
+    frame.finishLayer = nil
+    if layer ~= frame.activeLayer then
+        layer:Hide()
+    end
+end
+
+-- Actions and animations follow the frame's own layers, an aura's button plays its own
+-- A preview plays Start and Main without sounds, the pass after it only takes the state
+---@param frame CDMIcon
+---@param visible boolean
+---@param live boolean loaded and not previewed
+local function PlayEdges(frame, visible, live)
+    local animator = frame.animator
+    if not live then
+        frame.ownShown = nil
+        if animator and frame.shown == false then
+            animator:Sync(false)
+        elseif animator and frame.shown and not animator.shown then
+            -- A preview plays what the display does as it shows, sounds stay quiet
+            animator:Show()
+        end
+        return
+    end
+
+    local own = visible and frame.activeLayer ~= nil
+    local was = frame.ownShown
+    frame.ownShown = own
+    if own then
+        frame.lastLayer = frame.activeLayer
+    end
+    if was == nil or was == own then
+        if animator and not animator:IsFinishing() then
+            animator:Sync(own)
+        end
+        return
+    end
+
+    PlayActions(frame.display, own)
+    if not animator then return end
+
+    if own then
+        animator:Show()
+    elseif visible or not animator.finish then
+        -- Nothing holds the hide without a Finish or while an aura keeps the frame up
+        animator:Sync(false)
+    else
+        frame.finishLayer = frame.lastLayer
+        animator:Hide(frame.finishDone)
+    end
+end
+
 ---Shown while loaded and active or while previewed, a hidden icon frees its group slot
+---A Finish holds the hide, keeping its last layer up, until it ends
 ---@param id string
 ---@param frame CDMIcon
 function CDM:ApplyVisibility(id, frame)
     local visible = frame.shown and (self.previewing or (frame.hasActive and not frame.forceHidden)) or false
+    PlayEdges(frame, visible, frame.shown and not self.previewing)
+
+    local animator = frame.animator
+    if animator and animator:IsFinishing() then
+        if not visible then
+            -- SelectLayer hid it this pass
+            frame.finishLayer:Show()
+            return
+        end
+        animator:Sync(false)
+    end
+    EndFinish(frame)
+
     local group = frame.groupId and self.containers[frame.groupId]
 
     if group and group.isChain then
@@ -788,3 +878,4 @@ CDM.SPELL_TYPES = SPELL_TYPES
 CDM.TriggerTypes = TriggerTypes
 CDM.RuleWants = RuleWants -- The options mark a trigger the rule doesn't want
 CDM.RuleCanShow = RuleCanShow -- The options and GetWarnings, which sits above it
+CDM.HasReadableTrigger = HasReadableTrigger

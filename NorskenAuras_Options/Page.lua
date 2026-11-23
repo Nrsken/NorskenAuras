@@ -13,6 +13,8 @@ local select = select
 local Shared = NRSKNUI.CDMOptions
 local AURA_GROUP_TABS = Shared.AURA_GROUP_TABS
 local Applier = Shared.Applier
+local BuildActionsTab = Shared.BuildActionsTab
+local BuildAnimationTab = Shared.BuildAnimationTab
 local BuildDisplayTab = Shared.BuildDisplayTab
 local BuildGroupTab = Shared.BuildGroupTab
 local BuildImportPage = Shared.BuildImportPage
@@ -65,6 +67,9 @@ GUI:RegisterPage(PAGE, {
         },
         onSelectionChanged = function(key)
             CDM:SetSelectionPreview(CDM:Get(key) and key or nil)
+            if CDM:Get(key) then
+                CDM:ReplayAnimation((EditTargets(key)))
+            end
             UpdateBox()
         end,
         onToggleExpanded = function(key, expanded)
@@ -213,6 +218,10 @@ GUI:RegisterPage(PAGE, {
             BuildAuraGroupTriggerTab(page, itemKey)
         elseif tabId == 'conditions' then
             NRSKNUI.CDMConditionsTab:Build(page, itemKey, Applier(itemKey), TriggerTitle, TriggerChip)
+        elseif tabId == 'actions' then
+            BuildActionsTab(page, itemKey)
+        elseif tabId == 'animation' then
+            BuildAnimationTab(page, itemKey)
         elseif tabId == 'load' then
             BuildLoadTab(page, itemKey)
         elseif tabId == 'information' then

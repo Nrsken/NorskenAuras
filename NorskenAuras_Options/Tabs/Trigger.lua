@@ -43,6 +43,7 @@ local function BuildTriggerTab(page, id)
             fn()
             NormalizeAuraTypes(display)
             CDM:ConformActivation(display)
+            CDM:ConformAnimation(display)
             apply(Apply.All)
             card:Rebuild()
         end
@@ -71,12 +72,7 @@ local function BuildTriggerTab(page, id)
                 local several = combined[2] ~= nil
 
                 -- A rule can only want triggers the game lets us read
-                local readable = false
-                for _, trigger in ipairs(triggers) do
-                    if not CDM.TriggerTypes[trigger.Type].Secret then
-                        readable = true
-                    end
-                end
+                local readable = CDM.HasReadableTrigger(display)
 
                 local choices = {}
                 for _, choice in ipairs(CDM.ACTIVATION) do

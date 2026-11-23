@@ -62,6 +62,8 @@ local NOT_DISPLAY = {
     DynamicTrigger = true,
     Conditions = true,
     Load = true,
+    Actions = true,
+    Animation = true,
     Trigger = true, -- An aura group's one trigger
 }
 
@@ -70,6 +72,8 @@ local PART_KEYS = {
     trigger = { 'Triggers', 'Activation', 'ActivationCheck', 'DynamicTrigger', 'Trigger' },
     conditions = { 'Conditions' },
     load = { 'Load' },
+    actions = { 'Actions' },
+    animation = { 'Animation' },
 }
 
 -- Ids --
@@ -495,6 +499,8 @@ function CDM:CreateIcon(name, trigger, parentId)
         Style = CopyTable(NRSKNUI.ICON_STYLE_TEMPLATE),
         SubRegions = CDM:DefaultIconSubRegions(),
         Load = NRSKNUI.LoadConditions:GetDefaults(),
+        Animation = CopyTable(NRSKNUI.ANIMATION_TEMPLATE),
+        Actions = CopyTable(CDM.ACTIONS_TEMPLATE),
     }
     StartDisplay(display)
     Store()[id] = display
@@ -522,6 +528,8 @@ function CDM:CreateBar(name, trigger, parentId)
         Style = CopyTable(CDM.BAR_STYLE_TEMPLATE),
         SubRegions = CDM:DefaultBarSubRegions(),
         Load = NRSKNUI.LoadConditions:GetDefaults(),
+        Animation = CopyTable(NRSKNUI.ANIMATION_TEMPLATE),
+        Actions = CopyTable(CDM.ACTIONS_TEMPLATE),
     }
     StartDisplay(display)
     Store()[id] = display
@@ -550,6 +558,8 @@ function CDM:CreateText(name, trigger, parentId)
         Style = CopyTable(CDM.TEXT_STYLE_TEMPLATE),
         SubRegions = { NRSKNUI:NewSubRegion('text', { FontSize = 20, Justify = 'LEFT' }) },
         Load = NRSKNUI.LoadConditions:GetDefaults(),
+        Animation = CopyTable(NRSKNUI.ANIMATION_TEMPLATE),
+        Actions = CopyTable(CDM.ACTIONS_TEMPLATE),
     }
     StartDisplay(display)
     Store()[id] = display
@@ -749,6 +759,28 @@ function CDM:Delete(id, keepChildren)
     end
 end
 
+-- What a display takes --
+
+---Its auras show and hide by the game alone, through aura buttons
+---@param display CDMDisplay
+---@return boolean
+function CDM.HasAura(display)
+    if display.type == 'auragroup' then return true end
+
+    for _, trigger in ipairs(display.Triggers) do
+        if trigger.Type == 'aura' or trigger.Type == 'auraoverlay' then return true end
+    end
+    return false
+end
+
+---Whether it can take a scaling preset, which a text or an aura button can't draw right
+---A bar matching a group's width has no size of its own to scale from
+---@param display CDMDisplay
+---@return boolean
+function CDM.TakesScaling(display)
+    return display.type ~= 'text' and not display.MatchWidth and not CDM.HasAura(display)
+end
+
 -- Pasting --
 
 ---@param source CDMDisplay
@@ -792,6 +824,14 @@ local function PartFits(source, target, part)
         local takes = CDM.DISPLAY_TRIGGERS[target.type]
         for _, trigger in ipairs(source.Triggers) do
             if not CDM.IsChoice(takes, trigger.Type) then return false end
+        end
+        return true
+    end
+
+    if part == 'animation' then
+        if CDM.TakesScaling(target) then return true end
+        for phase, slot in pairs(source.Animation) do
+            if NRSKNUI:AnimationPresetScales(phase, slot.Preset) then return false end
         end
         return true
     end

@@ -56,6 +56,16 @@ end
 
 -- Configure --
 
+-- A fitting text display's text pins where its frame hangs, any other by its justify
+---@param layer CDMLayer
+---@param element NorskenCore.SubElement
+---@return string?
+local function TextPin(layer, element)
+    if not layer.isText then return nil end
+
+    return layer.owner.fitPin or TEXT_PINS[element.Justify]
+end
+
 -- Times and power values can be secret, so only a binding or SetFormattedText shows them
 
 ---@param layer CDMLayer
@@ -360,7 +370,7 @@ function CDM:StyleTextCopy(layer, ordinal, copy, parent, name, triggers)
 
     local fs = copy.fs
     fs:SetFontStyle(element, element.FontSize, nil, nil, true)
-    NRSKNUI:PlaceText(fs, element, layer.isBar and layer.Bar or layer, layer.isText and TEXT_PINS[element.Justify] or nil)
+    NRSKNUI:PlaceText(fs, element, layer.isBar and layer.Bar or layer, TextPin(layer, element))
     fs:SetTextColor(unpack(element.Color))
     fs:SetShown(element.Enabled)
 
@@ -439,7 +449,7 @@ end
 CDM.Text = {
     Acquire = AcquireText,
     Configure = ConfigureText,
-    PINS = TEXT_PINS,
+    Pin = TextPin,
     TIME_SCALES = TIME_SCALES,
     TimeCurve = TimeCurve,
 }

@@ -277,7 +277,7 @@ function CDM:EvaluateConditions(id, frame, display)
     local alpha = overrides.alpha
     overrides.alpha = nil
     if alpha ~= nil or frame.conditionAlpha ~= nil then
-        frame:SetAlpha(alpha or frame.style.Alpha)
+        CDM.SetFrameAlpha(frame, alpha or frame.style.Alpha)
     end
     frame.conditionAlpha = alpha
 

@@ -118,12 +118,15 @@ local COPY_PARTS = {
     { part = 'display',    text = L['Display'],    paste = L['Paste Display Settings'] },
     { part = 'trigger',    text = L['Trigger'],    paste = L['Paste Trigger Settings'] },
     { part = 'conditions', text = L['Conditions'], paste = L['Paste Condition Settings'] },
+    { part = 'actions',    text = L['Actions'],    paste = L['Paste Action Settings'] },
+    { part = 'animation',  text = L['Animations'], paste = L['Paste Animation Settings'] },
     { part = 'load',       text = L['Load'],       paste = L['Paste Load Settings'] },
 }
 local GROUP_PARTS = {
     { part = 'group', text = L['Group'], paste = L['Paste Group Settings'] },
 }
-local AURA_GROUP_PARTS = { COPY_PARTS[1], COPY_PARTS[2], COPY_PARTS[3], COPY_PARTS[5] } -- an aura group has no conditions
+-- An aura group has no conditions or actions
+local AURA_GROUP_PARTS = { COPY_PARTS[1], COPY_PARTS[2], COPY_PARTS[3], COPY_PARTS[6], COPY_PARTS[7] }
 
 local clipboard ---@type { source: table, part: table }? -- kept for the session only
 

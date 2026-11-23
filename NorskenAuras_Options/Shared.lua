@@ -32,14 +32,18 @@ local TABS = {
     { id = 'display',     text = L['Display'] },
     { id = 'trigger',     text = L['Trigger'] },
     { id = 'conditions',  text = L['Conditions'] },
+    { id = 'actions',     text = L['Actions'] },
+    { id = 'animation',   text = L['Animations'] },
     { id = 'load',        text = L['Load'] },
     { id = 'information', text = L['Information'] },
 }
 
 -- Several picked rows edit together, in the WA style: only what every display has, nothing that is one display's own.
 local MULTI_TABS = {
-    { id = 'display', text = L['Display'] },
-    { id = 'load',    text = L['Load'] },
+    { id = 'display',   text = L['Display'] },
+    { id = 'actions',   text = L['Actions'] },
+    { id = 'animation', text = L['Animations'] },
+    { id = 'load',      text = L['Load'] },
 }
 
 -- An aura group edits like a dynamic group of aura icons, with the triggers it draws from.
@@ -48,6 +52,7 @@ local AURA_GROUP_TABS = {
     { id = 'display',     text = L['Display'] },
     { id = 'trigger',     text = L['Trigger'] },
     { id = 'conditions',  text = L['Conditions'] },
+    { id = 'animation',   text = L['Animations'] },
     { id = 'load',        text = L['Load'] },
     { id = 'information', text = L['Information'] },
 }

@@ -27,6 +27,8 @@ CDM.IMPORT_CATEGORIES = {
     { key = 'display',     label = L['Display'],                  fields = {},                                                                                                default = true },
     { key = 'trigger',     label = L['Trigger'],                  fields = { 'Triggers', 'Trigger', 'Activation', 'ActivationCheck', 'DynamicTrigger' },                      default = true },
     { key = 'conditions',  label = L['Conditions'],               fields = { 'Conditions' },                                                                                  default = true },
+    { key = 'actions',     label = L['Actions'],                  fields = { 'Actions' },                                                                                     default = true },
+    { key = 'animation',   label = L['Animations'],               fields = { 'Animation' },                                                                                   default = true },
     { key = 'load',        label = L['Load'],                     fields = { 'Load', 'Enabled' },                                                                             default = true },
     { key = 'arrangement', label = L['Group Arrangement'],        fields = { 'Layout' },                                                                                      default = true },
     { key = 'metadata',    label = L['Meta Data'],                fields = { 'Description' },                                                                                 default = true },
@@ -209,6 +211,42 @@ local function ConformLook(display)
     end
 end
 
+---A choice the library doesn't have or the display can't take goes back to the template's
+---Also after a trigger edit, as a display that gains an aura loses its scaling presets
+---@param display CDMDisplay
+function CDM:ConformAnimation(display)
+    Conform(display, { Animation = NRSKNUI.ANIMATION_TEMPLATE })
+    local scales = CDM.TakesScaling(display)
+    for phase, default in pairs(NRSKNUI.ANIMATION_TEMPLATE) do
+        local slot = display.Animation[phase]
+        if not CDM.IsChoice(NRSKNUI.ANIMATION_PRESETS[phase], slot.Preset)
+            or not scales and NRSKNUI:AnimationPresetScales(phase, slot.Preset) then
+            slot.Preset = default.Preset
+        end
+        if not CDM.IsChoice(NRSKNUI.ANIMATION_SMOOTHING, slot.Smoothing) then
+            slot.Smoothing = default.Smoothing
+        end
+        -- An import can carry what the sliders never allow, a zero loop or a pulse by 1/0
+        if slot.Duration <= 0 then
+            slot.Duration = default.Duration
+        end
+        if slot.Scale <= 0 then
+            slot.Scale = default.Scale
+        end
+    end
+end
+
+---@param display CDMDisplay
+local function ConformActions(display)
+    Conform(display, { Actions = CDM.ACTIONS_TEMPLATE })
+    for edge, default in pairs(CDM.ACTIONS_TEMPLATE) do
+        local action = display.Actions[edge]
+        if not CDM.IsChoice(NRSKNUI.SOUND_CHANNELS, action.Channel) then
+            action.Channel = default.Channel
+        end
+    end
+end
+
 -- A Custom rule reads triggers' Active only, never an aura's as the game keeps those secret
 ---@param display CDMDisplay
 ---@param check any
@@ -241,15 +279,8 @@ end
 ---Keep Required for Activation something the triggers can meet, after any trigger edit
 ---@param display CDMDisplay
 function CDM:ConformActivation(display)
-    local readable = false
-    for _, trigger in ipairs(display.Triggers) do
-        if not self.TriggerTypes[trigger.Type].Secret then
-            readable = true
-        end
-    end
-
     -- With only auras left nothing could meet a rule and the options hide the choice
-    if not readable or not CDM.IsChoice(CDM.ACTIVATION, display.Activation) then
+    if not CDM.HasReadableTrigger(display) or not CDM.IsChoice(CDM.ACTIVATION, display.Activation) then
         display.Activation = CDM.ACTIVATION[1]
     end
     if display.ActivationCheck ~= nil and not ConformRuleCheck(display, display.ActivationCheck) then
@@ -357,6 +388,8 @@ function CDM:ConformDisplay(display, id)
         self:ConformActivation(display)
         ConformLook(display)
         Conform(display, { Load = NRSKNUI.LoadConditions:GetDefaults() })
+        self:ConformAnimation(display)
+        ConformActions(display)
     elseif display.type == 'auragroup' then
         if type(display.Trigger) ~= 'table' then
             display.Trigger = NRSKNUI.AuraTriggers:New()
@@ -370,10 +403,14 @@ function CDM:ConformDisplay(display, id)
         ConformGrow(display.Layout, CDM.AURA_GROUP_TEMPLATE.Layout.Grow)
         ConformLook(display)
         Conform(display, { Load = NRSKNUI.LoadConditions:GetDefaults() })
+        self:ConformAnimation(display)
+        display.Actions = nil
     else
         -- A group draws nothing of its own, so a look it carries is dropped
         display.Style = nil
         display.SubRegions = nil
+        display.Animation = nil
+        display.Actions = nil
         if display.type == 'dynamicgroup' then
             Conform(display, { Layout = CDM.LAYOUT_TEMPLATE })
             ConformGrow(display.Layout, CDM.LAYOUT_TEMPLATE.Grow)

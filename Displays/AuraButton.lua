@@ -88,7 +88,8 @@ end
 ---bars and chain groups change on top
 ---@param layer CDMLayer
 ---@param trigger CDMTrigger
-function CDM:StyleAuraButton(layer, trigger)
+---@param preview boolean? a preview stand-in, which the game never shows
+function CDM:StyleAuraButton(layer, trigger, preview)
     local refs = layer.auraRefs
     local style = layer.owner.style
     -- A released owner's button can still be handed over
@@ -220,6 +221,19 @@ function CDM:StyleAuraButton(layer, trigger)
         refs.barOverlay = refs.barOverlay or {}
         self:PaintBarOverlay(layer, refs.barOverlay, button, active)
     end
+
+    -- An overlay sits on its base icon, so only the base moves
+    if overlay then return end
+
+    if preview then
+        -- A stand-in is our own frame, so it plays them itself
+        local animator = button.nuiAnimator or NRSKNUI:NewAnimator(button)
+        button.nuiAnimator = animator
+        animator:SetSettings(display.Animation)
+        animator:Show()
+    else
+        NRSKNUI:ApplyAuraButtonAnimations(button, display.Animation)
+    end
 end
 
 -- Slots --
@@ -249,7 +263,7 @@ function CDM:ConfigureAuraLayer(layer, trigger, spellIDs)
                 if chain then
                     chain:WatchAuraButton(layer.owner.id, entry.refs.button)
                 end
-                self:StyleAuraButton(layer, layer.auraTrigger)
+                self:StyleAuraButton(layer, layer.auraTrigger, entry.preview)
             end,
         })
         aura.host:SetAllPoints()

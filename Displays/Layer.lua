@@ -4,13 +4,14 @@ local NRSKNUI = _G.NorskenAuras
 local CDM = NRSKNUI:GetModule('CDM')
 local ConfigureText = CDM.Text.Configure
 local AcquireText = CDM.Text.Acquire
-local TEXT_PINS = CDM.Text.PINS
+local TextPin = CDM.Text.Pin
 
 local CreateObjectPool = CreateObjectPool
 local CreateFrame = CreateFrame
 local sort = table.sort
 local ipairs = ipairs
 local unpack = unpack
+local max = math.max
 local min = math.min
 
 local GameTooltip = GameTooltip
@@ -20,6 +21,8 @@ CDM.GLOW_LEVEL = 3
 
 -- An overlay's layer, aura host, container, button, swipe and pandemic border
 local OVERLAY_LEVELS = 6
+-- A frame's scale can't be 0 but a squeezed display gets this close
+local MIN_GLOW_SCALE = 0.01
 
 -- Pool --
 
@@ -49,7 +52,8 @@ end
 ---@param frame CDMIcon
 ---@return CDMLayer
 local function CreateLayer(frame)
-    local layer = CreateFrame('Frame', nil, frame) --[[@as CDMLayer]]
+    -- A plain frame until the fields below are set
+    local layer = CreateFrame('Frame', nil, frame.content) --[[@as CDMLayer]]
     layer:SetAllPoints()
     layer.owner = frame
 
@@ -87,8 +91,14 @@ end
 
 ---@return CDMIcon
 local function CreateIcon()
+    -- A plain frame until the fields below are set
     local frame = CreateFrame('Frame', nil, UIParent) --[[@as CDMIcon]]
     frame:Hide()
+
+    -- A scaling animation resizes what it draws, layout keeps reading the frame
+    local content = CreateFrame('Frame', nil, frame)
+    content:SetAllPoints()
+    frame.content = content
 
     frame.layers = {}
     frame.layerCount = 0
@@ -121,7 +131,11 @@ local function ResetIcon(_, frame)
         CDM:ReleaseAuraLayer(layer)
     end
     CDM:ResetConditions(frame)
+    if frame.animator then
+        frame.animator:Stop()
+    end
     frame.activeLayer = nil
+    frame.ownShown, frame.lastLayer, frame.finishLayer = nil, nil, nil
     frame.id = nil
 end
 
@@ -161,7 +175,7 @@ local function StyleLayer(layer, style, subRegions, spellName, triggers)
             local text = AcquireText(layer, textCount)
             local fs = text.fs
             fs:SetFontStyle(element, element.FontSize, nil, nil, true)
-            NRSKNUI:PlaceText(fs, element, layer.isBar and layer.Bar or layer, layer.isText and TEXT_PINS[element.Justify] or nil)
+            NRSKNUI:PlaceText(fs, element, layer.isBar and layer.Bar or layer, TextPin(layer, element))
             fs:SetTextColor(unpack(element.Color))
             fs:SetShown(element.Enabled)
             ConfigureText(text, element, spellName, layer, triggers)
@@ -225,20 +239,55 @@ end
 local function ElementEnabled(_, element) return element.Enabled == true end
 local function Never() return false end
 
+---What doesn't follow its anchors, fitted to a scaling animation's share of the display's size
+---Glows keep their animations, their host's scale shrinks them with it
+---@param frame CDMIcon
+---@param scaleX number
+---@param scaleY number
+function CDM.FitScale(frame, scaleX, scaleY)
+    local style = frame.style
+    local glowScale = max(min(scaleX, scaleY), MIN_GLOW_SCALE)
+    for index = 1, frame.layerCount do
+        local layer = frame.layers[index]
+        for _, glow in ipairs(layer.glows) do
+            glow.host:SetScale(glowScale)
+        end
+        local bar, thickness = layer.Bar, layer.barThickness
+        if layer.isBar and bar and thickness then
+            CDM.FitBar(bar, layer.Icon, style, thickness, scaleX, scaleY)
+        end
+    end
+end
+
+---The display's alpha, which its animations fade to
+---@param frame CDMIcon
+---@param alpha number
+function CDM.SetFrameAlpha(frame, alpha)
+    frame:SetAlpha(alpha)
+    if frame.animator then
+        frame.animator:SetRestAlpha(alpha)
+    end
+end
+
 ---@param frame CDMIcon
 ---@param display CDMDisplay
 ---@param style NorskenCore.IconStyle
 function CDM:StyleIcon(frame, display, style)
     frame:NCSetSize(style.Width, style.Height)
-    frame:SetAlpha(style.Alpha)
+    if frame.animator then
+        frame.animator:SetRestSize(style.Width, style.Height)
+    end
+    CDM.SetFrameAlpha(frame, style.Alpha)
     frame:EnableMouse(style.Tooltip)
+    -- Before the texts are placed, which pin where a fitting frame hangs
+    self:SetupTextFit(frame, display)
 
     local subRegions = display.SubRegions
     local triggers = display.Triggers
     local count = #triggers
     local elements = #subRegions
     -- One base layer shows at a time, all at this level
-    local base = frame:GetFrameLevel() + 1
+    local base = frame.content:GetFrameLevel() + 1
 
     -- Overlays in stacking order, by slot and then an earlier trigger above a later one
     local overlays = {}
@@ -331,8 +380,6 @@ function CDM:StyleIcon(frame, display, style)
         layer:Hide()
     end
     frame.layerCount = count
-
-    self:SetupTextFit(frame, display)
 
     self:AnchorBarOverlays(frame)
     -- Restyling put every layer back to its style, so conditions all apply again next update

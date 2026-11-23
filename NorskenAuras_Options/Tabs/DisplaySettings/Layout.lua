@@ -90,8 +90,15 @@ local function PositionAndSize(card, page, style, set, mixed, displays, apply, m
         local function match(key, value)
             for _, bar in ipairs(bars) do
                 bar[key] = value
+                -- A matched bar can't scale, so its scaling presets go
+                if key == 'MatchWidth' then
+                    CDM:ConformAnimation(bar)
+                end
             end
-            apply(Apply.Layout) -- a bar's Place reads its group, the group re-places its bars after each layout
+            if key == 'MatchWidth' then
+                apply(Apply.Animation)
+            end
+            apply(Apply.Layout) -- A bar's Place reads its group, the group re-places its bars after each layout
             page:Refresh()
         end
         local matchRow = card:Row(rowH)

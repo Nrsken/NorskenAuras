@@ -12,6 +12,7 @@
 
 ---@class CDMIcon : CDMPlaced
 ---@field id string?
+---@field content Frame what it draws, its layers' parent, which a scaling animation resizes
 ---@field placeOffset fun()? re-places the icon after an offset condition, one per frame for the combat queue
 ---@field layers CDMLayer[]
 ---@field layerCount number layers in use
@@ -29,6 +30,12 @@
 ---@field fitsText boolean? a text display sizing itself to its text each frame
 ---@field fitProbes Frame[]? the two corners of the measured text
 ---@field fitText FontString? the text those corners ride
+---@field fitPin string? where a fitting frame hangs, which its text pins to
+---@field animator NorskenCore.Animator? made once the display has an animation
+---@field finishDone fun()? hides the frame when its Finish ends, one per frame
+---@field ownShown boolean? one of its own layers shows, nil while unloaded or previewed so no edge plays
+---@field lastLayer CDMLayer? the own layer shown last, which a Finish keeps up
+---@field finishLayer CDMLayer? the layer held up while a Finish plays
 
 ---Blizzard's Essential or Utility viewer icon, which a spell trigger reads its charge verdict off
 ---@alias CDMChargeItem CooldownViewerEssentialItemTemplate|CooldownViewerUtilityItemTemplate

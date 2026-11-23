@@ -78,7 +78,7 @@ function CDM:BuildAuraGroup(id, part)
                 end
                 layer.index = entry.branch
                 layer.subRegions = saved.SubRegions
-                self:StyleAuraButton(layer, AURA_GROUP_TRIGGER)
+                self:StyleAuraButton(layer, AURA_GROUP_TRIGGER, entry.preview)
             end,
         })
         groups[id] = group

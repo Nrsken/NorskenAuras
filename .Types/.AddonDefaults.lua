@@ -23,6 +23,14 @@
 
 -- Displays --
 
+---@class CDMAction
+---@field Sound string LSM name, 'None' for no sound
+---@field Channel string a NorskenCore.SOUND_CHANNELS entry
+
+---@class CDMActions
+---@field Show CDMAction
+---@field Hide CDMAction
+
 -- One class for every type, the fields a type doesn't use stay nil (Data/Store.lua)
 ---@class CDMDisplay
 ---@field type 'icon'|'bar'|'text'|'group'|'dynamicgroup'|'auragroup'
@@ -39,6 +47,8 @@
 ---@field Icon number|string? a group's tree icon
 ---@field Description string?
 ---@field Load table LoadConditions:GetDefaults()
+---@field Animation NorskenCore.AnimationSettings? icon, bar, text and aura groups
+---@field Actions CDMActions? icon, bar and text
 ---@field Triggers CDMTrigger[]? icon, bar and text
 ---@field Activation string? a CDM.ACTIVATION value, icon, bar and text
 ---@field ActivationCheck CDMCheck? the Custom rule, kept when another choice is picked

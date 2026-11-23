@@ -28,7 +28,9 @@ end
 ---@param display CDMDisplay
 function CDM:SetupTextFit(frame, display)
     -- A Grid dynamic group reads its children's sizes, so a text there keeps the style's box
-    local fits = display.type == 'text' and not (self:IsDynamic(display.parent) and not self:WantsChain(display.parent))
+    local dynamic = self:IsDynamic(display.parent)
+    local inChain = dynamic and self:WantsChain(display.parent)
+    local fits = display.type == 'text' and not (dynamic and not inChain)
     if fits and not frame.fitProbes then
         frame.fitProbes = {}
         for i = 1, 2 do
@@ -44,5 +46,8 @@ function CDM:SetupTextFit(frame, display)
         end
     end
     frame.fitsText, frame.fitText = fits, nil
+    -- The refit shrinks the frame toward where it hangs and an animation draws it shrunk,
+    -- so the text pins there too
+    frame.fitPin = fits and (inChain and 'TOPLEFT' or display.Position.AnchorFrom) or nil
     frame:SetScript('OnUpdate', fits and FitText or nil)
 end

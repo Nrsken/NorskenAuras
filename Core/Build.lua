@@ -52,6 +52,36 @@ local function PlaceIcon(frame, id, display)
     CDM:RegisterAnchor(frame, id, true)
 end
 
+-- No animator until the display has an animation, then it keeps its groups
+-- A display of auras only has no edges of its own, its aura buttons play the animation
+---@param frame CDMIcon
+---@param display CDMDisplay
+local function ApplyAnimation(frame, display)
+    if not CDM.HasReadableTrigger(display) then
+        if frame.animator then
+            frame.animator:Stop()
+            frame.animator = nil
+        end
+        return
+    end
+
+    local animation = display.Animation
+    if not frame.animator then
+        if animation.Start.Preset == 'none' and animation.Main.Preset == 'none'
+            and animation.Finish.Preset == 'none' then
+            return
+        end
+
+        frame.animator = NRSKNUI:NewAnimator(frame, frame.content, function(scaleX, scaleY)
+            CDM.FitScale(frame, scaleX, scaleY)
+        end)
+        frame.finishDone = function() CDM:ApplyVisibility(frame.id, frame) end
+        frame.animator:SetRestAlpha(frame.conditionAlpha or display.Style.Alpha)
+        frame.animator:SetRestSize(display.Style.Width, display.Style.Height)
+    end
+    frame.animator:SetSettings(animation)
+end
+
 ---Build an icon, bar or text, only the changed part on a built one
 ---Position only places, any other part restyles and re-reads triggers, Layout places too
 ---@param id string
@@ -64,6 +94,12 @@ function CDM:BuildIcon(id, part)
     end
 
     local frame = self.icons[id]
+    -- Its own frame retunes, a lone aura's button takes it in the restyle a resolve runs
+    if frame and part == Apply.Animation then
+        ApplyAnimation(frame, display)
+        self:ResolveTriggers(frame, display)
+        return
+    end
     if frame and part ~= Apply.All then
         if part ~= Apply.Position then
             frame.display, frame.style = display, display.Style
@@ -102,6 +138,7 @@ function CDM:BuildIcon(id, part)
     frame.display, frame.style = display, display.Style
     frame.curveGates = self:CurveGates(display)
     self:StyleIcon(frame, display, frame.style)
+    ApplyAnimation(frame, display)
     PlaceIcon(frame, id, display)
 
     -- After joining its group, as the client locks an aura button soon after making it

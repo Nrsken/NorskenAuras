@@ -211,6 +211,18 @@ function CDM:IsPreviewed(id)
     return self.previewing == true and (self.preview[id] or 0) > 0
 end
 
+---Play Start again on each display's own frame, so the options show what an animation does
+---An aura group previews with stand-ins the game never animates, so it has nothing to play
+---@param ids string[]
+function CDM:ReplayAnimation(ids)
+    for _, id in ipairs(ids) do
+        local frame = self.icons[id]
+        if frame and frame.animator and frame.shown then
+            frame.animator:Show()
+        end
+    end
+end
+
 -- Visibility --
 
 -- A container shows while anything under it does

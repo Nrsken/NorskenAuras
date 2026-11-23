@@ -87,6 +87,12 @@ CDM.POSITION_TEMPLATE = { AnchorFrom = 'CENTER', AnchorTo = 'CENTER', XOffset = 
 -- A new dynamic group's layout
 CDM.LAYOUT_TEMPLATE = { Grow = 'HORIZONTAL', Spacing = 2, UseLimit = false, Limit = 10 }
 
+-- What a layered display does as it shows and hides, an aura group can't know either
+CDM.ACTIONS_TEMPLATE = {
+    Show = { Sound = 'None', Channel = NRSKNUI.SOUND_CHANNELS[1] },
+    Hide = { Sound = 'None', Channel = NRSKNUI.SOUND_CHANNELS[1] },
+}
+
 -- Triggers --
 
 -- What a display's triggers need for it to show, Custom reads its ActivationCheck
@@ -272,6 +278,7 @@ function CDM:NewBuiltinAuraGroup(key)
     end
     display.Trigger = trigger
     display.Load = NRSKNUI.LoadConditions:GetDefaults()
+    display.Animation = CopyTable(NRSKNUI.ANIMATION_TEMPLATE)
     -- Reset builds it here without StartDisplay, keeping the old uid
     display.Conditions = {}
     return display

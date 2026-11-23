@@ -32,6 +32,8 @@
     <Script file="Tabs\Display.lua" />
     <Script file="Tabs\Load.lua" />
     <Script file="Tabs\Information.lua" />
+    <Script file="Tabs\Actions.lua" />
+    <Script file="Tabs\Animation.lua" />
     <Script file="Tree\TreeData.lua" />
     <Script file="Tree\Actions.lua" />
     <Script file="Pages\New.lua" />

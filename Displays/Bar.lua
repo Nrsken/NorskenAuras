@@ -54,6 +54,29 @@ local function NewBar(parent)
     return bar
 end
 
+-- The parts sized from the bar's short side, which a scaling animation changes as it plays
+-- The icon squeezes on each axis, so Spin and Flip squeeze it with the bar
+---@param bar CDMBar
+---@param icon Texture
+---@param style NorskenCore.IconStyle|CDMBarStyle
+---@param thickness number
+---@param scaleX number
+---@param scaleY number
+local function FitBar(bar, icon, style, thickness, scaleX, scaleY)
+    local vertical = style.Orientation == 'VERTICAL'
+    if style.IconShow then
+        icon:NCSetSize(thickness * scaleX, thickness * scaleY)
+    end
+    if style.Spark then
+        local spark = bar.spark
+        NRSKNUI:SetSpark(spark, style, thickness * (vertical and scaleX or scaleY))
+        if vertical then
+            local width, height = spark:GetSize()
+            spark:NCSetSize(height, width)
+        end
+    end
+end
+
 -- The bar beside its icon, with the style's texture, direction, background and spark
 ---@param bar CDMBar
 ---@param icon Texture
@@ -66,6 +89,7 @@ local function ShapeBar(bar, icon, area, style)
 
     bar:ClearAllPoints()
     icon:ClearAllPoints()
+    FitBar(bar, icon, style, thickness, 1, 1)
     if style.IconShow then
         -- On a vertical bar Left and Right mean its top and bottom, the other way round too
         local side = style.IconSide
@@ -75,7 +99,6 @@ local function ShapeBar(bar, icon, area, style)
         if not vertical and (side == 'TOP' or side == 'BOTTOM') then
             side = side == 'TOP' and 'LEFT' or 'RIGHT'
         end
-        icon:NCSetSize(thickness, thickness)
         icon:NCSetPoint(side, area, side, 0, 0)
         local corners = ICON_SIDES[side]
         bar:NCSetPoint(corners[1], icon, corners[2], 0, 0)
@@ -93,11 +116,6 @@ local function ShapeBar(bar, icon, area, style)
     local spark = bar.spark
     spark:ClearAllPoints()
     if style.Spark then
-        NRSKNUI:SetSpark(spark, style, thickness)
-        if vertical then
-            local width, height = spark:GetSize()
-            spark:NCSetSize(height, width)
-        end
         spark:SetRotation(vertical and PI / 2 or 0)
         spark:SetPoint('CENTER', bar:GetStatusBarTexture(), FILL_EDGE[vertical and 'VERTICAL' or 'HORIZONTAL'][style.ReverseFill and 2 or 1], 0, 0)
     end
@@ -945,3 +963,7 @@ function CDM:SetBarLatency(layer, fraction, atStart, color)
     latency:SetStatusBarColor(unpack(color))
     latency:Show()
 end
+
+-- Exports --
+
+CDM.FitBar = FitBar
