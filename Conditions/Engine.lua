@@ -715,6 +715,12 @@ function CDM:RemapConditionTriggers(display, map)
             tremove(conditions, index)
         end
     end
+
+    -- ConformActivation turns a dropped rule into an empty one
+    local rule = display.ActivationCheck
+    if rule and not Remap(rule) then
+        display.ActivationCheck = nil
+    end
 end
 
 ---Follow sub elements that moved, nil from map drops their changes
@@ -769,3 +775,4 @@ end
 -- Exports --
 
 CDM.OPERATORS = OPERATORS -- A durability trigger's Show At Value compares as a condition does
+CDM.CheckMatches = Matches -- A Custom activation rule matches as a condition does

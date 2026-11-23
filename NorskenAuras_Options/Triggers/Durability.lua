@@ -15,7 +15,7 @@ TextCodes.durability = {
     n = L['Durability'],
 }
 
-local SHOW_ON = Shared.ChoiceOptions(CDM.DURABILITY_SHOW_ON, {
+local SHOW_ON = NRSKNUI.ChoiceOptions(CDM.DURABILITY_SHOW_ON, {
     always = L['Always'],
     value  = L['At Value'],
 })

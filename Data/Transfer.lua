@@ -5,6 +5,7 @@ local CDM = NRSKNUI:GetModule('CDM')
 local L = NRSKNUI.Libs.AL
 
 local format = string.format
+local tremove = table.remove
 local CopyTable = CopyTable
 local tostring = tostring
 local sort = table.sort
@@ -24,7 +25,7 @@ CDM.IMPORT_CATEGORIES = {
     { key = 'name',        label = L['Names'],                    fields = { 'name' },                                                                                        default = true },
     { key = 'position',    label = L['Size & Position'],          fields = { 'Position', 'anchorFrameType', 'ParentFrame', 'Strata', 'MatchWidth', 'MatchSide', 'MatchGap' }, default = false },
     { key = 'display',     label = L['Display'],                  fields = {},                                                                                                default = true },
-    { key = 'trigger',     label = L['Trigger'],                  fields = { 'Triggers', 'Trigger', 'Activation', 'DynamicTrigger' },                                         default = true },
+    { key = 'trigger',     label = L['Trigger'],                  fields = { 'Triggers', 'Trigger', 'Activation', 'ActivationCheck', 'DynamicTrigger' },                      default = true },
     { key = 'conditions',  label = L['Conditions'],               fields = { 'Conditions' },                                                                                  default = true },
     { key = 'load',        label = L['Load'],                     fields = { 'Load', 'Enabled' },                                                                             default = true },
     { key = 'arrangement', label = L['Group Arrangement'],        fields = { 'Layout' },                                                                                      default = true },
@@ -208,6 +209,58 @@ local function ConformLook(display)
     end
 end
 
+-- A Custom rule reads triggers' Active only, never an aura's as the game keeps those secret
+---@param display CDMDisplay
+---@param check any
+---@return boolean keep
+local function ConformRuleCheck(display, check)
+    if type(check) ~= 'table' then return false end
+
+    if CDM.COMBINATIONS[check.variable] then
+        if type(check.checks) ~= 'table' then
+            check.checks = {}
+        end
+        for i = #check.checks, 1, -1 do
+            if not ConformRuleCheck(display, check.checks[i]) then
+                tremove(check.checks, i)
+            end
+        end
+        return true
+    end
+
+    if check.variable ~= 'active' or type(check.trigger) ~= 'number' then return false end
+    local trigger = display.Triggers[check.trigger]
+    if not trigger or CDM.TriggerTypes[trigger.Type].Secret then return false end
+
+    if type(check.value) ~= 'boolean' then
+        check.value = true
+    end
+    return true
+end
+
+---Keep Required for Activation something the triggers can meet, after any trigger edit
+---@param display CDMDisplay
+function CDM:ConformActivation(display)
+    local readable = false
+    for _, trigger in ipairs(display.Triggers) do
+        if not self.TriggerTypes[trigger.Type].Secret then
+            readable = true
+        end
+    end
+
+    -- With only auras left nothing could meet a rule and the options hide the choice
+    if not readable or not CDM.IsChoice(CDM.ACTIVATION, display.Activation) then
+        display.Activation = CDM.ACTIVATION[1]
+    end
+    if display.ActivationCheck ~= nil and not ConformRuleCheck(display, display.ActivationCheck) then
+        display.ActivationCheck = nil
+    end
+    -- An emptied rule stays Custom, the options warn it can't show the display
+    if display.Activation == 'custom' and not display.ActivationCheck then
+        display.ActivationCheck = { variable = 'AND', checks = {} }
+    end
+end
+
 -- All of and Any of need their list, a plain check its trigger
 -- Talent checks get their entry list only with fill, so a refused display stays as saved
 ---@param display CDMDisplay
@@ -301,6 +354,7 @@ function CDM:ConformDisplay(display, id)
         for _, trigger in ipairs(display.Triggers) do
             ConformTrigger(trigger)
         end
+        self:ConformActivation(display)
         ConformLook(display)
         Conform(display, { Load = NRSKNUI.LoadConditions:GetDefaults() })
     elseif display.type == 'auragroup' then

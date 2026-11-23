@@ -321,6 +321,9 @@ function CDM:GetWarnings(id)
                 warn(i, trigger, warnings)
             end
         end
+        if display.Activation == 'custom' and not self.RuleCanShow(display) then
+            warnings[#warnings + 1] = L['No trigger in this rule has to be active, so the display never shows.']
+        end
     end
 
     local dropped = self:DroppedAuraTexts(display)
@@ -417,21 +420,51 @@ end
 
 -- Visibility --
 
----Any or All in the WA style, the first active trigger shows unless one is pinned
+-- The triggers a Custom rule can show are the ones it wants active
+---@param check CDMCheck
+---@param index number
+---@return boolean
+local function RuleWants(check, index)
+    if CDM.COMBINATIONS[check.variable] then
+        for _, sub in ipairs(check.checks) do
+            if RuleWants(sub, index) then return true end
+        end
+        return false
+    end
+
+    return check.trigger == index and check.value ~= false
+end
+
+-- A rule that wants no readable trigger active never shows
+---@param display CDMDisplay
+---@return boolean
+local function RuleCanShow(display)
+    for i, trigger in ipairs(display.Triggers) do
+        if not CDM.TriggerTypes[trigger.Type].Secret and RuleWants(display.ActivationCheck, i) then return true end
+    end
+    return false
+end
+
+---Any, All or a Custom rule, the first active trigger shows unless one is pinned
 ---@param frame CDMIcon
 ---@param display CDMDisplay
 function CDM:SelectLayer(frame, display)
     local triggers = display.Triggers
     -- Not while editing, one inactive trigger would blank the preview
-    local requireAll = display.Activation == 'all' and not self.previewing
+    local activation = self.previewing and 'any' or display.Activation
+    local requireAll = activation == 'all'
+    local rule = activation == 'custom' and display.ActivationCheck or nil
     local first, blocked, standby = nil, false, nil
 
     -- The first active trigger, with All any inactive one blocks
     for i, trigger in ipairs(triggers) do
         local triggerType = self.TriggerTypes[trigger.Type]
+        local wanted = not rule or RuleWants(rule, i)
         if not triggerType.Secret then
             if triggerType.IsActive(frame.layers[i], trigger) then
-                first = first or i
+                if wanted then
+                    first = first or i
+                end
             else
                 if requireAll then
                     blocked = true
@@ -441,6 +474,11 @@ function CDM:SelectLayer(frame, display)
                 end
             end
         end
+    end
+
+    -- A Custom rule also needs one of the triggers it wants up
+    if rule and not (first and CDM.CheckMatches(rule, display, frame)) then
+        blocked = true
     end
 
     if blocked then
@@ -748,3 +786,5 @@ end
 
 CDM.SPELL_TYPES = SPELL_TYPES
 CDM.TriggerTypes = TriggerTypes
+CDM.RuleWants = RuleWants -- The options mark a trigger the rule doesn't want
+CDM.RuleCanShow = RuleCanShow -- The options and GetWarnings, which sits above it

@@ -263,7 +263,7 @@ local function ContextMenu(id)
         }
     end
     entries[#entries + 1] = { text = L['Copy settings...'], submenu = copyEntries }
-    if clipboard and CDM:CanPasteSettings(clipboard.source, id) then
+    if clipboard and CDM:CanPasteSettings(clipboard.source, id, clipboard.part.part) then
         entries[#entries + 1] = { text = clipboard.part.paste, onClick = function() PasteSettings(id) end }
     end
     if display.builtin then BuiltinResetEntries(id, entries) end

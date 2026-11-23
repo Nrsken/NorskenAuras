@@ -19,7 +19,7 @@ TextCodes.cast = {
     i = L["First spell's icon"],
 }
 
-local CAST_MODES = Shared.ChoiceOptions(CDM.CAST_MODES, {
+local CAST_MODES = NRSKNUI.ChoiceOptions(CDM.CAST_MODES, {
     all      = L['All Casts'],
     specific = L['Specific Casts'],
 })

@@ -41,6 +41,7 @@ L["%s has broken settings that couldn't be repaired, so it and the %d displays i
 L['This is not a NorskenAuras string.'] = true
 L['This string was made with a newer NorskenAuras; update to import it.'] = true
 L['This group is empty.'] = true
+L['No trigger in this rule has to be active, so the display never shows.'] = true
 L['Trigger %d: spell ID %d does not exist.'] = true
 L['Trigger %d: no spell chosen.'] = true
 L['Trigger %d: no aura spell IDs.'] = true

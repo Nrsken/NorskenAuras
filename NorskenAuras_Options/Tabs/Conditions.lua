@@ -211,6 +211,7 @@ local CHECK_RANGES = {
 local SUB_NAMES = { text = L['Text'], border = L['Border'], glow = L['Glow'], tick = L['Tick'] }
 local TALENT_SECTIONS = { main = L['Class & Spec Talents'], apex = L['Apex Talents'], hero = L['Hero Talents'] }
 local REMOVE = 'remove'
+local RULE_CHECKS = { active = true } -- All a Custom activation rule reads
 local MAX_DEPTH = 3
 local INDENT = 16
 local MIN_LIGHT = 0.35 -- a colour value in a condition's title is lifted to at least this brightness
@@ -483,8 +484,9 @@ end
 ---@param removable boolean
 ---@param parent table? the combination the line is part of
 ---@param own table? the part the line edits, nil for a new one
+---@param rule boolean? a Custom activation rule, which only reads the triggers' Active
 ---@return table[]
-local function IfOptions(display, triggerTitle, depth, removable, parent, own)
+local function IfOptions(display, triggerTitle, depth, removable, parent, own, rule)
     -- a top All of takes one curve check while its other parts are spec and talent checks, which the curve is built from
     local curveSlot, besideCurve = parent ~= nil and depth == 1 and parent.variable == 'AND', false
     if curveSlot then
@@ -509,8 +511,9 @@ local function IfOptions(display, triggerTitle, depth, removable, parent, own)
         end
     end
     local group = not CDM.LAYERED_TYPES[display.type]
+    local only = rule and RULE_CHECKS or (group or besideCurve) and CDM.GROUP_CHECKS or nil
     local function addGroup(index, trigger, title)
-        local checks = CheckOptions(trigger, depth > 0, depth > 0 and not curveSlot, (group or besideCurve) and CDM.GROUP_CHECKS or nil)
+        local checks = CheckOptions(trigger, depth > 0 or rule, depth > 0 and not curveSlot, only)
         if not checks[1] then return end
         options[#options + 1] = { value = 'header:' .. index, text = title, header = true }
         for _, option in ipairs(checks) do
@@ -518,10 +521,16 @@ local function IfOptions(display, triggerTitle, depth, removable, parent, own)
         end
     end
     if not group then
-        for index, trigger in ipairs(display.Triggers) do addGroup(index, trigger, triggerTitle(index, trigger)) end
+        for index, trigger in ipairs(display.Triggers) do
+            addGroup(index, trigger, triggerTitle(index, trigger))
+        end
+    end
+    if not (group or rule) then
         addGroup(0, CDM.GLOBAL_TRIGGER, L['Global Conditions'])
     end
-    addGroup(-1, CDM.GROUP_TRIGGER, L['Player/Unit Conditions'])
+    if not rule then
+        addGroup(-1, CDM.GROUP_TRIGGER, L['Player/Unit Conditions'])
+    end
     if removable then options[#options + 1] = { value = REMOVE, text = L['Remove'], color = Theme.error, action = true } end
     return options
 end
@@ -631,6 +640,88 @@ local function ValueControls(row, check, def, onChange)
     end
 end
 
+-- One check's line, then its parts on a combination and an empty line to add another
+---@param builder CDMIfBuilder
+---@param check table
+---@param onChange fun() applies a value edit
+---@param depth number
+---@param label string?
+---@param parent table? the combination it's part of, which Remove takes it out of
+---@param subIndex number?
+local function IfLine(builder, check, onChange, depth, label, parent, subIndex)
+    local card, display, triggerTitle, Edit = builder.card, builder.display, builder.triggerTitle, builder.edit
+    local _, def = CheckDef(display, check)
+    local combination = CDM.COMBINATIONS[check.variable]
+
+    local row = card:Row(rowH, nil, depth * INDENT)
+    row:Dropdown(label, {
+        width = 0.5,
+        tooltip = def and def.secret and (check.variable == 'missing' and L["The game hides whether an aura is up, so this check can't be combined with others and only changes the placeholder."]
+                or L["The game hides whether an aura is up, so this check can't be combined with others and only changes the aura's own button."])
+            or def and def.curve and (check.variable == 'stacks' and L["The game reads this in combat, so it only colors a text showing this aura's %s and only combines with spec and talent checks."]
+                or L["The game reads this in combat, so it only colors a text showing this trigger's %p and only combines with spec and talent checks."]) or nil,
+        options = IfOptions(display, triggerTitle, depth, parent ~= nil, parent, check, builder.rule),
+        value = combination and check.variable or (check.trigger and check.variable and check.trigger .. ':' .. check.variable) or nil,
+        callback = function(value)
+            Edit(function()
+                if value == REMOVE then
+                    tremove(parent.checks, subIndex)
+                else
+                    SetCheck(display, check, value)
+                end
+            end)
+        end,
+    })
+    if def and not def.secret then
+        -- A talent tree is per spec, so a new spec starts a new pick
+        ValueControls(row, check, def, def.talents and function() Edit(function() check.entries = {} end) end or onChange)
+    end
+    if def and def.talents then
+        local width = card.real and card.real.content and card.real.content:GetWidth() or 0
+        -- The card hasn't been laid out yet
+        if width <= 0 then
+            width = 400
+        end
+        width = width - card.page.gui.theme.sectionIndent - depth * INDENT
+        for _, section in ipairs(Kaji.TalentTreeSections(check.value)) do
+            card:Separator(TALENT_SECTIONS[section], { useLabel = true, centered = true, height = 20, spacing = 10, inSection = true })
+            card:Row(Kaji.TalentTreeHeight(check.value, width, section), nil, depth * INDENT):Widget('TalentTree', nil, {
+                width = 1,
+                specID = check.value,
+                section = section,
+                entries = check.entries,
+                onChange = onChange,
+            })
+        end
+    end
+    if not combination then return end
+
+    local join = check.variable == 'AND' and L['and %s'] or L['or %s']
+    local joinWord = check.variable == 'AND' and L['and'] or L['or']
+    for i, sub in ipairs(check.checks) do
+        local subTrigger = sub.trigger and sub.trigger > 0 and display.Triggers[sub.trigger]
+        local title = subTrigger and triggerTitle(sub.trigger, subTrigger)
+        local subLabel = title
+        if i > 1 then
+            subLabel = title and format(join, title) or joinWord
+        end
+        IfLine(builder, sub, onChange, depth + 1, subLabel, check, i)
+    end
+
+    card:Row(rowH, nil, (depth + 1) * INDENT):Dropdown(check.checks[1] and joinWord or nil, {
+        width = 0.5,
+        options = IfOptions(display, triggerTitle, depth + 1, false, check, nil, builder.rule),
+        callback = function(value)
+            Edit(function()
+                local sub = {}
+                SetCheck(display, sub, value)
+                tinsert(check.checks, sub)
+            end)
+        end,
+    })
+end
+ConditionsTab.IfLine = IfLine -- The Trigger tab builds a Custom activation rule with it
+
 ---@param row table
 ---@param entry table
 ---@param change table
@@ -723,6 +814,8 @@ end
 ---@param triggerChip fun(index: number, trigger: table): string the trigger's icon and name, which names the layer it draws
 function ConditionsTab:Build(page, id, apply, triggerTitle, triggerChip)
     local display = CDM:Get(id)
+    -- Page.lua only opens a tab on a display that exists
+    ---@cast display -nil
     local conditions = display.Conditions
     -- only ever alone: beside other triggers it's an overlay (NormalizeAuraTypes)
     local loneAura = display.Triggers ~= nil and display.Triggers[1] ~= nil and display.Triggers[1].Type == 'aura'
@@ -750,83 +843,7 @@ function ConditionsTab:Build(page, id, apply, triggerTitle, triggerChip)
         end
 
         local properties, byKey = PropertyList(display)
-
-        ---One check's line, then its parts when it's a combination, one empty line after them to add another.
-        ---@param check table
-        ---@param onChange fun() applies a value edit and retitles its condition
-        ---@param depth number
-        ---@param label string?
-        ---@param parent table? the combination it's part of, which Remove takes it out of
-        ---@param subIndex number?
-        local function IfLine(check, onChange, depth, label, parent, subIndex)
-            local _, def = CheckDef(display, check)
-            local combination = CDM.COMBINATIONS[check.variable]
-
-            local row = card:Row(rowH, nil, depth * INDENT)
-            row:Dropdown(label, {
-                width = 0.5,
-                tooltip = def and def.secret and (check.variable == 'missing' and L["The game hides whether an aura is up, so this check can't be combined with others and only changes the placeholder."]
-                        or L["The game hides whether an aura is up, so this check can't be combined with others and only changes the aura's own button."])
-                    or def and def.curve and (check.variable == 'stacks' and L["The game reads this in combat, so it only colours a text showing this aura's %s and only combines with spec and talent checks."]
-                        or L["The game reads this in combat, so it only colours a text showing this trigger's %p and only combines with spec and talent checks."]) or nil,
-                options = IfOptions(display, triggerTitle, depth, parent ~= nil, parent, check),
-                value = combination and check.variable or (check.trigger and check.variable and check.trigger .. ':' .. check.variable) or nil,
-                callback = function(value)
-                    Edit(function()
-                        if value == REMOVE then
-                            tremove(parent.checks, subIndex)
-                        else
-                            SetCheck(display, check, value)
-                        end
-                    end)
-                end,
-            })
-            if def and not def.secret then
-                -- a talent tree is per spec, so a new spec starts a new pick
-                ValueControls(row, check, def, def.talents and function() Edit(function() check.entries = {} end) end or onChange)
-            end
-            if def and def.talents then
-                local width = card.real and card.real.content and card.real.content:GetWidth() or 0
-                -- the card hasn't been laid out yet
-                if width <= 0 then
-                    width = 400
-                end
-                width = width - card.page.gui.theme.sectionIndent - depth * INDENT
-                for _, section in ipairs(Kaji.TalentTreeSections(check.value)) do
-                    card:Separator(TALENT_SECTIONS[section], { useLabel = true, centered = true, height = 20, spacing = 10, inSection = true })
-                    card:Row(Kaji.TalentTreeHeight(check.value, width, section), nil, depth * INDENT):Widget('TalentTree', nil, {
-                        width = 1,
-                        specID = check.value,
-                        section = section,
-                        entries = check.entries,
-                        onChange = onChange,
-                    })
-                end
-            end
-            if not combination then return end
-
-            local join = check.variable == 'AND' and L['and %s'] or L['or %s']
-            local joinWord = check.variable == 'AND' and L['and'] or L['or']
-            for i, sub in ipairs(check.checks) do
-                local subTrigger = sub.trigger and sub.trigger > 0 and display.Triggers[sub.trigger]
-                local title = subTrigger and triggerTitle(sub.trigger, subTrigger)
-                local subLabel = title
-                if i > 1 then subLabel = title and format(join, title) or joinWord end
-                IfLine(sub, onChange, depth + 1, subLabel, check, i)
-            end
-
-            card:Row(rowH, nil, (depth + 1) * INDENT):Dropdown(check.checks[1] and joinWord or nil, {
-                width = 0.5,
-                options = IfOptions(display, triggerTitle, depth + 1, false, check),
-                callback = function(value)
-                    Edit(function()
-                        local sub = {}
-                        SetCheck(display, sub, value)
-                        tinsert(check.checks, sub)
-                    end)
-                end,
-            })
-        end
+        local builder = { card = card, display = display, triggerTitle = triggerTitle, edit = Edit } ---@type CDMIfBuilder
 
         for index, condition in ipairs(conditions) do
             local check = condition.check
@@ -921,7 +938,7 @@ function ConditionsTab:Build(page, id, apply, triggerTitle, triggerChip)
                 if check.trigger and check.trigger > 0 and trigger then
                     ifLabel = format(linked and L['Else If %s'] or L['If %s'], triggerTitle(check.trigger, trigger))
                 end
-                IfLine(check, ApplyValue, 0, ifLabel)
+                IfLine(builder, check, ApplyValue, 0, ifLabel)
 
                 for changeIndex, change in ipairs(condition.changes) do
                     local used = {}

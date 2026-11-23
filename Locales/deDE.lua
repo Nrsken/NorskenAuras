@@ -40,6 +40,7 @@ L["%s has broken settings that couldn't be repaired, so it and the %d displays i
 L['This is not a NorskenAuras string.'] = "Das ist kein NorskenAuras-String."
 L['This string was made with a newer NorskenAuras; update to import it.'] = "Dieser String stammt aus einer neueren NorskenAuras-Version; aktualisiere, um ihn zu importieren."
 L['This group is empty.'] = "Diese Gruppe ist leer."
+L['No trigger in this rule has to be active, so the display never shows.'] = "Kein Auslöser dieser Regel muss aktiv sein, daher wird die Anzeige nie gezeigt."
 L['Trigger %d: spell ID %d does not exist.'] = "Auslöser %d: Zauber-ID %d existiert nicht."
 L['Trigger %d: no spell chosen.'] = "Auslöser %d: kein Zauber gewählt."
 L['Trigger %d: no aura spell IDs.'] = "Auslöser %d: keine Aura-Zauber-IDs."

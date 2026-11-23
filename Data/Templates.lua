@@ -89,6 +89,9 @@ CDM.LAYOUT_TEMPLATE = { Grow = 'HORIZONTAL', Spacing = 2, UseLimit = false, Limi
 
 -- Triggers --
 
+-- What a display's triggers need for it to show, Custom reads its ActivationCheck
+CDM.ACTIVATION = { 'any', 'all', 'custom' }
+
 -- Choices a trigger saves as a value, in the options' order, which keep the labels
 CDM.SHOW_ON = { 'always', 'cooldown', 'ready' }      -- Spell and item triggers
 CDM.DURABILITY_SHOW_ON = { 'always', 'value' }
@@ -120,6 +123,22 @@ CDM.TRIGGER_TEMPLATES = {
         Unit = 'group', DeathLimit = 4, DeathWindow = 10,
     },
     conditions  = { Type = 'conditions', Conditions = { State = { Always = true } } },
+}
+-- The trigger types each display type takes, in its Type dropdown's order
+-- A text has no aura button to draw an aura through
+CDM.DISPLAY_TRIGGERS = {
+    icon = {
+        'spell', 'aura', 'auraoverlay', 'item', 'timer', 'event',
+        'stat', 'lootSpec', 'prey', 'durability', 'faction', 'conditions',
+    },
+    bar = {
+        'cast', 'power', 'aura', 'stat', 'prey', 'durability', 'faction', 'conditions',
+        'viewerbar', 'spell', 'item', 'timer', 'event', 'auraoverlay',
+    },
+    text = {
+        'spell', 'power', 'stat', 'cast', 'item', 'timer', 'event',
+        'lootSpec', 'prey', 'durability', 'faction', 'conditions',
+    },
 }
 
 -- Sub elements --

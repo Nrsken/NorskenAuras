@@ -58,6 +58,7 @@ local NOT_DISPLAY = {
     Description = true,
     Triggers = true,
     Activation = true,
+    ActivationCheck = true,
     DynamicTrigger = true,
     Conditions = true,
     Load = true,
@@ -66,7 +67,7 @@ local NOT_DISPLAY = {
 
 -- The keys each part of a Paste Settings copies
 local PART_KEYS = {
-    trigger = { 'Triggers', 'Activation', 'DynamicTrigger', 'Trigger' },
+    trigger = { 'Triggers', 'Activation', 'ActivationCheck', 'DynamicTrigger', 'Trigger' },
     conditions = { 'Conditions' },
     load = { 'Load' },
 }
@@ -465,6 +466,18 @@ function CDM:NewTrigger(triggerType)
     return trigger
 end
 
+---A Custom rule to start from, the first trigger the game lets us read must be active
+---@param display CDMDisplay
+---@return CDMCheck
+function CDM:NewActivationCheck(display)
+    for index, trigger in ipairs(display.Triggers) do
+        if not self.TriggerTypes[trigger.Type].Secret then
+            return { trigger = index, variable = 'active', value = true }
+        end
+    end
+    return { variable = 'AND', checks = {} }
+end
+
 ---@param name string
 ---@param trigger CDMTrigger
 ---@param parentId string?
@@ -478,6 +491,7 @@ function CDM:CreateIcon(name, trigger, parentId)
         name = name,
         Enabled = true,
         Triggers = { trigger },
+        Activation = CDM.ACTIVATION[1],
         Style = CopyTable(NRSKNUI.ICON_STYLE_TEMPLATE),
         SubRegions = CDM:DefaultIconSubRegions(),
         Load = NRSKNUI.LoadConditions:GetDefaults(),
@@ -504,6 +518,7 @@ function CDM:CreateBar(name, trigger, parentId)
         name = name,
         Enabled = true,
         Triggers = { trigger },
+        Activation = CDM.ACTIVATION[1],
         Style = CopyTable(CDM.BAR_STYLE_TEMPLATE),
         SubRegions = CDM:DefaultBarSubRegions(),
         Load = NRSKNUI.LoadConditions:GetDefaults(),
@@ -531,6 +546,7 @@ function CDM:CreateText(name, trigger, parentId)
         name = name,
         Enabled = true,
         Triggers = { trigger },
+        Activation = CDM.ACTIVATION[1],
         Style = CopyTable(CDM.TEXT_STYLE_TEMPLATE),
         SubRegions = { NRSKNUI:NewSubRegion('text', { FontSize = 20, Justify = 'LEFT' }) },
         Load = NRSKNUI.LoadConditions:GetDefaults(),
@@ -763,31 +779,59 @@ local function CopyPart(source, target, part)
     end
 end
 
----Icon, bar and text settings go on their type or a group, group settings on the same kind
+-- A part only goes where it fits whole, so nothing needs repairing after
 ---@param source CDMDisplay
----@param id string
+---@param target CDMDisplay
+---@param part string
 ---@return boolean
-function CDM:CanPasteSettings(source, id)
-    local target = self:Get(id)
-    if not target then return false end
+local function PartFits(source, target, part)
+    if not CDM.LAYERED_TYPES[target.type] then return false end
+    if part == 'load' or part == 'actions' then return true end
 
-    if CDM.LAYERED_TYPES[source.type] then
-        return target.type == source.type or self:IsGroup(id)
+    if part == 'trigger' then
+        local takes = CDM.DISPLAY_TRIGGERS[target.type]
+        for _, trigger in ipairs(source.Triggers) do
+            if not CDM.IsChoice(takes, trigger.Type) then return false end
+        end
+        return true
     end
-    return source.type == target.type
+
+    -- A look and the conditions changing it are the type's own
+    return target.type == source.type
 end
 
----Paste one part of a copied display onto another
+---Group settings go on the same kind, a layered display's parts wherever they fit whole
+---@param source CDMDisplay
+---@param id string
+---@param part string
+---@return boolean
+function CDM:CanPasteSettings(source, id, part)
+    local target = self:Get(id)
+    if not target then return false end
+    if not CDM.LAYERED_TYPES[source.type] then
+        return source.type == target.type
+    end
+
+    if self:IsGroup(id) then
+        for _, iconId in ipairs(self:GetIcons(id)) do
+            if PartFits(source, self:Get(iconId), part) then return true end
+        end
+        return false
+    end
+    return PartFits(source, target, part)
+end
+
+---Paste one part of a copied display onto another, on a group onto each display it fits
 ---@param source CDMDisplay a snapshot from the time it was copied
 ---@param id string
----@param part 'all'|'display'|'group'|'trigger'|'conditions'|'load'
+---@param part 'all'|'display'|'group'|'trigger'|'conditions'|'actions'|'animation'|'load'
 function CDM:PasteSettings(source, id, part)
-    if not self:CanPasteSettings(source, id) then return end
+    if not self:CanPasteSettings(source, id, part) then return end
 
     if CDM.LAYERED_TYPES[source.type] and self:IsGroup(id) then
         for _, iconId in ipairs(self:GetIcons(id)) do
             local target = self:Get(iconId)
-            if target.type == source.type then
+            if PartFits(source, target, part) then
                 CopyPart(source, target, part)
             end
         end

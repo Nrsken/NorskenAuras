@@ -14,7 +14,7 @@ TextCodes.lootSpec = {
     i = L['Its icon'],
 }
 
-local CURRENT_SPEC = Shared.ChoiceOptions(CDM.CURRENT_SPEC, {
+local CURRENT_SPEC = NRSKNUI.ChoiceOptions(CDM.CURRENT_SPEC, {
     any     = L['Any'],
     current = L['Current Spec'],
     other   = L['Not Current Spec'],

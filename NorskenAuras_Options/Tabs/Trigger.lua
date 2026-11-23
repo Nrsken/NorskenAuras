@@ -20,10 +20,11 @@ local LinkedAuraTrigger = Shared.LinkedAuraTrigger
 local NormalizeAuraTypes = Shared.NormalizeAuraTypes
 local TRIGGER_GROUPS = Shared.TRIGGER_GROUPS
 local TRIGGER_LISTS = Shared.TRIGGER_LISTS
-local TRIGGER_TYPES = Shared.TRIGGER_TYPES
 local TriggerLabel = Shared.TriggerLabel
 local TriggerRows = Shared.TriggerRows
+local TriggerTitle = Shared.TriggerTitle
 local triggerOpen = Shared.triggerOpen
+local IfLine = NRSKNUI.CDMConditionsTab.IfLine
 
 -- Types that start on rows of their own height, an unused type row would leave a gap
 local OWN_ROWS = { conditions = true }
@@ -32,6 +33,8 @@ local OWN_ROWS = { conditions = true }
 ---@param id string
 local function BuildTriggerTab(page, id)
     local display = CDM:Get(id)
+    -- Page.lua only opens a tab on a display that exists
+    ---@cast display -nil
     local triggers = display.Triggers
     local apply = Applier(id)
 
@@ -39,6 +42,7 @@ local function BuildTriggerTab(page, id)
         local function Edit(fn)
             fn()
             NormalizeAuraTypes(display)
+            CDM:ConformActivation(display)
             apply(Apply.All)
             card:Rebuild()
         end
@@ -52,6 +56,8 @@ local function BuildTriggerTab(page, id)
                 combined[#combined + 1] = i
             end
         end
+        local custom = display.Activation == 'custom'
+        local rule = custom and display.ActivationCheck or nil
 
         if combined[1] then
             if card:Section(L['Trigger Combination'], {
@@ -63,24 +69,74 @@ local function BuildTriggerTab(page, id)
                     end,
                 }) then
                 local several = combined[2] ~= nil
-                local activationModes, dynamic
-                if several then
-                    activationModes = { { value = 'any', text = L['Any Triggers'] }, { value = 'all', text = L['All Triggers'] } }
-                    dynamic = { { value = 0, text = L['Dynamic information from first active trigger'] } }
-                    for _, i in ipairs(combined) do
-                        dynamic[#dynamic + 1] = { value = i, text = format(L['Dynamic information from Trigger %d'], i) }
+
+                -- A rule can only want triggers the game lets us read
+                local readable = false
+                for _, trigger in ipairs(triggers) do
+                    if not CDM.TriggerTypes[trigger.Type].Secret then
+                        readable = true
                     end
-                else
-                    activationModes = { { value = 'any', text = format(L['Trigger %d'], combined[1]) } }
+                end
+
+                local choices = {}
+                for _, choice in ipairs(CDM.ACTIVATION) do
+                    if (choice ~= 'all' or several) and (choice ~= 'custom' or readable or custom) then
+                        choices[#choices + 1] = choice
+                    end
+                end
+                -- One trigger reads as itself
+                local labels = {
+                    any = several and L['Any Triggers'] or format(L['Trigger %d'], combined[1]),
+                    all = L['All Triggers'],
+                    custom = L['Custom'],
+                }
+
+                local notice
+                if rule and not CDM.RuleCanShow(display) then
+                    notice = { level = 'warning', text = L['No trigger in this rule has to be active, so the display never shows.'] }
+                elseif hasAura then
+                    notice = { level = 'info', text = L["Aura triggers aren't part of the combination system, the game keeps them secret."] }
                 end
 
                 card:Row(rowH):Dropdown(L['Required for Activation'], {
                     width = 1,
-                    notice = hasAura and { level = 'info', text = L["Aura triggers aren't part of the combination system, the game keeps them secret."] } or nil,
-                    options = activationModes,
-                    value = several and display.Activation or 'any',
-                    callback = function(value) Edit(function() display.Activation = value ~= 'any' and value or nil end) end,
+                    notice = notice,
+                    options = NRSKNUI.ChoiceOptions(choices, labels),
+                    value = (several or custom) and display.Activation or 'any',
+                    callback = function(value)
+                        Edit(function()
+                            display.Activation = value
+                            if value == 'custom' and not display.ActivationCheck then
+                                display.ActivationCheck = CDM:NewActivationCheck(display)
+                            end
+                        end)
+                    end,
                 })
+
+                if rule then
+                    -- The rule only decides when the display shows, so its edits leave the build alone
+                    local function RuleChanged()
+                        apply(Apply.Visibility)
+                        card:Rebuild()
+                    end
+                    local function EditRule(fn)
+                        fn()
+                        RuleChanged()
+                    end
+
+                    local first = not CDM.COMBINATIONS[rule.variable] and triggers[rule.trigger]
+                    local label = first and format(L['If %s'], TriggerTitle(rule.trigger, first)) or L['If']
+                    local builder = { card = card, display = display, triggerTitle = TriggerTitle, edit = EditRule, rule = true } ---@type CDMIfBuilder
+                    IfLine(builder, rule, RuleChanged, 0, label)
+                end
+
+                local dynamic
+                if several then
+                    dynamic = { { value = 0, text = L['Dynamic information from first active trigger'] } }
+                    for _, i in ipairs(combined) do
+                        dynamic[#dynamic + 1] = { value = i, text = format(L['Dynamic information from Trigger %d'], i) }
+                    end
+                end
 
                 if several then
                     local pin = display.DynamicTrigger
@@ -98,7 +154,7 @@ local function BuildTriggerTab(page, id)
 
         -- Aura alone, Aura Overlay beside other triggers; a group takes its first member's place.
         local types, members, groupOf = {}, {}, {}
-        for _, entry in ipairs(TRIGGER_LISTS[display.type] or TRIGGER_TYPES) do
+        for _, entry in ipairs(TRIGGER_LISTS[display.type]) do
             local group = entry.group
             if group then
                 if not members[group] then
@@ -118,9 +174,13 @@ local function BuildTriggerTab(page, id)
             local open = triggerOpen[index]
             if open == nil then open = #triggers == 1 end
 
+            -- A trigger the Custom rule doesn't want only feeds conditions and texts
+            local infoOnly = rule and not CDM.TriggerTypes[trigger.Type].Secret and not CDM.RuleWants(rule, index)
+
             local expanded = card:Section(title, {
                 key = 'cdm:trigger:' .. index,
                 collapsed = not open,
+                info = infoOnly and L['This trigger never shows the display, conditions and texts can still read it.'] or nil,
                 onToggle = function()
                     triggerOpen[index] = not open
                     card:Rebuild()

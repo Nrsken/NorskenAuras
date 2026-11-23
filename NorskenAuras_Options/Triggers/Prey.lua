@@ -15,7 +15,7 @@ TextCodes.prey = {
     tips = { n = L['The title, heat or hint, as its Text option picks.'] },
 }
 
-local HUNT_TEXTS = Shared.ChoiceOptions(CDM.HUNT_TEXTS, {
+local HUNT_TEXTS = NRSKNUI.ChoiceOptions(CDM.HUNT_TEXTS, {
     title = L['Quest Title'],
     state = L['Progress State'],
     hint  = L['Hunt Hint'],

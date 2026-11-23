@@ -40,7 +40,8 @@
 ---@field Description string?
 ---@field Load table LoadConditions:GetDefaults()
 ---@field Triggers CDMTrigger[]? icon, bar and text
----@field Activation string? 'all' when every trigger must be active
+---@field Activation string? a CDM.ACTIVATION value, icon, bar and text
+---@field ActivationCheck CDMCheck? the Custom rule, kept when another choice is picked
 ---@field DynamicTrigger number? the trigger a dynamic display follows
 ---@field Style NorskenCore.IconStyle|CDMBarStyle?
 ---@field SubRegions NorskenCore.SubElement[]?
@@ -173,7 +174,7 @@
 ---@field variable string? 'AND' or 'OR' for a combination
 ---@field trigger number? 0 global, -1 group, otherwise the trigger index
 ---@field op string?
----@field value any
+---@field value any? nil on a combination
 ---@field checks CDMCheck[]? a combination's parts
 ---@field entries table<number, boolean>? talent checks: an entry ID must be had or not
 

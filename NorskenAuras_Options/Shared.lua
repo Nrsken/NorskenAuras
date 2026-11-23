@@ -211,23 +211,10 @@ local function IsCollapsed(key)
     return NRSKNUI.db.global.SidebarCollapsed[PAGE][key] == true
 end
 
--- Dropdown options for a choice list the main addon owns, labelled here
----@param choices string[]
----@param labels table<string, string>
----@return { value: string, text: string }[]
-local function ChoiceOptions(choices, labels)
-    local options = {}
-    for i, value in ipairs(choices) do
-        options[i] = { value = value, text = labels[value] }
-    end
-    return options
-end
-
 Shared.AURA_GROUP_TABS = AURA_GROUP_TABS
 Shared.MULTI_TABS = MULTI_TABS
 Shared.EditTargets = EditTargets
 Shared.Applier = Applier
-Shared.ChoiceOptions = ChoiceOptions
 Shared.GENERAL = GENERAL
 Shared.GLOBAL = GLOBAL
 Shared.Holder = Holder

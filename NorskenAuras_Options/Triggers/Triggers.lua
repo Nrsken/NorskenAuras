@@ -20,42 +20,44 @@ local pairs = pairs
 local GetSpellTexture = C_Spell.GetSpellTexture
 local GetSpellName = C_Spell.GetSpellName
 
-local TRIGGER_TYPES = {
-    { value = 'spell',       text = L['Cooldown'] },
-    { value = 'aura',        text = L['Aura'] },
-    { value = 'auraoverlay', text = L['Aura Overlay'] },
-    { value = 'item',        text = L['Item'] },
-    { value = 'timer',       text = L['Cast Timer'] },
-    { value = 'event',       text = L['Events'] },
-    { value = 'stat',        text = L['Player Stat'],         group = 'unit' },
-    { value = 'lootSpec',    text = L['Loot Specialization'], group = 'unit' },
-    { value = 'prey',        text = L['Prey Hunt'],           group = 'unit' },
-    { value = 'durability',  text = L['Durability'],          group = 'unit' },
-    { value = 'faction',     text = L['Faction Reputation'],  group = 'unit' },
-    { value = 'conditions',  text = L['Conditions'],          group = 'unit' },
+local TRIGGER_NAMES = {
+    spell       = L['Cooldown'],
+    aura        = L['Aura'],
+    auraoverlay = L['Aura Overlay'],
+    item        = L['Item'],
+    timer       = L['Cast Timer'],
+    event       = L['Events'],
+    cast        = L['Cast'],
+    power       = L['Power'],
+    viewerbar   = L['Cooldown Bar'],
+    stat        = L['Player Stat'],
+    lootSpec    = L['Loot Specialization'],
+    prey        = L['Prey Hunt'],
+    durability  = L['Durability'],
+    faction     = L['Faction Reputation'],
+    conditions  = L['Conditions'],
 }
-local BAR_TRIGGER_TYPES = {
-    { value = 'cast',        text = L['Cast'] },
-    { value = 'power',       text = L['Power'] },
-    { value = 'aura',        text = L['Aura'] },
-    { value = 'stat',        text = L['Player Stat'], group = 'unit' },
-    { value = 'prey',        text = L['Prey Hunt'],   group = 'unit' },
-    { value = 'durability',  text = L['Durability'],  group = 'unit' },
-    { value = 'faction',     text = L['Faction Reputation'], group = 'unit' },
-    { value = 'conditions',  text = L['Conditions'],  group = 'unit' },
-    { value = 'viewerbar',   text = L['Cooldown Bar'] },
-    { value = 'spell',       text = L['Cooldown'] },
-    { value = 'item',        text = L['Item'] },
-    { value = 'timer',       text = L['Cast Timer'] },
-    { value = 'event',       text = L['Events'] },
-    { value = 'auraoverlay', text = L['Aura Overlay'] },
+-- The Type dropdown shows a group once, a second dropdown picks the type inside it
+local TRIGGER_GROUPS = {
+    unit = L['Player/Unit Info'],
 }
-local TRIGGER_NAMES = {}
-for _, entry in ipairs(TRIGGER_TYPES) do
-    TRIGGER_NAMES[entry.value] = entry.text
-end
-for _, entry in ipairs(BAR_TRIGGER_TYPES) do
-    TRIGGER_NAMES[entry.value] = entry.text
+local GROUP_OF = {
+    stat = 'unit',
+    lootSpec = 'unit',
+    prey = 'unit',
+    durability = 'unit',
+    faction = 'unit',
+    conditions = 'unit',
+}
+
+-- Each display type's Type dropdown entries
+local TRIGGER_LISTS = {}
+for displayType, values in pairs(CDM.DISPLAY_TRIGGERS) do
+    local list = {}
+    for i, value in ipairs(values) do
+        list[i] = { value = value, text = TRIGGER_NAMES[value], group = GROUP_OF[value] }
+    end
+    TRIGGER_LISTS[displayType] = list
 end
 
 -- A trigger's number and type, its name on the Conditions tab
@@ -87,26 +89,6 @@ local function PositionConfig(id)
     }
 end
 
--- No auras, as an aura draws through a native aura button a text doesn't have
-local TEXT_TRIGGER_TYPES = {
-    { value = 'spell',      text = L['Cooldown'] },
-    { value = 'power',      text = L['Power'] },
-    { value = 'stat',       text = L['Player Stat'],           group = 'unit' },
-    { value = 'cast',       text = L['Cast'] },
-    { value = 'item',       text = L['Item'] },
-    { value = 'timer',      text = L['Cast Timer'] },
-    { value = 'event',      text = L['Events'] },
-    { value = 'lootSpec',   text = L['Loot Specialization'],   group = 'unit' },
-    { value = 'prey',       text = L['Prey Hunt'],             group = 'unit' },
-    { value = 'durability', text = L['Durability'],            group = 'unit' },
-    { value = 'faction',    text = L['Faction Reputation'],    group = 'unit' },
-    { value = 'conditions', text = L['Conditions'],            group = 'unit' },
-}
-local TRIGGER_LISTS = { bar = BAR_TRIGGER_TYPES, text = TEXT_TRIGGER_TYPES }
--- The Type dropdown shows a group once, a second dropdown picks the type inside it
-local TRIGGER_GROUPS = {
-    unit = L['Player/Unit Info'],
-}
 local CAST_ICON = 'Interface\\Icons\\INV_Misc_PocketWatch_01'
 
 local AURA_SOURCES = {
@@ -128,7 +110,7 @@ local ITEMS = {
     { value = 'combatPotion', text = L['Combat Potion'] },
     { value = 'custom',       text = L['Custom Item'] },
 }
-local SHOW_ON = Shared.ChoiceOptions(CDM.SHOW_ON, {
+local SHOW_ON = NRSKNUI.ChoiceOptions(CDM.SHOW_ON, {
     always   = L['Always'],
     cooldown = L['On Cooldown'],
     ready    = L['When Ready'],
@@ -338,7 +320,6 @@ Shared.TextCodes = TextCodes
 Shared.TextSections = TextSections
 Shared.TRIGGER_GROUPS = TRIGGER_GROUPS
 Shared.TRIGGER_LISTS = TRIGGER_LISTS
-Shared.TRIGGER_TYPES = TRIGGER_TYPES
 Shared.TriggerChip = TriggerChip
 Shared.TriggerLabel = TriggerLabel
 Shared.TriggerRows = TriggerRows

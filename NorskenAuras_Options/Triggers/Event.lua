@@ -25,8 +25,8 @@ TextCodes.event = {
     },
 }
 
-local EVENTS = Shared.ChoiceOptions(CDM.EVENTS, CDM.EVENT_NAMES)
-local EVENT_UNITS = Shared.ChoiceOptions(CDM.EVENT_UNITS, {
+local EVENTS = NRSKNUI.ChoiceOptions(CDM.EVENTS, CDM.EVENT_NAMES)
+local EVENT_UNITS = NRSKNUI.ChoiceOptions(CDM.EVENT_UNITS, {
     group  = L['Group'],
     player = L['Player'],
 })

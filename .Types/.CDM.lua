@@ -279,6 +279,14 @@
 ---@field TriggerRows CDMTriggerRowSet
 ---@field trinketReturnKey string? the trigger the Trinkets page goes back to
 
+-- What an If line edits and where it draws, a condition's check or a Custom activation rule
+---@class CDMIfBuilder
+---@field card table
+---@field display CDMDisplay
+---@field triggerTitle fun(index: number, trigger: table): string
+---@field edit fun(fn: fun()) a list edit, which rebuilds the card
+---@field rule boolean? a Custom activation rule, which only reads the triggers' Active
+
 -- Each set names every key of CDM.TRIGGER_TEMPLATES, as only a named field checks a type
 -- file's entry, a plain table<string, V> doesn't
 
