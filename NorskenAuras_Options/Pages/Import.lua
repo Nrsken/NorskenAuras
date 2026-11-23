@@ -147,9 +147,8 @@ local function BuildImportPage(page)
     ReadImport(importState.text) -- the tree may have changed since the string was pasted
     local summary
     page:Card(L['Import'], 'all'):HeaderButton({
-        texture = NRSKNUI.Media.GUITextures .. 'right-arrow.png',
+        texture = Theme.backTexture,
         size = 20,
-        rotation = math.pi,
         tooltip = L['Back'],
         onClick = function() Reopen(GENERAL) end,
     }):Row(IMPORT_BOX_HEIGHT + 18, 0):MultiLineEditBox(L['Import String'], {

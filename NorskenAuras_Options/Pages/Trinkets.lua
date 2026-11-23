@@ -29,9 +29,8 @@ local function BuildTrinketPage(page)
         returnKey = nil
     end
     blacklist:HeaderButton({
-        texture = NRSKNUI.Media.GUITextures .. 'right-arrow.png',
+        texture = Theme.backTexture,
         size = 20,
-        rotation = math.pi, -- our right arrow, pointing back
         tooltip = returnKey and format(L['Back to %s'], CDM:GetName(returnKey)) or L['Back'],
         onClick = function() Reopen(returnKey or GENERAL) end,
     })

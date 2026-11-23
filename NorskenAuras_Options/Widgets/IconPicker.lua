@@ -404,9 +404,8 @@ function IconPicker:Build(page)
     local grid, timer
 
     local header = page:Card(L['Choose an Icon'], 'all'):HeaderButton({
-        texture = NRSKNUI.Media.GUITextures .. 'right-arrow.png',
+        texture = Theme.backTexture,
         size = 20,
-        rotation = math.pi,
         tooltip = L['Back'],
         onClick = Back,
     })
