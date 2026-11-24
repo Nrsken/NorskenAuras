@@ -16,6 +16,7 @@ local format = string.format
 local GetTime = GetTime
 local ipairs = ipairs
 local pairs = pairs
+local type = type
 
 local CreateDuration = C_DurationUtil.CreateDuration
 local GetItemInfoInstant = C_Item.GetItemInfoInstant
