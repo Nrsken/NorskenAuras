@@ -231,8 +231,8 @@ end
 
 ---A lone aura's bar in its button, filled by duration or stacks (Blizzard_CustomAuraButton)
 ---@param layer CDMLayer
----@param button table the real aura button
----@param refs table its regions, see InitAuraButton
+---@param button NorskenCore.AuraButton the real aura button
+---@param refs NorskenCore.AuraButtonRefs its regions, see InitAuraButton
 ---@param style NorskenCore.IconStyle|CDMBarStyle
 ---@param trigger CDMTrigger
 ---@return StatusBar bar what the button's texts sit on
@@ -261,8 +261,8 @@ function CDM:StyleAuraBar(layer, button, refs, style, trigger)
 end
 
 ---An aura button back to an icon, when its pooled frame now serves an icon display
----@param button table
----@param refs table
+---@param button NorskenCore.AuraButton
+---@param refs NorskenCore.AuraButtonRefs
 function CDM:ClearAuraBar(button, refs)
     if not refs.bar then return end
     button:ClearDurationBar()
@@ -794,7 +794,7 @@ end
 ---Ticks on the real aura button's bar, inside it so they hide with it when the aura goes
 ---Nothing outside can tell that while auras are secret, so they're styled with the button
 ---@param layer CDMLayer
----@param refs table the button's regions, see InitAuraButton
+---@param refs NorskenCore.AuraButtonRefs the button's regions, see InitAuraButton
 ---@param subRegions NorskenCore.SubElement[]
 function CDM:StyleAuraTicks(layer, refs, subRegions)
     local sets = refs.tickSets or {}

@@ -609,7 +609,7 @@ function CDM:CreateAuraGroup(name, presetKey, parentId)
     local display = self:NewBuiltinAuraGroup('builtin:defensives') --[[@as CDMDisplay]]
     display.name, display.builtin = name, nil
     -- Not Defensives' caster text, which reads its second trigger
-    display.SubRegions = NRSKNUI:DefaultAuraGroupSubRegions()
+    display.SubRegions = NRSKNUI:DefaultAuraGroupSubRegions({})
     display.Trigger = presetKey
         and NRSKNUI.AuraTriggers:ToAuraFilter({ Type = NRSKNUI.AuraTriggers.Types.Preset, Preset = presetKey, Unit = 'player' })
         or NRSKNUI.AuraTriggers:New()

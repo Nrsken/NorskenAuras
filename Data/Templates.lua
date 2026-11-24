@@ -186,41 +186,44 @@ local BUILTIN_BASE = {
 -- Any aura group's own fields, which the conform fills in
 CDM.AURA_GROUP_TEMPLATE = BUILTIN_BASE
 
----@param overrides table
----@return table
-local function Builtin(overrides)
-    return Merge(CopyTable(BUILTIN_BASE), overrides)
+-- Its display is only what sets it apart, laid over the shared base
+---@param builtin CDMBuiltinAuraGroup
+---@return CDMBuiltinAuraGroup
+local function Builtin(builtin)
+    builtin.display = Merge(CopyTable(BUILTIN_BASE), builtin.display)
+    return builtin
 end
 
 -- What a new profile starts with in General Trackers, each trigger from its preset
-CDM.BUILTIN_AURA_GROUPS = {
-    {
+---@type table<integer|string, CDMBuiltinAuraGroup>
+local BUILTIN_AURA_GROUPS = {
+    Builtin({
         key = 'builtin:advancedDebuffs',
         presets = { 'preset:advancedDebuffs' },
         look = { auraType = { DispelUntyped = true } },
-        display = Builtin({
+        display = {
             name = 'Advanced Debuffs',
             Icon = 1396978,
             Style = { DispelIcon = true },
             Position = { AnchorFrom = 'BOTTOMRIGHT', AnchorTo = 'TOPRIGHT', XOffset = 0, YOffset = 120 },
-        }),
-    },
-    {
+        },
+    }),
+    Builtin({
         key = 'builtin:defensives',
         -- The externals are their own trigger, so only they say who cast them
         presets = { 'preset:personalDefensives', 'preset:externals' },
         look = { caster = 2 },
-        display = Builtin({
+        display = {
             name = 'Defensives & Externals',
             Icon = 132360,
             Position = { AnchorFrom = 'BOTTOMRIGHT', AnchorTo = 'TOPRIGHT', XOffset = 0, YOffset = 40 },
-        }),
-    },
-    {
+        },
+    }),
+    Builtin({
         key = 'builtin:generalBuffs',
         presets = { 'preset:generalBuffs' },
         look = { timer = { FontSize = 14 }, stacks = { FontSize = 12 } },
-        display = Builtin({
+        display = {
             name = 'General Buffs',
             Icon = 4374707,
             Style = { Width = 36, Height = 36 },
@@ -229,23 +232,25 @@ CDM.BUILTIN_AURA_GROUPS = {
             previewLimit = 5,
             sortMethod = 'AuraInstanceIDOnly',
             Position = { AnchorFrom = 'BOTTOMRIGHT', AnchorTo = 'TOPLEFT', XOffset = -30, YOffset = 120 },
-        }),
-    },
-    {
+        },
+    }),
+    Builtin({
         key = 'builtin:speed',
         presets = { 'preset:speed' },
-        display = Builtin({
+        look = {},
+        display = {
             name = 'Speed',
             Icon = 648208,
             Style = { Width = 42, Height = 42 },
             Position = { AnchorFrom = 'RIGHT', AnchorTo = 'LEFT', XOffset = -1, YOffset = 0 },
-        }),
-    },
+        },
+    }),
 }
 -- Also by key, which saved displays look them up by
-for _, builtin in ipairs(CDM.BUILTIN_AURA_GROUPS) do
-    CDM.BUILTIN_AURA_GROUPS[builtin.key] = builtin
+for _, builtin in ipairs(BUILTIN_AURA_GROUPS) do
+    BUILTIN_AURA_GROUPS[builtin.key] = builtin
 end
+CDM.BUILTIN_AURA_GROUPS = BUILTIN_AURA_GROUPS
 
 -- The group a new profile's built-ins live in
 CDM.BUILTIN_FOLDER = { name = 'General Trackers', Icon = 464820, Strata = 'HIGH' }

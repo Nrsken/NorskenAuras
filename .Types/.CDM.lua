@@ -37,7 +37,7 @@
 ---@field lastLayer CDMLayer? the own layer shown last, which a Finish keeps up
 ---@field finishLayer CDMLayer? the layer held up while a Finish plays
 
----Blizzard's Essential or Utility viewer icon, which a spell trigger reads its charge verdict off
+---Blizzard's Essential or Utility viewer icon, whose charge verdict a spell trigger reads
 ---@alias CDMChargeItem CooldownViewerEssentialItemTemplate|CooldownViewerUtilityItemTemplate
 
 ---One trigger's visuals, the icon stacks one per trigger with trigger 1 on top
@@ -84,7 +84,7 @@
 ---@field levelOf fun(n: number): number? the frame level of sub element n on this layer, from its place in the list
 ---@field subRegions NorskenCore.SubElement[] the sub elements the layer was last styled with
 ---@field aura AuraDisplay? an aura trigger's slot display
----@field auraRefs table? the slot on show: its button and the regions we gave it
+---@field auraRefs NorskenCore.AuraButtonRefs? the slot on show: its button and the regions we gave it
 ---@field auraTrigger table? the trigger that slot shows
 ---@field auraKey string? what the slot was last resolved for
 ---@field auraConfigured string? the key ConfigureAuraLayer last ran with
@@ -136,11 +136,20 @@
 ---@field layer CDMLayer
 ---@field sourcedCount number
 
----@class CDMBorder : Frame
----@field edges Texture[] top, bottom, left, right
+-- What NorskenAuras adds to the regions InitAuraButton gave an aura button
+---@class NorskenCore.AuraButtonRefs
+---@field bar CDMBar? a bar display's, made on first need
+---@field barOverlay table<string, Texture[]>? a bar overlay's textures by part
+---@field glows CDMGlow[]?
+---@field pandemicGlows CDMGlow[]? shown only in the pandemic window
+---@field sourced CDMIconText[]? texts reading another trigger
+---@field sourcedCount number? how many of them are in use
+---@field tickSets CDMTickSet[]? a bar display's ticks
+
+---@class CDMBorder : NorskenCore.AuraBorder
 ---@field eachPip boolean? hidden for its copies on every pip of a split bar
 
----@class CDMIconText
+---@class CDMIconText : NorskenCore.AuraLevelHost
 ---@field fs FontString
 ---@field binding table? C_DurationUtil duration text binding, for duration texts
 ---@field kind 'duration'|'charges'|'value'|'static'
@@ -161,8 +170,7 @@
 ---@field ordinal number? its place among the display's texts, which a condition's Text N Color names
 ---@field percent boolean? value texts on a power trigger: %p reads as a share of the max
 
----@class CDMGlow
----@field host Frame
+---@class CDMGlow : NorskenCore.AuraLevelHost
 ---@field parts table<string, Texture>
 ---@field groups table<string, AnimationGroup>
 ---@field onTexture fun(texture: Texture)?
@@ -196,7 +204,7 @@
 ---@class CDMTickHost : StatusBar
 ---@field mark Texture
 
----@class CDMTickSet
+---@class CDMTickSet : NorskenCore.AuraTickSet
 ---@field element table? the tick sub element, nil while unused
 ---@field hosts CDMTickHost[] one invisible fill per tick, whose edge the mark rides, so a matched bar's unknown width still places it
 ---@field hidden boolean? hidden by its Enabled or a condition
@@ -405,3 +413,9 @@
 ---@field width number
 ---@field height number
 ---@field t number
+
+---@class CDMBuiltinAuraGroup
+---@field key string
+---@field presets string[] its triggers, one per preset
+---@field look AuraGroupSeed
+---@field display table

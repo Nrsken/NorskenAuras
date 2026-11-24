@@ -23,7 +23,7 @@ function NorskenAuras:GetModule(name, silent) end
 ---@return AceModule
 function NorskenAuras:NewModule(name, ...) end
 
----@class CDMModule : NorskenCore.ModuleBase, AceEvent-3.0
+---@class CDMModule : NorskenCore.ModuleBase, AceEvent-3.0, NorskenCore.AuraTextReader
 ---@field db CDMSettings NorskenAurasDB's global, the only scope it has
 ---@field icons table<string, CDMIcon>
 ---@field containers table<string, Frame|NorskenCore.DynamicGroup> static group frames and dynamic groups

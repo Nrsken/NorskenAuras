@@ -203,7 +203,7 @@ end
 ---@param display CDMDisplay
 local function ConformLook(display)
     if type(display.SubRegions) ~= 'table' then
-        display.SubRegions = display.type == 'auragroup' and NRSKNUI:DefaultAuraGroupSubRegions() or {}
+        display.SubRegions = display.type == 'auragroup' and NRSKNUI:DefaultAuraGroupSubRegions({}) or {}
     end
     Conform(display, { Style = CDM.STYLE_TEMPLATES[display.type] })
     for _, element in ipairs(display.SubRegions) do
