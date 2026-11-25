@@ -77,6 +77,8 @@ end
 
 -- An equipped trinket, a family of items sharing a cooldown or one item by ID
 TriggerTypes.item = {
+    PlainNames = true,
+
     ---@param trigger CDMTrigger
     ---@return boolean
     IsKnown = function(trigger)

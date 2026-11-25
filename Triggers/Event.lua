@@ -182,6 +182,8 @@ end
 
 -- Active for Duration after its event, %unitName the unit that died
 TriggerTypes.event = {
+    PlainNames = true,
+
     IsKnown = function() return true end,
 
     ---@param trigger CDMTrigger

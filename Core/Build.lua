@@ -48,7 +48,11 @@ local function PlaceIcon(frame, id, display)
         frame:Show()
     end
     group:SetChildOrder(id, display.order or 0)
-    group:NotifyChildResized(id, frame.style.Width, frame.style.Height)
+    -- Plain words tell the group their own size, nil until a text is there to measure
+    if frame.fitsWords then
+        CDM.FitWords(frame)
+    end
+    group:NotifyChildResized(id, frame.wordsWidth or frame.style.Width, frame.wordsHeight or frame.style.Height)
     CDM:RegisterAnchor(frame, id, true)
 end
 
@@ -100,6 +104,12 @@ function CDM:BuildIcon(id, part)
         self:ResolveTriggers(frame, display)
         return
     end
+
+    -- A child turning secret or plain swaps its group's layout, so the whole group rebuilds
+    if display.parent and self:GroupLayoutChanged(display.parent) then
+        return self:ApplySettings(Apply.All, display.parent)
+    end
+
     if frame and part ~= Apply.All then
         if part ~= Apply.Position then
             frame.display, frame.style = display, display.Style
@@ -117,13 +127,8 @@ function CDM:BuildIcon(id, part)
         return
     end
 
-    -- Adding a group's first aura trigger or removing its last one swaps the group's layout
-    local parentFrame = display.parent and self.containers[display.parent]
-    if display.parent and not parentFrame then
+    if display.parent and not self.containers[display.parent] then
         self:BuildContainer(display.parent)
-    elseif parentFrame and self:IsDynamic(display.parent) and (parentFrame.isChain == true) ~= self:WantsChain(display.parent) then
-        -- The swap detaches every icon in the group, so all of them rebuild
-        return self:ApplySettings(Apply.All, display.parent)
     end
 
     if not frame then
@@ -326,10 +331,9 @@ function CDM:ApplySettings(part, scope)
     else
         for _, id in ipairs(ids) do
             if self:IsGroup(id) then
-                local frame = self.containers[id]
-                -- Grid and chain are different frames, so a swap hands every icon over
+                -- A swap hands every icon over or changes how each text fits
                 -- A spare frame comes back hidden and only the load pass shows it
-                if frame and self:IsDynamic(id) and (frame.isChain == true) ~= self:WantsChain(id) then
+                if self:GroupLayoutChanged(id) then
                     ApplySubtree(id, built)
                     reload = true
                 else

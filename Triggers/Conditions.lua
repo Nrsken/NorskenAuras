@@ -21,6 +21,8 @@ end
 
 -- Active while the player's states match, its Conditions read as a load block
 TriggerTypes.conditions = {
+    PlainNames = true,
+
     IsKnown = function() return true end,
 
     ---@param layer CDMLayer

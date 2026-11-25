@@ -14,9 +14,9 @@ local STATIC_GROUP_SIZE = 32
 
 -- Containers --
 
----A dynamic group holding an aura or a text is chained, as their sizes can be secret
+---A dynamic group is chained when it holds an aura or a text that can be secret
 ---@param id string
----@return boolean
+---@return boolean chained, string? child the first child that chains it
 function CDM:WantsChain(id)
     local display = self:Get(id)
     if not (display and display.type == 'dynamicgroup' and display.Layout.Grow ~= 'GRID') then
@@ -24,16 +24,27 @@ function CDM:WantsChain(id)
     end
     for _, iconId in ipairs(self:GetIcons(id)) do
         local child = self:Get(iconId)
-        if child.type == 'text' then
-            return true
+        if child.type == 'text' and not self:TextIsPlain(child) then
+            return true, iconId
         end
         for _, trigger in ipairs(child.Triggers) do
             if trigger.Type == 'aura' or trigger.Type == 'auraoverlay' then
-                return true
+                return true, iconId
             end
         end
     end
     return false
+end
+
+---Whether a built dynamic group's chain or Grid changed, which its children are built for
+---@param id string
+---@return boolean
+function CDM:GroupLayoutChanged(id)
+    local frame = self.containers[id]
+    if not (frame and self:IsDynamic(id)) then return false end
+
+    local grid = self:Get(id).Layout.Grow == 'GRID'
+    return (frame.isChain == true) ~= self:WantsChain(id) or frame.isGrid ~= grid
 end
 
 ---@param id string
@@ -86,6 +97,7 @@ function CDM:BuildContainer(id)
         end
 
         frame:SetConfig(display.Layout)
+        frame.isGrid = display.Layout.Grow == 'GRID'
         self:Place(frame, id, display, self:GroupPoint(frame, display))
     else
         ---@cast frame Frame

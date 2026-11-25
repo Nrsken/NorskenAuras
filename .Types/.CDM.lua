@@ -31,6 +31,9 @@
 ---@field fitProbes Frame[]? the two corners of the measured text
 ---@field fitText FontString? the text those corners ride
 ---@field fitPin string? where a fitting frame hangs, which its text pins to
+---@field fitsWords boolean? a plain text display in a dynamic group, sized from its words in Lua
+---@field wordsWidth number? the words' last measured size, on the pixel grid
+---@field wordsHeight number?
 ---@field animator NorskenCore.Animator? made once the display has an animation
 ---@field finishDone fun()? hides the frame when its Finish ends, one per frame
 ---@field ownShown boolean? one of its own layers shows, nil while unloaded or previewed so no edge plays
@@ -283,6 +286,7 @@
 ---@field UnregisterEvents fun()?
 ---@field DebugLines fun(lines: string[], layer: CDMLayer)? its own lines in the debug report
 ---@field Secret boolean? drawn by a native aura button, which Lua can't read
+---@field PlainNames boolean? its %n and named tokens are never secret, in combat too
 ---@field Value boolean? %p is a value and %t its max, not a time
 ---@field Decimals number|table<string, number>? a value text's rounding, per token when a table
 ---@field Tokens table<string, fun(layer: CDMLayer): string>? named text tokens, %standing or %2.standing

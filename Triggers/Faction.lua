@@ -272,6 +272,7 @@ end
 
 -- %p the progress in the current standing, %t its size, active while the faction exists
 TriggerTypes.faction = {
+    PlainNames = true,
     Value = true,
     Decimals = 0,
 

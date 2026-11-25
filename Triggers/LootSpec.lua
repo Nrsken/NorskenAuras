@@ -27,6 +27,8 @@ end
 
 -- The loot spec's icon, its name as %n, active while it passes the spec filters
 TriggerTypes.lootSpec = {
+    PlainNames = true,
+
     IsKnown = function() return true end,
 
     ---@param trigger CDMTrigger

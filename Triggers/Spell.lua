@@ -145,6 +145,8 @@ end
 -- Cooldown, charges, usability, range and proc glow
 -- Only SPELL_UPDATE_COOLDOWN tells a GCD from a real cooldown, much of this keeps them apart
 TriggerTypes.spell = {
+    PlainNames = true,
+
     ---@param trigger CDMTrigger
     ---@return boolean
     IsKnown = function(trigger)

@@ -64,6 +64,7 @@ end
 
 -- %p the lowest percent, active always or at a value
 TriggerTypes.durability = {
+    PlainNames = true,
     Value = true,
     Decimals = 0,
 

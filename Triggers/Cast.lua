@@ -316,6 +316,8 @@ end
 
 -- The player's own cast, channel or empower and how it ended, held for a moment
 TriggerTypes.cast = {
+    PlainNames = true,
+
     IsKnown = function() return true end,
 
     ---@param trigger CDMTrigger

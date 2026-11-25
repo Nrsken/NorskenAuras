@@ -142,6 +142,8 @@ end
 
 -- Active while the pet is in its State, %n the state it's in
 TriggerTypes.pet = {
+    PlainNames = true,
+
     IsKnown = function() return true end,
 
     ---@param trigger CDMTrigger
