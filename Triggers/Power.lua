@@ -8,7 +8,6 @@ local L = NRSKNUI.Libs.AL
 local GetPowerRegenForPowerType = GetPowerRegenForPowerType
 local GetUnitChargedPowerPoints = GetUnitChargedPowerPoints
 local UnitPowerDisplayMod = UnitPowerDisplayMod
-local GetSpecialization = GetSpecialization
 local UnitPartialPower = UnitPartialPower
 local UnitPowerMissing = UnitPowerMissing
 local UnitPowerPercent = UnitPowerPercent
@@ -30,6 +29,7 @@ local pairs = pairs
 local UnitStagger = UnitStagger --[[@as fun(unit: 'player'): number]]
 
 local GetPlayerAuraBySpellID = C_UnitAuras.GetPlayerAuraBySpellID
+local GetSpecialization = C_SpecializationInfo.GetSpecialization
 local IsSpellKnown = C_SpellBook.IsSpellKnown
 local NewTimer = C_Timer.NewTimer
 

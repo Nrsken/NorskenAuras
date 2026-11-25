@@ -8,8 +8,6 @@ local L = NRSKNUI.Libs.AL
 The Information tab's debug report, sent to BugSack so a user can copy it and send it for support.
 ]]
 
-local GetSpecializationInfo = GetSpecializationInfo
-local GetSpecialization = GetSpecialization
 local geterrorhandler = geterrorhandler
 local GetInstanceInfo = GetInstanceInfo
 local GetBuildInfo = GetBuildInfo
@@ -24,6 +22,8 @@ local print = print
 local date = date
 local type = type
 
+local GetSpecializationInfo = C_SpecializationInfo.GetSpecializationInfo
+local GetSpecialization = C_SpecializationInfo.GetSpecialization
 local GetCVar = C_CVar.GetCVar
 
 local Category = Enum.CooldownViewerCategory
