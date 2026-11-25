@@ -11,6 +11,7 @@ local IconPicker = NRSKNUI.CDMIconPicker
 local rowH = Theme.rowHeight
 
 local GetSpecializationInfoForClassID = GetSpecializationInfoForClassID
+local GetSpecializationInfoByID = GetSpecializationInfoByID
 local GetNumClasses = GetNumClasses
 local setmetatable = setmetatable
 local format = string.format
@@ -68,6 +69,9 @@ local CHECK_ORDER = {
     'paragonReward',
     'unitRole',
     'bossFight',
+    'petDead',
+    'petMode',
+    'petSpec',
     'pandemic',
     'missing',
     'combat',
@@ -120,6 +124,9 @@ local CHECK_NAMES = {
     paragonReward = L['Paragon Reward Pending'],
     unitRole = L['Unit Role'],
     bossFight = L['Boss Fight'],
+    petDead = L['Pet Dead'],
+    petMode = L['Pet Mode'],
+    petSpec = L['Pet Specialization'],
     combat = L['In Combat'],
     hasTarget = L['Has Target'],
     attackable = L['Attackable Target'],
@@ -190,6 +197,21 @@ SELECT_OPTIONS.reputationKind = {
 SELECT_OPTIONS.standing = {}
 for reaction = 1, MAX_REPUTATION_REACTION do
     SELECT_OPTIONS.standing[reaction] = { value = reaction, text = CDM.StandingLabel(reaction) }
+end
+
+SELECT_OPTIONS.petMode = {}
+for _, state in ipairs(CDM.PET_STATES) do
+    if state ~= 'dead' then
+        SELECT_OPTIONS.petMode[#SELECT_OPTIONS.petMode + 1] = { value = state, text = CDM.PET_STATE_NAMES[state] }
+    end
+end
+
+-- The game names the pet specs in the player's language, 0 is the trigger's Any
+SELECT_OPTIONS.petSpec = {}
+for _, specID in ipairs(CDM.PET_SPECS) do
+    if specID ~= 0 then
+        SELECT_OPTIONS.petSpec[#SELECT_OPTIONS.petSpec + 1] = { value = specID, text = select(2, GetSpecializationInfoByID(specID)) }
+    end
 end
 
 local OPERATORS = {

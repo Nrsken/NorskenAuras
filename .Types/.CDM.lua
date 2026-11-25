@@ -262,6 +262,7 @@
 ---@field prey CDMTriggerType
 ---@field durability CDMTriggerType
 ---@field faction CDMTriggerType
+---@field pet CDMTriggerType
 ---@field event CDMTriggerType
 ---@field conditions CDMTriggerType
 
@@ -319,6 +320,7 @@
 ---@field prey CDMTextCodes
 ---@field durability CDMTextCodes
 ---@field faction CDMTextCodes
+---@field pet CDMTextCodes
 ---@field event CDMTextCodes
 ---@field conditions CDMTextCodes
 
@@ -340,6 +342,7 @@
 ---@field prey CDMTriggerRows
 ---@field durability CDMTriggerRows
 ---@field faction CDMTriggerRows
+---@field pet CDMTriggerRows
 ---@field event CDMTriggerRows
 ---@field conditions CDMTriggerRows
 

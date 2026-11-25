@@ -374,6 +374,16 @@ L['Spell lists match buffs on friendly units and debuffs on enemies only.'] = tr
 L['At Value'] = true
 L['At Value shows it only while the lowest durability passes the check.'] = true
 
+-- Pet trigger
+L['Pet state'] = true
+L['State'] = true
+L['Pet Specialization'] = true
+L['Pet Dead'] = true
+L['Pet Mode'] = true
+L['Dead stays on after the pet despawns, until a live pet is out or you die. A Hunter pet stays dead until revived.'] = true
+L['Active while a live pet is not in this state.'] = true
+L['Only Hunter pets have one.'] = true
+
 -- Faction trigger
 L['Faction Reputation'] = true
 L['Use Watched Faction'] = true

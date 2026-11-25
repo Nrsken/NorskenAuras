@@ -366,6 +366,16 @@ L['Spell lists match buffs on friendly units and debuffs on enemies only.'] = "Z
 L['At Value'] = "Bei Wert"
 L['At Value shows it only while the lowest durability passes the check.'] = "Bei Wert zeigt es nur, solange die niedrigste Haltbarkeit die Prüfung besteht."
 
+-- Pet trigger
+L['Pet state'] = "Begleiterzustand"
+L['State'] = "Zustand"
+L['Pet Specialization'] = "Begleiterspezialisierung"
+L['Pet Dead'] = "Begleiter tot"
+L['Pet Mode'] = "Begleitermodus"
+L['Dead stays on after the pet despawns, until a live pet is out or you die. A Hunter pet stays dead until revived.'] = "Tot bleibt nach dem Verschwinden des Begleiters aktiv, bis ein lebender Begleiter da ist oder du stirbst. Ein Jägerbegleiter bleibt tot, bis er wiederbelebt wird."
+L['Active while a live pet is not in this state.'] = "Aktiv, solange ein lebender Begleiter nicht in diesem Zustand ist."
+L['Only Hunter pets have one.'] = "Nur Jägerbegleiter haben eine."
+
 -- Faction trigger
 L['Faction Reputation'] = "Fraktionsruf"
 

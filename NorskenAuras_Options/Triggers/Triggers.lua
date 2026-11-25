@@ -35,6 +35,7 @@ local TRIGGER_NAMES = {
     prey        = L['Prey Hunt'],
     durability  = L['Durability'],
     faction     = L['Faction Reputation'],
+    pet         = L['Pet'],
     conditions  = L['Conditions'],
 }
 -- The Type dropdown shows a group once, a second dropdown picks the type inside it
@@ -47,6 +48,7 @@ local GROUP_OF = {
     prey = 'unit',
     durability = 'unit',
     faction = 'unit',
+    pet = 'unit',
     conditions = 'unit',
 }
 

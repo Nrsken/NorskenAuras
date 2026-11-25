@@ -138,6 +138,9 @@
 ---@field EndOnOpposite boolean? Enter and Leave Combat end early on the other edge
 ---@field DeathLimit number? Unit Died on the group, deaths shown a window
 ---@field DeathWindow number? Unit Died on the group, the window in seconds
+---@field State string? pet triggers, a CDM.PET_STATES value
+---@field Inverse boolean? pet triggers, active while the pet isn't in State
+---@field PetSpec number? pet triggers, a Hunter pet's spec ID, 0 for any
 ---@field Duration number? cast timers
 ---@field Casts string? cast triggers, 'all' or 'specific'
 ---@field HoldTime number?

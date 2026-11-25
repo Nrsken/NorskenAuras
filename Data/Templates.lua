@@ -107,6 +107,8 @@ CDM.CAST_MODES = { 'all', 'specific' }
 CDM.POWER_MODES = { 'bar', 'static', 'progress' }
 CDM.CURRENT_SPEC = { 'any', 'current', 'other' }   -- Loot spec triggers
 CDM.HUNT_TEXTS = { 'title', 'state', 'hint' }      -- What a prey trigger's %n reads
+CDM.PET_STATES = { 'dead', 'passive', 'defensive', 'assist' }
+CDM.PET_SPECS = { 0, 74, 81, 79 }                  -- Any, then Ferocity, Tenacity and Cunning
 -- A new trigger of each type is a copy, a type without one doesn't exist
 ---@type table<string, CDMTrigger>
 CDM.TRIGGER_TEMPLATES = {
@@ -124,6 +126,7 @@ CDM.TRIGGER_TEMPLATES = {
     prey        = { Type = 'prey', Text = 'title' },
     durability  = { Type = 'durability', ShowOn = 'always', Operator = '<=', Threshold = 30 },
     faction     = { Type = 'faction', UseWatched = false },
+    pet         = { Type = 'pet', State = 'dead', Inverse = false, PetSpec = 0 },
     event       = {
         Type = 'event', Event = 'enterCombat', Duration = 2.5, EncounterCombat = false, EndOnOpposite = true,
         Unit = 'group', DeathLimit = 4, DeathWindow = 10,
@@ -135,15 +138,15 @@ CDM.TRIGGER_TEMPLATES = {
 CDM.DISPLAY_TRIGGERS = {
     icon = {
         'spell', 'aura', 'auraoverlay', 'item', 'timer', 'event',
-        'stat', 'lootSpec', 'prey', 'durability', 'faction', 'conditions',
+        'stat', 'lootSpec', 'prey', 'durability', 'faction', 'pet', 'conditions',
     },
     bar = {
-        'cast', 'power', 'aura', 'stat', 'prey', 'durability', 'faction', 'conditions',
+        'cast', 'power', 'aura', 'stat', 'prey', 'durability', 'faction', 'pet', 'conditions',
         'viewerbar', 'spell', 'item', 'timer', 'event', 'auraoverlay',
     },
     text = {
         'spell', 'power', 'stat', 'cast', 'item', 'timer', 'event',
-        'lootSpec', 'prey', 'durability', 'faction', 'conditions',
+        'lootSpec', 'prey', 'durability', 'faction', 'pet', 'conditions',
     },
 }
 
