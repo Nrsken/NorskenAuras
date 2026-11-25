@@ -2,47 +2,47 @@
 local NRSKNUI = _G.NorskenAuras
 ---@class CDMModule
 local CDM = NRSKNUI:GetModule('CDM')
-local L = NRSKNUI.Libs.AL
+local AuraLook = NRSKNUI.GUIAuraLook
+local Apply = NRSKNUI.Enum.Apply
 local Theme = NRSKNUI.Theme
+local L = NRSKNUI.Libs.AL
 local rowHL = Theme.rowHeightLast
 
-local ipairs = ipairs
 local setmetatable = setmetatable
 local format = string.format
-
-local Apply = NRSKNUI.Enum.Apply
+local ipairs = ipairs
 
 ---@class NRSKNUI.CDMDisplayTab
 local DisplayTab = NRSKNUI.CDMDisplayTab
-local AuraLook = NRSKNUI.GUIAuraLook
-local Assign = AuraLook.Assign
 local BarColorSettings = DisplayTab.BarColorSettings
 local BarIconSettings = DisplayTab.BarIconSettings
-local BarSettings = DisplayTab.BarSettings
-local Differ = AuraLook.Differ
-local GeneralSettings = AuraLook.GeneralSettings
-local Heading = AuraLook.Heading
-local IconSettings = AuraLook.IconSettings
-local IconSourceRows = DisplayTab.IconSourceRows
-local PipSettings = DisplayTab.PipSettings
 local PositionAndSize = DisplayTab.PositionAndSize
-local Section = AuraLook.Section
+local IconSourceRows = DisplayTab.IconSourceRows
 local SparkSettings = DisplayTab.SparkSettings
-local SplitPower = DisplayTab.SplitPower
+local BarSettings = DisplayTab.BarSettings
+local PipSettings = DisplayTab.PipSettings
 local SubElements = DisplayTab.SubElements
-local SwipeSettings = AuraLook.SwipeSettings
-local TextRows = AuraLook.TextRows
+local SplitPower = DisplayTab.SplitPower
+
 local TimerTextSettings = AuraLook.TimerTextSettings
+local GeneralSettings = AuraLook.GeneralSettings
+local SwipeSettings = AuraLook.SwipeSettings
+local IconSettings = AuraLook.IconSettings
+local TextRows = AuraLook.TextRows
+local Heading = AuraLook.Heading
+local Section = AuraLook.Section
+local Assign = AuraLook.Assign
+local Differ = AuraLook.Differ
 
 ---@param page table
 ---@param iconIds string[] one type: a mixed group or selection builds one block per type
 ---@param apply fun(part: NorskenCore.Apply)
 ---@param refreshTree fun()
 ---@param triggerChip fun(index: number, trigger: table): string a trigger's icon and name
----@param opts? { title?: string, noGeneral?: boolean } a per-type block's card title; General then sits on the All card
+---@param opts? { title?: string, noGeneral?: boolean } set on each type's block of a mixed one
 function DisplayTab:Build(page, iconIds, apply, refreshTree, triggerChip, opts)
-    opts = opts or {}
-    local title = opts.title or L['Display']
+    local title = opts and opts.title or L['Display']
+    local noGeneral = opts and opts.noGeneral
     if #iconIds == 0 then
         page:Card(title, 'all'):Row(rowHL, 0):Text(nil, { width = 1, text = L['This group has no icons yet.'], bgMode = 'hide' })
         return
@@ -51,7 +51,7 @@ function DisplayTab:Build(page, iconIds, apply, refreshTree, triggerChip, opts)
     local icons = {} ---@type table[]
     for _, id in ipairs(iconIds) do
         local display = CDM:Get(id)
-        -- an aura group's buttons are edited as an icon's aura with no triggers of its own; writes reach the group
+        -- An aura group edits as an icon with no triggers of its own, writes reach the group
         if display.type == 'auragroup' then
             display = setmetatable({ Triggers = {} }, { __index = display, __newindex = display })
         end
@@ -62,13 +62,15 @@ function DisplayTab:Build(page, iconIds, apply, refreshTree, triggerChip, opts)
 
     local mixed = Differ(icons, function(display) return display.Style end)
 
-    -- the shared rows send Position for an element's own anchor, which only the restyle places
-    -- here; the display's own spot goes through Layout's apply(Apply.Position)
+    -- The shared rows send Position for an element's own anchor, which only a restyle places
+    -- The display's own spot goes through Layout's apply(Apply.Position)
     ---@param part NorskenCore.Apply
     local function applyElement(part)
         apply(part == Apply.Position and Apply.Look or part)
     end
 
+    ---@param path string[]
+    ---@param value any
     ---@param part NorskenCore.Apply
     ---@param more boolean? another set follows, which applies both at once
     local function set(path, value, part, more)
@@ -81,9 +83,13 @@ function DisplayTab:Build(page, iconIds, apply, refreshTree, triggerChip, opts)
     end
 
     local isBar = icons[1].type == 'bar'
-    local sizeKey = 'size:' .. icons[1].type -- a mixed selection has one per block and each keeps its own open state
+    -- A mixed selection has one per type, each keeping its own open state
+    local sizeKey = 'size:' .. icons[1].type
     if icons[1].type == 'text' then
-        -- Its one text is its only sub element; a Grid dynamic group gives it a fixed cell instead of fitting it.
+        -- Its one text is its only sub element
+        ---@param path string[]
+        ---@param value any
+        ---@param part NorskenCore.Apply
         local function setText(path, value, part)
             for _, display in ipairs(icons) do
                 Assign(display.SubRegions[1], path, value)
@@ -91,9 +97,11 @@ function DisplayTab:Build(page, iconIds, apply, refreshTree, triggerChip, opts)
             applyElement(part)
         end
         local textMixed = Differ(icons, function(display) return display.SubRegions[1] end)
+
+        -- A Grid dynamic group gives it a fixed cell instead of fitting it
         local inGrid = false
         for _, display in ipairs(icons) do
-            inGrid = inGrid or (CDM:IsDynamic(display.parent) and not CDM:WantsChain(display.parent))
+            inGrid = inGrid or (CDM:IsDynamic(display.parent) and CDM:Get(display.parent).Layout.Grow == 'GRID')
         end
         page:Card(title, 'all'):Rebuild(function(card)
             if Section(card, 'text', L['Text Settings']) then
@@ -109,7 +117,7 @@ function DisplayTab:Build(page, iconIds, apply, refreshTree, triggerChip, opts)
             if Section(card, sizeKey, inGrid and L['Position and Size Settings'] or L['Position Settings']) then
                 PositionAndSize(card, page, style, set, mixed, icons, apply, 600, not inGrid)
             end
-            if not opts.noGeneral and Section(card, 'general', L['General']) then
+            if not noGeneral and Section(card, 'general', L['General']) then
                 GeneralSettings(card, page, style, set, mixed, false)
             end
         end)
@@ -117,7 +125,7 @@ function DisplayTab:Build(page, iconIds, apply, refreshTree, triggerChip, opts)
     end
     if auraGroup then
         page:Card(title, 'all'):Rebuild(function(card)
-            AuraLook.AuraGroupRows(card, page, style, set, mixed, opts.noGeneral, function()
+            AuraLook.AuraGroupRows(card, page, style, set, mixed, noGeneral, function()
                 SubElements(card, page, icons, applyElement, triggerChip)
             end)
         end)
@@ -125,18 +133,28 @@ function DisplayTab:Build(page, iconIds, apply, refreshTree, triggerChip, opts)
     end
     page:Card(title, 'all'):Rebuild(function(card)
         if isBar then
-            if Section(card, 'bar', L['Bar Settings']) then BarSettings(card, page, style, set, mixed) end
-            if Section(card, 'barColor', L['Color Settings']) then BarColorSettings(card, page, style, set, mixed, icons) end
-            if Section(card, 'spark', L['Spark Settings']) then SparkSettings(card, page, style, set, mixed) end
+            if Section(card, 'bar', L['Bar Settings']) then
+                BarSettings(card, page, style, set, mixed)
+            end
+            if Section(card, 'barColor', L['Color Settings']) then
+                BarColorSettings(card, page, style, set, mixed, icons)
+            end
+            if Section(card, 'spark', L['Spark Settings']) then
+                SparkSettings(card, page, style, set, mixed)
+            end
             Heading(card, L['Icon'])
-            if Section(card, 'barIcon', L['Icon Settings']) then BarIconSettings(card, page, style, set, mixed, refreshTree) end
+            if Section(card, 'barIcon', L['Icon Settings']) then
+                BarIconSettings(card, page, style, set, mixed, refreshTree)
+            end
             local powerType
             for _, display in ipairs(icons) do
                 powerType = powerType or SplitPower(display)
             end
             if powerType then
                 Heading(card, CDM.POWER_NAMES[powerType])
-                if Section(card, 'pips', format(L['%s Settings'], CDM.PIP_NAMES[powerType])) then PipSettings(card, style, set, mixed) end
+                if Section(card, 'pips', format(L['%s Settings'], CDM.PIP_NAMES[powerType])) then
+                    PipSettings(card, style, set, mixed)
+                end
             end
         else
             if Section(card, 'icon', L['Icon Settings']) then
@@ -144,18 +162,24 @@ function DisplayTab:Build(page, iconIds, apply, refreshTree, triggerChip, opts)
                     IconSourceRows(card, page, style, set, mixed, refreshTree)
                 end)
             end
-            if Section(card, 'swipe', L['Swipe Settings']) then SwipeSettings(card, page, style, set, mixed) end
+            if Section(card, 'swipe', L['Swipe Settings']) then
+                SwipeSettings(card, page, style, set, mixed)
+            end
             local triggers = icons[1].Triggers
             for _, display in ipairs(icons) do
-                if #display.Triggers > #triggers then triggers = display.Triggers end
+                if #display.Triggers > #triggers then
+                    triggers = display.Triggers
+                end
             end
-            if Section(card, 'timerText', L['Timer Text Settings']) then TimerTextSettings(card, page, style, set, mixed, triggers) end
+            if Section(card, 'timerText', L['Timer Text Settings']) then
+                TimerTextSettings(card, page, style, set, mixed, triggers)
+            end
         end
         Heading(card, L['Layout'])
         if Section(card, sizeKey, L['Position and Size Settings']) then
             PositionAndSize(card, page, style, set, mixed, icons, apply, isBar and 600 or 128)
         end
-        if not opts.noGeneral and Section(card, 'general', L['General']) then
+        if not noGeneral and Section(card, 'general', L['General']) then
             GeneralSettings(card, page, style, set, mixed, isBar)
         end
 
@@ -164,18 +188,20 @@ function DisplayTab:Build(page, iconIds, apply, refreshTree, triggerChip, opts)
     end)
 end
 
----What every type shares, for a group or selection holding more than one: General across all of them.
+---General across every type, for a group or selection holding more than one
 ---@param page table
 ---@param iconIds string[]
 ---@param apply fun(part: NorskenCore.Apply)
 function DisplayTab:BuildShared(page, iconIds, apply)
-    local icons = {}
+    local icons = {} ---@type table[]
     for _, id in ipairs(iconIds) do
-        local display = CDM:Get(id)
-        icons[#icons + 1] = display
+        icons[#icons + 1] = CDM:Get(id)
     end
     local mixed = Differ(icons, function(display) return display.Style end)
 
+    ---@param path string[]
+    ---@param value any
+    ---@param part NorskenCore.Apply
     local function set(path, value, part)
         for _, display in ipairs(icons) do
             Assign(display.Style, path, value)

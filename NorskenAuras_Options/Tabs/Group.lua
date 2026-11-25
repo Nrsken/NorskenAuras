@@ -2,19 +2,21 @@
 local NRSKNUI = _G.NorskenAuras
 ---@class CDMModule
 local CDM = NRSKNUI:GetModule('CDM')
-local Apply = NRSKNUI.Enum.Apply
-local L = NRSKNUI.Libs.AL
-local Theme = NRSKNUI.Theme
 local IconPicker = NRSKNUI.CDMIconPicker
-local rowH = Theme.rowHeight
-
-local tostring = tostring
-local tonumber = tonumber
-
+local AuraLook = NRSKNUI.GUIAuraLook
 local Shared = NRSKNUI.CDMOptions
-local Applier = Shared.Applier
+local Apply = NRSKNUI.Enum.Apply
+local Theme = NRSKNUI.Theme
+local L = NRSKNUI.Libs.AL
 local PositionConfig = Shared.PositionConfig
 local RefreshTree = Shared.RefreshTree
+local Applier = Shared.Applier
+local Section = AuraLook.Section
+local rowH = Theme.rowHeight
+
+local format = string.format
+local tonumber = tonumber
+local tostring = tostring
 
 local ANCHOR_ROLES = {
     { value = 'none',      text = L['None'] },
@@ -31,7 +33,6 @@ end
 local function BuildGroupTab(page, id)
     local display = CDM:Get(id)
     local apply = Applier(id)
-    local Section = NRSKNUI.GUIAuraLook.Section
     local dynamic = display.type == 'dynamicgroup'
     local auraGroup = display.type == 'auragroup'
     local grow = (dynamic or auraGroup) and display.Layout.Grow
@@ -61,17 +62,18 @@ local function BuildGroupTab(page, id)
             card:Premade('DynamicGroupCard', {
                 db = display.Layout,
                 showLimit = dynamic,
-                extraRows = auraGroup and function(c) NRSKNUI.GUIAuraLook.AuraGroupCountRows(c, display, apply) end or nil,
-                -- a chained group never reads the limit; asked on every rebuild, as switching to Grid lifts it
+                extraRows = auraGroup and function(c) AuraLook.AuraGroupCountRows(c, display, apply) end or nil,
+                -- A chained group never reads the limit, asked each rebuild as Grid lifts it
                 limitNotice = function()
-                    return CDM:WantsChain(id) and {
+                    local chained, child = CDM:WantsChain(id)
+                    return chained and {
                         level = 'info',
                         title = L['Limit Information'],
-                        text = L["Auras and texts are secret, so we can't count how many are showing. Use Grid if you need a limit."],
+                        text = format(L["%s can show a secret value, so we can't count how many are showing. Use Grid if you need a limit."], CDM:GetName(child)),
                     } or nil
                 end,
                 onChangeCallback = function()
-                    -- a picked point belongs to the direction it was picked for
+                    -- A picked point belongs to the direction it was picked for
                     if display.Layout.Grow ~= grow then
                         grow = display.Layout.Grow
                         display.Position.SelfPoint = nil
