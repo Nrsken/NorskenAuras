@@ -23,21 +23,6 @@ local TICK_PLACEMENTS = {
     { value = 'percent', text = L['At Percent'] },
 }
 
-local GLOW_TYPES = {
-    { value = 'pixel',    text = L['Pixel Glow'] },
-    { value = 'button',   text = L['Action Button Glow'] },
-    { value = 'autocast', text = L['Auto-Cast Shine'] },
-    { value = 'gcd',      text = L['GCD Glow'] },
-    { value = 'modern',   text = L['Modern WoW Glow'] },
-    { value = 'classic',  text = L['Classic WoW Glow'] },
-}
-
-local GLOW_COLOR_MODES = {
-    { value = 'default', text = L['Default'] },
-    { value = 'class',   text = L['Class Color'] },
-    { value = 'custom',  text = L['Custom'] },
-}
-
 -- Sections --
 
 ---@param card table
@@ -127,9 +112,9 @@ local function TickRows(card, page, element, set, mixed, key)
     })
 end
 
--- A glow is hidden until a condition shows it, so its settings stay editable while Show Glow is off.
----@param card table
----@param element table
+-- A glow is hidden until a condition shows it, so its settings stay editable while Show Glow is off
+---@param card KajiGUIFluentCard
+---@param element NorskenCore.SubElement
 ---@param set fun(path: string[], value: any, part: NorskenCore.Apply)
 ---@param mixed fun(path: (string|number)[], default: any?): KajiGUIMixedEntry[]? where the displays edited together disagree (AuraLook.Differ)
 local function GlowRows(card, element, set, mixed)
@@ -140,94 +125,9 @@ local function GlowRows(card, element, set, mixed)
         mixed = mixed({ 'Enabled' }),
         callback = function(checked) set({ 'Enabled' }, checked, Apply.Visibility) end,
     })
-
-    local typeRow = card:Row(rowH)
-    typeRow:Dropdown(L['Glow Type'], {
-        width = 0.5,
-        options = GLOW_TYPES,
-        value = element.Type,
-        mixed = mixed({ 'Type' }),
-        callback = function(value)
-            set({ 'Type' }, value, Apply.Look)
-            card:Rebuild()
-        end,
+    NRSKNUI.Kaji.GlowRows(card, element, function(key, value, part) set({ key }, value, part) end, {
+        mixed = function(key) return mixed({ key }) end,
     })
-    typeRow:Dropdown(L['Glow Color'], {
-        width = 0.5,
-        options = GLOW_COLOR_MODES,
-        value = element.ColorMode,
-        mixed = mixed({ 'ColorMode' }),
-        callback = function(value)
-            set({ 'ColorMode' }, value, Apply.Color)
-            card:Rebuild()
-        end,
-    })
-    if element.ColorMode == 'custom' or mixed({ 'ColorMode' }) then
-        card:Row(rowH):ColorPicker(L['Color'], {
-            width = 0.5,
-            value = element.Color,
-            mixed = mixed({ 'Color' }),
-            callback = function(r, g, b, a) set({ 'Color' }, { r, g, b, a }, Apply.Color) end,
-        })
-    end
-
-    if element.Type == 'pixel' or mixed({ 'Type' }) then
-        card:Row(rowH):Slider(L['Speed'], {
-            width = 0.5,
-            min = 0.05,
-            max = 1,
-            step = 0.05,
-            value = element.Frequency,
-            mixed = mixed({ 'Frequency' }),
-            callback = function(value) set({ 'Frequency' }, value, Apply.Look) end,
-        })
-        local linesRow = card:Row(rowH)
-        linesRow:Slider(L['Lines'], {
-            width = 0.5,
-            min = 1,
-            max = 16,
-            step = 1,
-            value = element.Lines,
-            mixed = mixed({ 'Lines' }),
-            callback = function(value) set({ 'Lines' }, value, Apply.Look) end,
-        })
-        linesRow:Slider(L['Length'], {
-            width = 0.5,
-            min = 1,
-            max = 20,
-            step = 1,
-            value = element.Length,
-            mixed = mixed({ 'Length' }),
-            callback = function(value) set({ 'Length' }, value, Apply.Look) end,
-        })
-        local sizeRow = card:Row(rowH)
-        sizeRow:Slider(L['Thickness'], {
-            width = 0.5,
-            min = 1,
-            max = 8,
-            step = 1,
-            value = element.Thickness,
-            mixed = mixed({ 'Thickness' }),
-            callback = function(value) set({ 'Thickness' }, value, Apply.Look) end,
-        })
-        sizeRow:Checkbox(L['Border'], {
-            width = 0.5,
-            tooltip = L['A dark band behind the lines.'],
-            value = element.Border ~= false,
-            mixed = mixed({ 'Border' }, true),
-            callback = function(checked) set({ 'Border' }, checked, Apply.Look) end,
-        })
-    end
-
-    if element.Type == 'modern' or mixed({ 'Type' }) then
-        card:Row(rowH):Checkbox(L['Start Animation'], {
-            width = 0.5,
-            tooltip = L["Plays Blizzard's proc burst when the glow starts."],
-            value = element.StartAnim ~= false,
-            mixed = mixed({ 'StartAnim' }, true),
-            callback = function(checked) set({ 'StartAnim' }, checked, Apply.Look) end,
-        })
-    end
 end
 
 -- Sub elements --

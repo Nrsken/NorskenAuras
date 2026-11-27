@@ -199,6 +199,10 @@ local function ConformGrow(layout, default)
     end
 end
 
+-- Glow numbers that break at zero or less
+---@type NorskenCore.GlowKey[]
+local GLOW_POSITIVE = { 'Lines', 'Particles', 'Frequency', 'Thickness', 'Scale', 'Duration' }
+
 -- An icon's look, which an aura group's buttons share
 ---@param display CDMDisplay
 local function ConformLook(display)
@@ -208,6 +212,21 @@ local function ConformLook(display)
     Conform(display, { Style = CDM.STYLE_TEMPLATES[display.type] })
     for _, element in ipairs(display.SubRegions) do
         Conform(element, NRSKNUI.SUBREGION_TEMPLATES[element.type])
+        -- A glow errors on a type it doesn't know and an import can carry a zero speed
+        if element.type == 'glow' then
+            local template = NRSKNUI.GLOW_TEMPLATE
+            if not CDM.IsChoice(NRSKNUI.GLOW_TYPES, element.Type) then
+                element.Type = template.Type
+            end
+            if not CDM.IsChoice(NRSKNUI.GLOW_COLOR_MODES, element.ColorMode) then
+                element.ColorMode = template.ColorMode
+            end
+            for _, key in ipairs(GLOW_POSITIVE) do
+                if element[key] <= 0 then
+                    element[key] = template[key]
+                end
+            end
+        end
     end
 end
 

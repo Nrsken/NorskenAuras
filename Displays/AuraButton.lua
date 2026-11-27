@@ -8,7 +8,6 @@ local TIME_SCALES = CDM.Text.TIME_SCALES
 local TimeCurve = CDM.Text.TimeCurve
 
 local setmetatable = setmetatable
-local CreateFrame = CreateFrame
 local ipairs = ipairs
 local pairs = pairs
 
@@ -202,16 +201,15 @@ function CDM:StyleAuraButton(layer, trigger, preview)
 
     -- Glows inside the button, shown ones with the aura and pandemic ones only in its window
     local width, height = style.Width, style.Height
-    local function Host()
-        local host = CreateFrame('Frame', nil, button)
+    local function Place(host)
+        host:ClearAllPoints()
         host:SetAllPoints(refs.inner)
         host:SetFrameLevel(refs.borderHost:GetFrameLevel() + 1)
-        return host
     end
     refs.glows = refs.glows or {}
     refs.pandemicGlows = refs.pandemicGlows or {}
-    self:StyleGlows(refs.glows, Host, subRegions, width, height, ElementEnabled)
-    self:StyleGlows(refs.pandemicGlows, Host, subRegions, width, height, function(index)
+    self:StyleGlows(refs.glows, button, Place, subRegions, width, height, ElementEnabled)
+    self:StyleGlows(refs.pandemicGlows, button, Place, subRegions, width, height, function(index)
         return pandemic['sub.' .. index .. '.visible'] == true
     end, function(texture) button:AddPandemicRegion(texture) end)
     NRSKNUI:LevelElements(subRegions, nil, refs.glows, nil, levelOf)

@@ -196,21 +196,23 @@ local function StyleLayer(layer, style, subRegions, spellName, triggers)
 end
 
 ---Glow sub elements, each on its own frame, shown as visibleOf says
----@param glows CDMGlow[]
----@param host fun(): Frame makes the frame a new glow draws on
+---@param glows NorskenCore.Glow[]
+---@param parent Frame
+---@param place fun(host: Frame, parent: Frame) places and levels a new glow's host
 ---@param subRegions NorskenCore.SubElement[]
 ---@param width number
 ---@param height number
 ---@param visibleOf fun(index: number, element: NorskenCore.SubElement): boolean
 ---@param onTexture fun(texture: Texture)?
-function CDM:StyleGlows(glows, host, subRegions, width, height, visibleOf, onTexture)
+function CDM:StyleGlows(glows, parent, place, subRegions, width, height, visibleOf, onTexture)
     local count = 0
     for index, element in ipairs(subRegions) do
         if element.type == 'glow' then
             count = count + 1
             local glow = glows[count]
             if not glow then
-                glow = self:CreateGlow(host(), onTexture)
+                glow = NRSKNUI:NewGlow(parent, onTexture)
+                place(glow.host, parent)
                 glows[count] = glow
             end
             if visibleOf(index, element) then
@@ -225,15 +227,10 @@ function CDM:StyleGlows(glows, host, subRegions, width, height, visibleOf, onTex
     end
 end
 
+---@param host Frame
 ---@param layer CDMLayer
----@return fun(): Frame
-local function LayerGlowHost(layer)
-    return function()
-        local host = CreateFrame('Frame', nil, layer)
-        host:SetAllPoints()
-        host:SetFrameLevel(layer:GetFrameLevel() + CDM.GLOW_LEVEL)
-        return host
-    end
+local function PlaceLayerGlow(host, layer)
+    host:SetFrameLevel(layer:GetFrameLevel() + CDM.GLOW_LEVEL)
 end
 
 local function ElementEnabled(_, element) return element.Enabled == true end
@@ -371,7 +368,7 @@ function CDM:StyleIcon(frame, display, style)
         NRSKNUI:StyleBorders(layer.borders, layer.borderHost, layer, subRegions)
         -- An aura layer's own glows are only the preview's, as the aura button draws the real ones
         local secret = self.TriggerTypes[trigger.Type].Secret
-        self:StyleGlows(layer.glows, LayerGlowHost(layer), subRegions, style.Width, style.Height, secret and Never or ElementEnabled)
+        self:StyleGlows(layer.glows, layer, PlaceLayerGlow, subRegions, style.Width, style.Height, secret and Never or ElementEnabled)
         NRSKNUI:LevelElements(subRegions, layer.borders, layer.glows, layer.texts, levelOf, layer.tickSets)
     end
     for i = count + 1, #frame.layers do

@@ -36,7 +36,6 @@
     <Script file="Triggers\Event.lua" />
     <Script file="Triggers\Conditions.lua" />
     <Script file="Triggers\ViewerBar.lua" />
-    <Script file="Displays\Glow.lua" />
     <Script file="Groups\ChainGroup.lua" />
     <Script file="Conditions\Properties.lua" />
     <Script file="Conditions\Engine.lua" />

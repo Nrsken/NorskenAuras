@@ -45,7 +45,7 @@ end
 -- Each sub element's level in list order, to check what draws over what
 ---@param subRegions NorskenCore.SubElement[]
 ---@param borders Frame[]
----@param glows CDMGlow[]
+---@param glows NorskenCore.Glow[]
 ---@param texts table[]
 ---@return string
 local function ElementLevels(subRegions, borders, glows, texts)

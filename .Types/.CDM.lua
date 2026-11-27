@@ -53,7 +53,7 @@
 ---@field borderHost Frame the border sub elements; hidden with the icon on an aura layer, which draws its own
 ---@field texts CDMIconText[]
 ---@field borders CDMBorder[] one per border sub element
----@field glows CDMGlow[] one per glow sub element, shown by its Enabled or a condition
+---@field glows NorskenCore.Glow[] one per glow sub element, shown by its Enabled or a condition
 ---@field textCount number texts in use, the rest of the pool is hidden
 ---@field sourced boolean? a text reads another trigger, so it updates after every trigger has
 ---@field auraSourced boolean? the same, for texts inside the aura button
@@ -143,8 +143,8 @@
 ---@class NorskenCore.AuraButtonRefs
 ---@field bar CDMBar? a bar display's, made on first need
 ---@field barOverlay table<string, Texture[]>? a bar overlay's textures by part
----@field glows CDMGlow[]?
----@field pandemicGlows CDMGlow[]? shown only in the pandemic window
+---@field glows NorskenCore.Glow[]?
+---@field pandemicGlows NorskenCore.Glow[]? shown only in the pandemic window
 ---@field sourced CDMIconText[]? texts reading another trigger
 ---@field sourcedCount number? how many of them are in use
 ---@field tickSets CDMTickSet[]? a bar display's ticks
@@ -172,15 +172,6 @@
 ---@field curveMax number? the plain max its curve was last built with
 ---@field ordinal number? its place among the display's texts, which a condition's Text N Color names
 ---@field percent boolean? value texts on a power trigger: %p reads as a share of the max
-
----@class CDMGlow : NorskenCore.AuraLevelHost
----@field parts table<string, Texture>
----@field groups table<string, AnimationGroup>
----@field onTexture fun(texture: Texture)?
----@field active table<string, true>
----@field masks MaskTexture[]
----@field frames table<string, Frame>
----@field pixelShape string? what the pixel glow's running lines were laid out for
 
 -- Bars --
 
