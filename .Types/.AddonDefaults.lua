@@ -32,7 +32,7 @@
 ---@field Hide CDMAction
 
 -- One class for every type, the fields a type doesn't use stay nil (Data/Store.lua)
----@class CDMDisplay : NorskenCore.AuraGroupSettings
+---@class CDMDisplay : NorskenCore.AuraGroupSettings, NorskenCore.PositionedSettings
 ---@field type 'icon'|'bar'|'text'|'group'|'dynamicgroup'|'auragroup'
 ---@field name string
 ---@field uid string
