@@ -16,7 +16,7 @@ local GetSpellName, GetSpellTexture = C_Spell.GetSpellName, C_Spell.GetSpellText
 local GetItemIconByID, GetItemNameByID = C_Item.GetItemIconByID, C_Item.GetItemNameByID
 local GetFileIDFromPath = GetFileIDFromPath
 
-local GRID_TYPE = 'NUIIconGrid'
+local GRID_TYPE = 'IconGrid'
 local BUTTON_SIZE = 36
 local SPACING = 4
 local GRID_HEIGHT = 420

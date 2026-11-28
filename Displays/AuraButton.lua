@@ -225,8 +225,8 @@ function CDM:StyleAuraButton(layer, trigger, preview)
 
     if preview then
         -- A stand-in is our own frame, so it plays them itself
-        local animator = button.nuiAnimator or NRSKNUI:NewAnimator(button)
-        button.nuiAnimator = animator
+        local animator = button._animator or NRSKNUI:NewAnimator(button)
+        button._animator = animator
         animator:SetSettings(display.Animation)
         animator:Show()
     else
