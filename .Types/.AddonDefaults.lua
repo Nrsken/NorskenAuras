@@ -63,7 +63,6 @@
 ---@field sortDirection string? aura groups
 ---@field MatchWidth string? the dynamic group a bar matches the width of
 ---@field MatchSide string? 'ABOVE' or below
----@field MatchGap number?
 ---@field UFAnchor string? 'primary' or 'secondary', the unit frames' anchor role
 ---@field builtin string? the built-in aura group it was made from
 ---@field preferToUpdate boolean? an import of this display updates it in place
@@ -129,7 +128,7 @@
 ---@field HidePassive boolean?
 ---@field ShowNotOwned boolean?
 ---@field ShowOn string? 'always', 'cooldown' or 'ready', a durability trigger's 'always' or 'value'
----@field Operator string? durability triggers, a CDM.OPERATORS key
+---@field Operator string? durability triggers, a NorskenCore.OPERATORS key
 ---@field Threshold number? durability triggers, the percent Operator compares to
 ---@field FactionID number? faction triggers, nil until one is picked
 ---@field UseWatched boolean? faction triggers follow the watched faction

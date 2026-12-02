@@ -146,13 +146,13 @@ function CDM:OnEnable()
 
     self:RegisterTriggerEvents()
     self.Catalogue:RegisterEvents()
-    LoadConditions:RegisterCallback(self, function(aceModule, playerChanged)
-        aceModule:RefreshLoad(true)
+    LoadConditions.RegisterCallback(self, 'Changed', function(_, playerChanged)
+        self:RefreshLoad(true)
         if playerChanged then
-            aceModule:RefreshPlayerConditions()
+            self:RefreshPlayerConditions()
         end
     end)
-    NRSKNUI.AuraTriggers:RegisterCallback(self, function(aceModule) aceModule:ReapplyAuraTriggers() end)
+    NRSKNUI.AuraTriggers.RegisterCallback(self, 'Invalidated', function() self:ReapplyAuraTriggers() end)
 
     self:ApplySettings(Apply.All)
 
@@ -174,8 +174,8 @@ function CDM:OnDisable()
 
     self:UnregisterTriggerEvents()
     self.Catalogue:UnregisterEvents()
-    LoadConditions:UnregisterCallback(self)
-    NRSKNUI.AuraTriggers:UnregisterCallback(self)
+    LoadConditions.UnregisterCallback(self, 'Changed')
+    NRSKNUI.AuraTriggers.UnregisterCallback(self, 'Invalidated')
 
     for id in pairs(self.icons) do
         self:Release(id)

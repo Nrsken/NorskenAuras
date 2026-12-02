@@ -116,7 +116,7 @@ local function BuildLoadTab(page, id)
 
     local first = CDM:Get(iconIds[1])
     local before = CopyTable(first.Load)
-    page:LoadConditionsCard({
+    page:PremadeCard('LoadConditionsCard', {
         db = first.Load,
         specs = true,
         general = NeverCheckbox,

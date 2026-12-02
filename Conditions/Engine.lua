@@ -5,6 +5,7 @@ local CDM = NRSKNUI:GetModule('CDM')
 local PROPERTIES = CDM.ConditionProperties
 local SubElement = CDM.ConditionRegions.SubElement
 local PaintRegion = CDM.ConditionRegions.PaintRegion
+local OPERATORS = NRSKNUI.OPERATORS
 local Apply = NRSKNUI.Enum.Apply
 
 --[[
@@ -31,15 +32,6 @@ local NewTimer = C_Timer.NewTimer
 local LuaCurveType = Enum.LuaCurveType
 
 CDM.COMBINATIONS = { AND = true, OR = true }
-
-local OPERATORS = {
-    ['<']  = function(a, b) return a < b end,
-    ['<='] = function(a, b) return a <= b end,
-    ['=='] = function(a, b) return a == b end,
-    ['>='] = function(a, b) return a >= b end,
-    ['>']  = function(a, b) return a > b end,
-    ['~='] = function(a, b) return a ~= b end,
-}
 
 ---@param display CDMDisplay
 ---@param check CDMCheck
@@ -774,5 +766,4 @@ end
 
 -- Exports --
 
-CDM.OPERATORS = OPERATORS -- A durability trigger's Show At Value compares as a condition does
 CDM.CheckMatches = Matches -- A Custom activation rule matches as a condition does

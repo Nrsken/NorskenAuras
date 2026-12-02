@@ -186,7 +186,7 @@ local resolveFrame ---@type Frame?
 ---@param self Frame
 local function ResolveStep(self)
     -- In combat an override swap is resolved per spell, the rest waits
-    if CDM.inCombat then return end
+    if NRSKNUI:InCombat() then return end
 
     local start = debugprofilestop()
     while resolveNext <= #resolveQueue do

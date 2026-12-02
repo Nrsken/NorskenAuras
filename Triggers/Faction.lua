@@ -5,7 +5,6 @@ local CDM = NRSKNUI:GetModule('CDM')
 local TriggerTypes = CDM.TriggerTypes
 local L = NRSKNUI.Libs.AL
 
-local CreateFrame = CreateFrame
 local format = string.format
 local CopyTable = CopyTable
 local floor = math.floor
@@ -214,8 +213,8 @@ end
 
 -- Events --
 
-local eventFrame ---@type Frame?
 local FACTION_TYPES = { faction = true }
+local events = NRSKNUI:EmbedEvents({})
 
 ---@return boolean changed
 local function Refresh()
@@ -250,21 +249,16 @@ local function OnFactionEvent()
 end
 
 local function StartWatching()
-    if not eventFrame then
-        eventFrame = CreateFrame('Frame')
-        eventFrame:SetScript('OnEvent', OnFactionEvent)
-    end
-
     -- What Blizzard's reputation pane refreshes on, the quest log for paragon rewards
-    eventFrame:RegisterEvent('UPDATE_FACTION')
-    eventFrame:RegisterEvent('MAJOR_FACTION_RENOWN_LEVEL_CHANGED')
-    eventFrame:RegisterEvent('MAJOR_FACTION_UNLOCKED')
-    eventFrame:RegisterEvent('QUEST_LOG_UPDATE')
+    events:RegisterEvent('UPDATE_FACTION', OnFactionEvent)
+    events:RegisterEvent('MAJOR_FACTION_RENOWN_LEVEL_CHANGED', OnFactionEvent)
+    events:RegisterEvent('MAJOR_FACTION_UNLOCKED', OnFactionEvent)
+    events:RegisterEvent('QUEST_LOG_UPDATE', OnFactionEvent)
     Refresh()
 end
 
 local function StopWatching()
-    eventFrame:UnregisterAllEvents()
+    events:UnregisterAllEvents()
     wipe(reads)
 end
 

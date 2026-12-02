@@ -25,7 +25,8 @@ local _G = _G
 ---@param frame Frame
 ---@param id string
 ---@param locked boolean|string? something else places it, so it only selects; a string says what
-function CDM:RegisterAnchor(frame, id, locked)
+---@param fixedX string? something else places it across, so only its Y moves; the string says what
+function CDM:RegisterAnchor(frame, id, locked, fixedX)
     local display = self:Get(id)
     Anchors:Register(self, id, frame, 'cooldownManager', {
         db = function() return CDM:Get(id) end,
@@ -33,6 +34,7 @@ function CDM:RegisterAnchor(frame, id, locked)
         displayName = self:GetName(id),
         bounds = display.type == 'group' and function() return CDM:GetGroupBounds(id) end or nil,
         locked = locked,
+        fixedX = fixedX,
     })
 end
 
@@ -89,7 +91,6 @@ function CDM:Place(frame, id, display, point)
     local matched = display.MatchWidth and self.containers[display.MatchWidth]
     if matched then
         local above = display.MatchSide == 'ABOVE'
-        local gap = display.MatchGap or 0
         local left, right, padX, padY = matched, matched, 0, 0
 
         if matched.isChain then
@@ -109,14 +110,14 @@ function CDM:Place(frame, id, display, point)
             end
         end
 
-        local y = (above and gap or padY - gap) + extraY
+        local y = (above and 0 or padY) + position.YOffset + extraY
         local edge, groupEdge = above and 'BOTTOM' or 'TOP', above and 'TOP' or 'BOTTOM'
         frame:SetParent(parent and self.containers[display.parent] or UIParent)
         frame:ClearAllPoints()
         frame:NCSetPoint(edge .. 'LEFT', left, groupEdge .. 'LEFT', extraX, y)
         frame:NCSetPoint(edge .. 'RIGHT', right, groupEdge .. 'RIGHT', extraX - padX, y)
         frame:SetFrameStrata(display.Strata or matched:GetFrameStrata())
-        self:RegisterAnchor(frame, id, L["It matches a group's width, move the group instead."])
+        self:RegisterAnchor(frame, id, nil, L["It matches a group's width, so only its Y Offset moves."])
         return
     end
 

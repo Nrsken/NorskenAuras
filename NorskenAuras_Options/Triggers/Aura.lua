@@ -2,9 +2,10 @@
 local NRSKNUI = _G.NorskenAuras
 ---@class CDMModule
 local CDM = NRSKNUI:GetModule('CDM')
+local AuraTriggers = NRSKNUI.AuraTriggers
 local Apply = NRSKNUI.Enum.Apply
-local L = NRSKNUI.Libs.AL
 local Theme = NRSKNUI.Theme
+local L = NRSKNUI.Libs.AL
 local rowH = Theme.rowHeight
 
 local tinsert = table.insert
@@ -16,7 +17,6 @@ local GetMaxStacks = C_Spell.GetSpellMaxCumulativeAuraApplications
 local Shared = NRSKNUI.CDMOptions
 local AURA_BAR_MODES = Shared.AURA_BAR_MODES
 local AURA_SOURCES = Shared.AURA_SOURCES
-local AURA_UNITS = Shared.AURA_UNITS
 local CatalogueOptions = Shared.CatalogueOptions
 local CataloguePicker = Shared.CataloguePicker
 local SpellList = NRSKNUI.GUISpellList
@@ -84,7 +84,7 @@ function TriggerRows.aura(card, typeRow, display, trigger, id, apply)
     end
     auraRow:Dropdown(L['Unit'], {
         width = 0.5,
-        options = AURA_UNITS,
+        options = AuraTriggers.UnitOptions,
         value = trigger.Unit,
         callback = function(value)
             set('Unit', value)

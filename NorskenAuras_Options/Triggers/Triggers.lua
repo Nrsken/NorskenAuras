@@ -101,10 +101,6 @@ local AURA_BAR_MODES = {
     { value = 'duration', text = L['Duration'] },
     { value = 'stacks',   text = L['Stacks'] },
 }
-local AURA_UNITS = {
-    { value = 'player', text = L['Player'] },
-    { value = 'target', text = L['Target'] },
-}
 local ITEMS = {
     { value = 'trinket1',     text = L['Trinket 1'] },
     { value = 'trinket2',     text = L['Trinket 2'] },
@@ -309,7 +305,6 @@ end
 
 Shared.AURA_BAR_MODES = AURA_BAR_MODES
 Shared.AURA_SOURCES = AURA_SOURCES
-Shared.AURA_UNITS = AURA_UNITS
 Shared.CAST_ICON = CAST_ICON
 Shared.CatalogueOptions = CatalogueOptions
 Shared.CataloguePicker = CataloguePicker

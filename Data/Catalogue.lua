@@ -3,7 +3,6 @@ local NRSKNUI = _G.NorskenAuras
 ---@class CDMModule
 local CDM = NRSKNUI:GetModule('CDM')
 
-local CreateFrame = CreateFrame
 local wipe = table.wipe
 local ipairs = ipairs
 
@@ -127,7 +126,7 @@ local REBUILD_EVENTS = {
     'PLAYER_EQUIPMENT_CHANGED',
 }
 
-local eventFrame ---@type Frame?
+local events = NRSKNUI:EmbedEvents({})
 
 local function OnRebuildEvent()
     Catalogue.dirty = true
@@ -138,16 +137,11 @@ function Catalogue:RegisterEvents()
     -- Nothing watched the spellbook while the CDM was off
     self.dirty = true
 
-    if not eventFrame then
-        eventFrame = CreateFrame('Frame')
-        eventFrame:SetScript('OnEvent', OnRebuildEvent)
-    end
-
     for _, event in ipairs(REBUILD_EVENTS) do
-        eventFrame:RegisterEvent(event)
+        events:RegisterEvent(event, OnRebuildEvent)
     end
 end
 
 function Catalogue:UnregisterEvents()
-    eventFrame:UnregisterAllEvents()
+    events:UnregisterAllEvents()
 end

@@ -23,7 +23,7 @@ local MAX_DEPTH = 32
 -- The parts an update can take from an import, as the import page lists them
 CDM.IMPORT_CATEGORIES = {
     { key = 'name',        label = L['Names'],                    fields = { 'name' },                                                                                        default = true },
-    { key = 'position',    label = L['Size & Position'],          fields = { 'Position', 'anchorFrameType', 'ParentFrame', 'Strata', 'MatchWidth', 'MatchSide', 'MatchGap' }, default = false },
+    { key = 'position',    label = L['Size & Position'],          fields = { 'Position', 'anchorFrameType', 'ParentFrame', 'Strata', 'MatchWidth', 'MatchSide' },             default = false },
     { key = 'display',     label = L['Display'],                  fields = {},                                                                                                default = true },
     { key = 'trigger',     label = L['Trigger'],                  fields = { 'Triggers', 'Trigger', 'Activation', 'ActivationCheck', 'DynamicTrigger' },                      default = true },
     { key = 'conditions',  label = L['Conditions'],               fields = { 'Conditions' },                                                                                  default = true },
@@ -152,25 +152,6 @@ end
 
 -- Decode --
 
--- A missing or wrongly typed field takes the default, nested tables too, in the WA style
--- A field the default doesn't have is left alone
----@param input table
----@param default table
-local function Conform(input, default)
-    for key, value in pairs(default) do
-        local have = input[key]
-        if type(value) == 'table' then
-            if type(have) ~= 'table' then
-                input[key] = CopyTable(value)
-            else
-                Conform(have, value)
-            end
-        elseif type(have) ~= type(value) then
-            input[key] = value
-        end
-    end
-end
-
 -- A missing or wrongly typed field takes the template's
 -- A table is only filled when missing, deeper would add choices to a trigger's own options
 ---@param trigger CDMTrigger
@@ -209,9 +190,9 @@ local function ConformLook(display)
     if type(display.SubRegions) ~= 'table' then
         display.SubRegions = display.type == 'auragroup' and NRSKNUI:DefaultAuraGroupSubRegions({}) or {}
     end
-    Conform(display, { Style = CDM.STYLE_TEMPLATES[display.type] })
+    NRSKNUI:ConformTable(display, { Style = CDM.STYLE_TEMPLATES[display.type] })
+    NRSKNUI:ConformSubRegions(display.SubRegions)
     for _, element in ipairs(display.SubRegions) do
-        Conform(element, NRSKNUI.SUBREGION_TEMPLATES[element.type])
         -- A glow errors on a type it doesn't know and an import can carry a zero speed
         if element.type == 'glow' then
             local template = NRSKNUI.GLOW_TEMPLATE
@@ -234,7 +215,7 @@ end
 ---Also after a trigger edit, as a display that gains an aura loses its scaling presets
 ---@param display CDMDisplay
 function CDM:ConformAnimation(display)
-    Conform(display, { Animation = NRSKNUI.ANIMATION_TEMPLATE })
+    NRSKNUI:ConformTable(display, { Animation = NRSKNUI.ANIMATION_TEMPLATE })
     local scales = CDM.TakesScaling(display)
     for phase, default in pairs(NRSKNUI.ANIMATION_TEMPLATE) do
         local slot = display.Animation[phase]
@@ -257,7 +238,7 @@ end
 
 ---@param display CDMDisplay
 local function ConformActions(display)
-    Conform(display, { Actions = CDM.ACTIONS_TEMPLATE })
+    NRSKNUI:ConformTable(display, { Actions = CDM.ACTIONS_TEMPLATE })
     for edge, default in pairs(CDM.ACTIONS_TEMPLATE) do
         local action = display.Actions[edge]
         if not CDM.IsChoice(NRSKNUI.SOUND_CHANNELS, action.Channel) then
@@ -354,7 +335,9 @@ local function Repairable(display)
         end
     end
     if type(display.SubRegions) == 'table' then
-        for _, element in ipairs(display.SubRegions) do
+        -- As far as the conform walks, so a hole can't shift what a condition numbers
+        for i = 1, #display.SubRegions do
+            local element = display.SubRegions[i]
             if type(element) ~= 'table' or not NRSKNUI.SUBREGION_TEMPLATES[element.type] then return false end
         end
     end
@@ -398,7 +381,7 @@ function CDM:ConformDisplay(display, id)
             condition.changes = {}
         end
     end
-    Conform(display, { Position = CDM.POSITION_TEMPLATE })
+    NRSKNUI:ConformTable(display, { Position = CDM.POSITION_TEMPLATE })
 
     if CDM.LAYERED_TYPES[display.type] then
         for _, trigger in ipairs(display.Triggers) do
@@ -406,7 +389,8 @@ function CDM:ConformDisplay(display, id)
         end
         self:ConformActivation(display)
         ConformLook(display)
-        Conform(display, { Load = NRSKNUI.LoadConditions:GetDefaults() })
+        NRSKNUI:ConformTable(display, { Load = NRSKNUI.LoadConditions:GetDefaults() })
+        NRSKNUI.LoadConditions:ConformCompares(display.Load)
         self:ConformAnimation(display)
         ConformActions(display)
     elseif display.type == 'auragroup' then
@@ -418,10 +402,11 @@ function CDM:ConformDisplay(display, id)
             NRSKNUI:Print(format(L['Aura group "%s" had an unusable unit (%s), so it now watches the player.'], display.name, tostring(unit)))
             display.Trigger.Unit = 'player'
         end
-        Conform(display, CDM.AURA_GROUP_TEMPLATE)
+        NRSKNUI:ConformTable(display, CDM.AURA_GROUP_TEMPLATE)
         ConformGrow(display.Layout, CDM.AURA_GROUP_TEMPLATE.Layout.Grow)
         ConformLook(display)
-        Conform(display, { Load = NRSKNUI.LoadConditions:GetDefaults() })
+        NRSKNUI:ConformTable(display, { Load = NRSKNUI.LoadConditions:GetDefaults() })
+        NRSKNUI.LoadConditions:ConformCompares(display.Load)
         self:ConformAnimation(display)
         display.Actions = nil
     else
@@ -431,7 +416,7 @@ function CDM:ConformDisplay(display, id)
         display.Animation = nil
         display.Actions = nil
         if display.type == 'dynamicgroup' then
-            Conform(display, { Layout = CDM.LAYOUT_TEMPLATE })
+            NRSKNUI:ConformTable(display, { Layout = CDM.LAYOUT_TEMPLATE })
             ConformGrow(display.Layout, CDM.LAYOUT_TEMPLATE.Grow)
         end
     end

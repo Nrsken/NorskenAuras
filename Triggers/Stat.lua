@@ -403,7 +403,7 @@ end
 
 -- Events --
 
-local eventFrame ---@type Frame?
+local events = NRSKNUI:EmbedEvents({})
 
 local function OnStatEvent()
     local statTrigger = TriggerTypes.stat
@@ -415,21 +415,17 @@ local function OnStatEvent()
 end
 
 TriggerTypes.stat.RegisterEvents = function()
-    if not eventFrame then
-        eventFrame = CreateFrame('Frame')
-        eventFrame:SetScript('OnEvent', OnStatEvent)
-    end
-
     for _, event in pairs(EVENTS) do
-        eventFrame:RegisterEvent(event)
+        events:RegisterEvent(event, OnStatEvent)
     end
     for _, event in pairs(UNIT_EVENTS) do
-        eventFrame:RegisterUnitEvent(event, 'player')
+        events:RegisterUnitEvent(event, 'player', OnStatEvent)
     end
 end
 
 TriggerTypes.stat.UnregisterEvents = function()
-    eventFrame:UnregisterAllEvents()
+    events:UnregisterAllEvents()
+    events:UnregisterAllUnitEvents()
 end
 
 -- Conditions --

@@ -90,8 +90,9 @@ end
 
 -- Events --
 
-local eventFrame ---@type Frame?
+local readFrame ---@type Frame?
 local PET_TYPES = { pet = true }
+local events = NRSKNUI:EmbedEvents({})
 
 local function OnRead()
     if ReadPet() then
@@ -100,11 +101,11 @@ local function OnRead()
 end
 
 local function ScheduleRead()
-    eventFrame:NCScheduleUpdate()
+    readFrame:NCScheduleUpdate()
 end
 
 ---@param event string
-local function OnPetEvent(_, event)
+local function OnPetEvent(event)
     -- A summon fires UNIT_PET several times before the pet bar is filled
     if event == 'UNIT_PET' then
         After(0.2, ScheduleRead)
@@ -117,24 +118,24 @@ local function OnPetEvent(_, event)
 end
 
 local function StartWatching()
-    if not eventFrame then
-        eventFrame = CreateFrame('Frame')
-        eventFrame:SetScript('OnEvent', OnPetEvent)
-        eventFrame:NCSetScheduledUpdate(OnRead)
+    if not readFrame then
+        readFrame = CreateFrame('Frame')
+        readFrame:NCSetScheduledUpdate(OnRead)
     end
 
-    eventFrame:RegisterUnitEvent('UNIT_PET', 'player')
-    eventFrame:RegisterEvent('PET_BAR_UPDATE')
-    eventFrame:RegisterEvent('PET_SPECIALIZATION_CHANGED')
-    eventFrame:RegisterEvent('UNIT_DIED')
-    eventFrame:RegisterEvent('PLAYER_DEAD')
-    eventFrame:RegisterEvent('PLAYER_ENTERING_WORLD')
+    events:RegisterUnitEvent('UNIT_PET', 'player', OnPetEvent)
+    events:RegisterEvent('PET_BAR_UPDATE', OnPetEvent)
+    events:RegisterEvent('PET_SPECIALIZATION_CHANGED', OnPetEvent)
+    events:RegisterEvent('UNIT_DIED', OnPetEvent)
+    events:RegisterEvent('PLAYER_DEAD', OnPetEvent)
+    events:RegisterEvent('PLAYER_ENTERING_WORLD', OnPetEvent)
     ReadPet()
 end
 
 -- Nothing clears a death unwatched, so the next watch reads it fresh
 local function StopWatching()
-    eventFrame:UnregisterAllEvents()
+    events:UnregisterAllUnitEvents()
+    events:UnregisterAllEvents()
     died = false
 end
 

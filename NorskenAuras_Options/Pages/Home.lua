@@ -34,11 +34,7 @@ local function BuildHomePage(page)
             if checked and CDM:IsEnabled() then
                 CDM:HidePlayerCastBar()
             elseif not checked then
-                GUI:Prompt({
-                    title = L['Reload UI'],
-                    text = L["Blizzard's cast bar comes back after a reload. Reload now?"],
-                    onAccept = ReloadUI,
-                })
+                GUI:ReloadPrompt(L["Blizzard's cast bar comes back after a reload. Reload now?"])
             end
         end,
     })

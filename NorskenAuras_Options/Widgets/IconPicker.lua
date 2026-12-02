@@ -259,7 +259,7 @@ local function InitButton(grid, button, entry)
         end)
         button:SetScript('OnEnter', function(self)
             local accent, secondary = Theme.accent, Theme.textSecondary
-            GameTooltip:SetOwner(self, 'ANCHOR_RIGHT')
+            NRSKNUI.Kaji.AnchorTooltip(self, 'above')
             GameTooltip:SetText(self.entry.name or L['Icon'], accent[1], accent[2], accent[3], 1, false) -- unwrapped, so the tooltip widens to the name
             GameTooltip:AddLine(tostring(self.entry.texture), secondary[1], secondary[2], secondary[3], false)
             GameTooltip:Show()

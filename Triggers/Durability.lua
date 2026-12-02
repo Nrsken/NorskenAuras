@@ -6,7 +6,6 @@ local TriggerTypes = CDM.TriggerTypes
 local L = NRSKNUI.Libs.AL
 
 local GetInventoryItemDurability = GetInventoryItemDurability
-local CreateFrame = CreateFrame
 local floor = math.floor
 local ipairs = ipairs
 local min = math.min
@@ -36,8 +35,8 @@ end
 
 -- Events --
 
-local eventFrame ---@type Frame?
 local DURABILITY_TYPES = { durability = true }
+local events = NRSKNUI:EmbedEvents({})
 
 local function OnDurabilityEvent()
     if ReadDurability() then
@@ -46,18 +45,13 @@ local function OnDurabilityEvent()
 end
 
 local function StartWatching()
-    if not eventFrame then
-        eventFrame = CreateFrame('Frame')
-        eventFrame:SetScript('OnEvent', OnDurabilityEvent)
-    end
-
-    eventFrame:RegisterEvent('UPDATE_INVENTORY_DURABILITY')
-    eventFrame:RegisterEvent('PLAYER_EQUIPMENT_CHANGED')
+    events:RegisterEvent('UPDATE_INVENTORY_DURABILITY', OnDurabilityEvent)
+    events:RegisterEvent('PLAYER_EQUIPMENT_CHANGED', OnDurabilityEvent)
     ReadDurability()
 end
 
 local function StopWatching()
-    eventFrame:UnregisterAllEvents()
+    events:UnregisterAllEvents()
 end
 
 -- Trigger --
@@ -75,7 +69,7 @@ TriggerTypes.durability = {
         if not CDM.IsChoice(CDM.DURABILITY_SHOW_ON, trigger.ShowOn) then
             trigger.ShowOn = nil
         end
-        if not CDM.OPERATORS[trigger.Operator] then
+        if not NRSKNUI.OPERATORS[trigger.Operator] then
             trigger.Operator = nil
         end
     end,
@@ -102,7 +96,7 @@ TriggerTypes.durability = {
     ---@return boolean
     IsActive = function(layer, trigger)
         if trigger.ShowOn == 'always' or CDM.IsPreviewingLayer(layer) then return true end
-        return CDM.OPERATORS[trigger.Operator](lowestPercent, trigger.Threshold)
+        return NRSKNUI.OPERATORS[trigger.Operator](lowestPercent, trigger.Threshold)
     end,
 
     ---@param id string

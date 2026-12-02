@@ -10,6 +10,7 @@ local TimeCurve = CDM.Text.TimeCurve
 local setmetatable = setmetatable
 local ipairs = ipairs
 local pairs = pairs
+local next = next
 
 local GetSpellName = C_Spell.GetSpellName
 
@@ -17,7 +18,7 @@ local AuraFilters = AuraUtil.AuraFilters
 
 -- A trigger saved before it chose a type follows its unit, as spellID matching only holds
 -- for buffs on friends and debuffs on enemies
-local AURA_FILTERS = { player = 'HELPFUL', target = 'HARMFUL' } ---@type table<string, string>
+local AURA_FILTERS = { player = 'HELPFUL', target = 'HARMFUL', focus = 'HARMFUL' } ---@type table<string, string>
 
 -- Cast by Me, the token Blizzard's own viewer filters casters with
 local OWN_ONLY = { [AuraFilters.Player] = true }
@@ -116,6 +117,19 @@ function CDM:StyleAuraButton(layer, trigger, preview)
                 Enabled = own and active['sub.' .. n .. '.visible'] == true,
                 Color = active['sub.' .. n .. '.color'] or element.Color,
             }, { __index = element })
+            list[n] = view
+        end
+        subRegions = list
+    elseif layer.isGroupButton and next(active) then
+        -- An aura group's While Up changes the glows and texts on its trigger's buttons only
+        local list = {}
+        for n, element in ipairs(subRegions) do
+            ---@type NorskenCore.SubElement
+            local view = setmetatable({ Color = active['sub.' .. n .. '.color'] or element.Color }, { __index = element })
+            local shown = active['sub.' .. n .. '.visible']
+            if shown ~= nil then
+                view.Enabled = shown
+            end
             list[n] = view
         end
         subRegions = list
@@ -240,7 +254,7 @@ end
 ---@param trigger CDMTrigger
 ---@return string base HELPFUL or HARMFUL
 function CDM:GetAuraBase(trigger)
-    return trigger.Base or AURA_FILTERS[trigger.Unit == 'target' and 'target' or 'player']
+    return trigger.Base or AURA_FILTERS[trigger.Unit]
 end
 
 ---Point a layer's aura slot at its trigger, building the display first, out of combat only
@@ -248,7 +262,7 @@ end
 ---@param trigger CDMTrigger
 ---@param spellIDs table<number, true>
 function CDM:ConfigureAuraLayer(layer, trigger, spellIDs)
-    local unit = trigger.Unit == 'target' and 'target' or 'player'
+    local unit = trigger.Unit
 
     local aura = layer.aura
     if not aura then

@@ -53,9 +53,9 @@ local function BuildImportSummary(card)
 
     local d, root = plan.payload.d, plan.payload.d[plan.payload.root]
     local hasChanges = plan.target and not plan.blocked and next(plan.categories) ~= nil
-    local bullet = NRSKNUI:ColorText('• ', Theme.accent) -- Kaji Text's own list bullet
+    local bullet = NRSKNUI.GUI:AccentText('• ') -- Kaji Text's own list bullet
     local lines = {
-        NRSKNUI:ColorText(L['Importing:'], Theme.accent) .. ' ' .. root.name,
+        NRSKNUI.GUI:AccentText(L['Importing:']) .. ' ' .. root.name,
         bullet .. format(L['Made with NorskenUI %s'], tostring(plan.payload._a)),
         bullet .. (TYPE_NAMES[root.type] or root.type),
         bullet .. (plan.count == 1 and L['1 display'] or format(L['%d displays'], plan.count)),
@@ -66,7 +66,7 @@ local function BuildImportSummary(card)
     elseif plan.target and not hasChanges then
         lines[#lines + 1] = bullet .. L['You already have this.']
     elseif hasChanges then
-        lines[#lines + 1] = bullet .. format(L['This is a changed version of your %s.'], NRSKNUI:ColorText(CDM:GetName(plan.target), Theme.accent))
+        lines[#lines + 1] = bullet .. format(L['This is a changed version of your %s.'], NRSKNUI.GUI:AccentText(CDM:GetName(plan.target)))
 
         local labels = {}
         for _, category in ipairs(CDM.IMPORT_CATEGORIES) do labels[category.key] = category.label end
@@ -84,7 +84,7 @@ local function BuildImportSummary(card)
             if list.names[1] then
                 table.sort(list.names)
                 lines[#lines + 1] = ''
-                lines[#lines + 1] = NRSKNUI:ColorText(list.title, Theme.accent)
+                lines[#lines + 1] = NRSKNUI.GUI:AccentText(list.title)
                 for _, name in ipairs(list.names) do lines[#lines + 1] = bullet .. name end
             end
         end

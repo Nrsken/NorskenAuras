@@ -6,13 +6,10 @@ local Apply = NRSKNUI.Enum.Apply
 local L = NRSKNUI.Libs.AL
 local Kaji = NRSKNUI.Kaji
 local Theme = NRSKNUI.Theme
-local LoadConditions = NRSKNUI.LoadConditions
 local IconPicker = NRSKNUI.CDMIconPicker
 local rowH = Theme.rowHeight
 
-local GetSpecializationInfoForClassID = GetSpecializationInfoForClassID
 local GetSpecializationInfoByID = GetSpecializationInfoByID
-local GetNumClasses = GetNumClasses
 local setmetatable = setmetatable
 local format = string.format
 local tconcat = table.concat
@@ -76,6 +73,7 @@ local CHECK_ORDER = {
     'missing',
     'combat',
     'hasTarget',
+    'hasFocus',
     'attackable',
     'classInGroup',
     'spec',
@@ -129,6 +127,7 @@ local CHECK_NAMES = {
     petSpec = L['Pet Specialization'],
     combat = L['In Combat'],
     hasTarget = L['Has Target'],
+    hasFocus = L['Has Focus'],
     attackable = L['Attackable Target'],
     classInGroup = L['Class in Group'],
     spec = L['Specialization'],
@@ -168,14 +167,10 @@ local SELECT_OPTIONS = setmetatable({
     __index = function(options, key)
         if key ~= 'spec' then return end
         local specs = {}
-        for classID = 1, GetNumClasses() do
-            local classInfo = C_CreatureInfo.GetClassInfo(classID)
-            for index = 1, C_SpecializationInfo.GetNumSpecializationsForClassID(classID) do
-                local specID, name, _, icon = GetSpecializationInfoForClassID(classID, index)
-                if specID then
-                    local text = format('|T%s:0:0:0:0:64:64:5:59:5:59|t %s', icon, name)
-                    specs[#specs + 1] = { value = specID, text = NRSKNUI:ColorTextByClass(text, classInfo and classInfo.classFile) }
-                end
+        for _, class in ipairs(NRSKNUI:GetClassSpecs()) do
+            for _, spec in ipairs(class.specs) do
+                local text = format('|T%s:0:0:0:0:64:64:5:59:5:59|t %s', spec.icon, spec.name)
+                specs[#specs + 1] = { value = spec.id, text = NRSKNUI:ColorTextByClass(text, class.file) }
             end
         end
         options.spec = specs
@@ -214,14 +209,7 @@ for _, specID in ipairs(CDM.PET_SPECS) do
     end
 end
 
-local OPERATORS = {
-    { value = '<',  text = '<' },
-    { value = '<=', text = '<=' },
-    { value = '==', text = '=' },
-    { value = '>=', text = '>=' },
-    { value = '>',  text = '>' },
-    { value = '~=', text = '~=' }, -- last, so CURVE_OPERATORS' picks stay put
-}
+local OPERATORS = NRSKNUI.OPERATOR_OPTIONS
 -- A curve steps at its point, so a value is either below it or at it and up.
 local CURVE_OPERATORS = { OPERATORS[1], OPERATORS[4] }
 local SELECT_OPERATORS = { OPERATORS[3], OPERATORS[6] }
@@ -238,7 +226,8 @@ local MAX_DEPTH = 3
 local INDENT = 16
 local MIN_LIGHT = 0.35 -- a colour value in a condition's title is lifted to at least this brightness
 
--- iconOnly / barOnly: the display type the property exists on; noText: not on a text display, which has no icon.
+-- iconOnly and barOnly name the type a property exists on, noText keeps it off text displays
+-- auraGroup puts it on an aura group trigger's own buttons
 -- up / pandemic: an aura's While Up / In Pandemic check can put it on the aura's button; auraOnly: nothing else can.
 -- missing: a lone aura's While Missing check can put it on its placeholder (only what the aura's button covers).
 -- whole: the display's own frame, outside the aura button, so any check can put it on a lone aura too.
@@ -252,7 +241,7 @@ local PROPERTIES = {
     { key = 'fillOverlay',     text = L['Fill Overlay'],            kind = 'color', up = true,       auraOnly = true, barOnly = true },
     { key = 'missingOverlay',  text = L['Missing Overlay'],         kind = 'color', up = true,       auraOnly = true, barOnly = true },
     { key = 'barOverlay',      text = L['Bar Overlay'],             kind = 'color', up = true,       auraOnly = true, barOnly = true },
-    { key = 'pandemicColor',   text = L['Pandemic Border'],         kind = 'color', pandemic = true, auraOnly = true },
+    { key = 'pandemicColor',   text = L['Pandemic Border'],         kind = 'color', pandemic = true, auraOnly = true, auraGroup = true },
     { key = 'desaturate',      text = L['Desaturate'],              kind = 'bool',  noText = true,   missing = true },
     { key = 'color',           text = L['Icon Color'],              kind = 'color', noText = true,   missing = true },
     { key = 'show',            text = L['Show Display'],            kind = 'bool',  whole = true },
@@ -282,8 +271,13 @@ local ConditionsTab = {}
 NRSKNUI.CDMConditionsTab = ConditionsTab
 ConditionsTab.SELECT_OPTIONS = SELECT_OPTIONS -- The Loot Specialization trigger picks from the same spec list
 -- A durability trigger's Show At Value picks as a Percent check does
-ConditionsTab.OPERATORS = OPERATORS
 ConditionsTab.PERCENT_RANGE = CHECK_RANGES.percent
+
+---@param index number
+---@return string
+local function AuraGroupTriggerTitle(index)
+    return format(L['Trigger %d'], index)
+end
 
 ---Every property a change can set on this icon, its sub elements included.
 ---@param display table
@@ -295,23 +289,34 @@ local function PropertyList(display)
         byKey[entry.key] = entry
     end
     local kind = display.type
-    if not CDM.LAYERED_TYPES[kind] then
-        for _, entry in ipairs(OFFSETS) do add(entry) end
+    local auraGroup = kind == 'auragroup'
+    if not (CDM.LAYERED_TYPES[kind] or auraGroup) then
+        for _, entry in ipairs(OFFSETS) do
+            add(entry)
+        end
         return list, byKey
     end
 
-    -- Max Stacks only means something on a bar counting an aura's stacks
-    local stacksBar = false
-    for _, trigger in ipairs(display.Triggers) do
-        if trigger.Type == 'aura' and trigger.BarMode == 'stacks' then
-            stacksBar = true
+    if auraGroup then
+        for _, entry in ipairs(PROPERTIES) do
+            if entry.auraGroup then
+                add(entry)
+            end
         end
-    end
+    else
+        -- Max Stacks only means something on a bar counting an aura's stacks
+        local stacksBar = false
+        for _, trigger in ipairs(display.Triggers) do
+            if trigger.Type == 'aura' and trigger.BarMode == 'stacks' then
+                stacksBar = true
+            end
+        end
 
-    for _, entry in ipairs(PROPERTIES) do
-        local onType = entry.iconOnly and kind == 'icon' or entry.barOnly and kind == 'bar' or not (entry.iconOnly or entry.barOnly)
-        if onType and not (entry.noText and kind == 'text') and not (entry.stacksOnly and not stacksBar) then
-            add(entry)
+        for _, entry in ipairs(PROPERTIES) do
+            local onType = entry.iconOnly and kind == 'icon' or entry.barOnly and kind == 'bar' or not (entry.iconOnly or entry.barOnly)
+            if onType and not (entry.noText and kind == 'text') and not (entry.stacksOnly and not stacksBar) then
+                add(entry)
+            end
         end
     end
     -- a dynamic group owns its icons' slots
@@ -323,18 +328,25 @@ local function PropertyList(display)
     for n, element in ipairs(display.SubRegions) do
         counts[element.type] = (counts[element.type] or 0) + 1
         local name = kind == 'text' and L['Text'] or format('%s %d', SUB_NAMES[element.type] or element.type, counts[element.type])
-        -- An overlay holds glows and texts, never a border: borders belong to the icon's frame.
+        -- An overlay holds glows and texts but never a border, as borders belong to the icon's frame
         local onAura = element.type == 'glow' or element.type == 'text'
-        local onPlaceholder = element.type == 'border' or element.type == 'text' -- a glow would show around the aura too
-        -- Under an aura's check the change puts the element on its overlay, and says so.
-        add({ key = 'sub.' .. n .. '.visible', text = format(L['%s Visible'], name), overlayText = format(L['%s on Overlay'], name), kind = 'bool', up = onAura, pandemic = element.type == 'glow', missing = onPlaceholder })
-        if element.type ~= 'glow' then
-            add({ key = 'sub.' .. n .. '.color', text = format(L['%s Color'], name), overlayText = format(L['%s Color on Overlay'], name), kind = 'color', up = onAura, missing = onPlaceholder, curve = element.type == 'text' })
-        end
-        if element.type == 'text' then
-            add({ key = 'sub.' .. n .. '.fontSize', text = format(L['%s Font Size'], name), kind = 'fontSize' })
-            -- a text display's one text would read 'Text Display Text'
-            add({ key = 'sub.' .. n .. '.text', text = kind == 'text' and L['Display Text'] or format(L['%s Display Text'], name), kind = 'text' })
+        local onPlaceholder = element.type == 'border' or element.type == 'text' -- A glow would show around the aura too
+        if auraGroup and onAura then
+            add({ key = 'sub.' .. n .. '.visible', text = format(L['%s Visible'], name), kind = 'bool', up = true, pandemic = element.type == 'glow', auraOnly = true })
+            if element.type == 'text' then
+                add({ key = 'sub.' .. n .. '.color', text = format(L['%s Color'], name), kind = 'color', up = true, auraOnly = true })
+            end
+        elseif not auraGroup then
+            -- Under an aura's check the change puts the element on its overlay and says so
+            add({ key = 'sub.' .. n .. '.visible', text = format(L['%s Visible'], name), overlayText = format(L['%s on Overlay'], name), kind = 'bool', up = onAura, pandemic = element.type == 'glow', missing = onPlaceholder })
+            if element.type ~= 'glow' then
+                add({ key = 'sub.' .. n .. '.color', text = format(L['%s Color'], name), overlayText = format(L['%s Color on Overlay'], name), kind = 'color', up = onAura, missing = onPlaceholder, curve = element.type == 'text' })
+            end
+            if element.type == 'text' then
+                add({ key = 'sub.' .. n .. '.fontSize', text = format(L['%s Font Size'], name), kind = 'fontSize' })
+                -- A text display's one text would read 'Text Display Text'
+                add({ key = 'sub.' .. n .. '.text', text = kind == 'text' and L['Display Text'] or format(L['%s Display Text'], name), kind = 'text' })
+            end
         end
     end
     return list, byKey
@@ -534,8 +546,8 @@ local function IfOptions(display, triggerTitle, depth, removable, parent, own, r
     end
     local group = not CDM.LAYERED_TYPES[display.type]
     local only = rule and RULE_CHECKS or (group or besideCurve) and CDM.GROUP_CHECKS or nil
-    local function addGroup(index, trigger, title)
-        local checks = CheckOptions(trigger, depth > 0 or rule, depth > 0 and not curveSlot, only)
+    local function addGroup(index, trigger, title, allowed)
+        local checks = CheckOptions(trigger, depth > 0 or rule, depth > 0 and not curveSlot, allowed)
         if not checks[1] then return end
         options[#options + 1] = { value = 'header:' .. index, text = title, header = true }
         for _, option in ipairs(checks) do
@@ -544,14 +556,19 @@ local function IfOptions(display, triggerTitle, depth, removable, parent, own, r
     end
     if not group then
         for index, trigger in ipairs(display.Triggers) do
-            addGroup(index, trigger, triggerTitle(index, trigger))
+            addGroup(index, trigger, triggerTitle(index, trigger), only)
+        end
+    elseif display.type == 'auragroup' then
+        -- Its triggers' checks style their own buttons, so the group's limits don't reach them
+        for index = 1, NRSKNUI:CountTriggerBranches(display.Trigger) do
+            addGroup(index, CDM.AURA_GROUP_BRANCH, triggerTitle(index, CDM.AURA_GROUP_BRANCH), nil)
         end
     end
     if not (group or rule) then
-        addGroup(0, CDM.GLOBAL_TRIGGER, L['Global Conditions'])
+        addGroup(0, CDM.GLOBAL_TRIGGER, L['Global Conditions'], only)
     end
     if not rule then
-        addGroup(-1, CDM.GROUP_TRIGGER, L['Player/Unit Conditions'])
+        addGroup(-1, CDM.GROUP_TRIGGER, L['Player/Unit Conditions'], only)
     end
     if removable then options[#options + 1] = { value = REMOVE, text = L['Remove'], color = Theme.error, action = true } end
     return options
@@ -582,7 +599,7 @@ local function SetCheck(display, check, value)
     if def and def.type == 'number' then
         check.op, check.value = '<', 3
     elseif def and def.type == 'select' then
-        local spec = def.options == 'spec' and LoadConditions:GetSpecID()
+        local spec = def.options == 'spec' and NRSKNUI.MySpec.id
         check.op, check.value = nil, spec or SELECT_OPTIONS[def.options][1].value
     else
         check.op, check.value = nil, true
@@ -721,7 +738,7 @@ local function IfLine(builder, check, onChange, depth, label, parent, subIndex)
     local join = check.variable == 'AND' and L['and %s'] or L['or %s']
     local joinWord = check.variable == 'AND' and L['and'] or L['or']
     for i, sub in ipairs(check.checks) do
-        local subTrigger = sub.trigger and sub.trigger > 0 and display.Triggers[sub.trigger]
+        local subTrigger = sub.trigger and sub.trigger > 0 and CDM:GetCheckTrigger(display, sub.trigger)
         local title = subTrigger and triggerTitle(sub.trigger, subTrigger)
         local subLabel = title
         if i > 1 then
@@ -839,6 +856,10 @@ function ConditionsTab:Build(page, id, apply, triggerTitle, triggerChip)
     -- Page.lua only opens a tab on a display that exists
     ---@cast display -nil
     local conditions = display.Conditions
+    -- An aura group's triggers are numbered branches with no name of their own
+    if display.type == 'auragroup' then
+        triggerTitle, triggerChip = AuraGroupTriggerTitle, AuraGroupTriggerTitle
+    end
     -- only ever alone: beside other triggers it's an overlay (NormalizeAuraTypes)
     local loneAura = display.Triggers ~= nil and display.Triggers[1] ~= nil and display.Triggers[1].Type == 'aura'
     condOpen[display.uid] = condOpen[display.uid] or {}
@@ -853,7 +874,7 @@ function ConditionsTab:Build(page, id, apply, triggerTitle, triggerChip)
             end
         end
     else
-        firstCheck = { trigger = -1, variable = 'spec', value = LoadConditions:GetSpecID() }
+        firstCheck = { trigger = -1, variable = 'spec', value = NRSKNUI.MySpec.id }
     end
 
     page:Card(L['Conditions'], 'all'):Rebuild(function(card)

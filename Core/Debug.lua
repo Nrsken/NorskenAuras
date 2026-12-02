@@ -308,12 +308,11 @@ end
 
 ---@param lines string[]
 local function PrintLines(lines)
-    local accent = NRSKNUI.Theme.accent
     for n, line in ipairs(lines) do
         if n == 1 then
             NRSKNUI:Print(line)
         elseif line:find('^%S') then
-            print(NRSKNUI:ColorText(line, accent))
+            print(NRSKNUI.GUI:AccentText(line))
         elseif line ~= '' then
             print(line)
         end

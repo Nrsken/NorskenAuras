@@ -12,7 +12,6 @@ local UnitChannelDuration = UnitChannelDuration
 local UnitCastingInfo = UnitCastingInfo
 local UnitChannelInfo = UnitChannelInfo
 local issecretvalue = issecretvalue
-local CreateFrame = CreateFrame
 local GetNetStats = GetNetStats
 local GetTime = GetTime
 local ipairs = ipairs
@@ -298,10 +297,10 @@ local handlers = {
     end,
 }
 
-local eventFrame ---@type Frame?
+local events = NRSKNUI:EmbedEvents({})
 
 -- After the unit, castGUID, spellID, then the event's own fields ending in castBarID
-local function OnEvent(_, event, _, ...)
+local function OnEvent(event, _, ...)
     handlers[event](...)
 end
 
@@ -401,19 +400,14 @@ TriggerTypes.cast = {
     end,
 
     RegisterEvents = function()
-        if not eventFrame then
-            eventFrame = CreateFrame('Frame')
-            eventFrame:SetScript('OnEvent', OnEvent)
-        end
-
         for event in pairs(handlers) do
-            eventFrame:RegisterUnitEvent(event, 'player')
+            events:RegisterUnitEvent(event, 'player', OnEvent)
         end
         Start() -- A reload mid-cast
     end,
 
     UnregisterEvents = function()
-        eventFrame:UnregisterAllEvents()
+        events:UnregisterAllUnitEvents()
         CancelStageTimers()
     end,
 

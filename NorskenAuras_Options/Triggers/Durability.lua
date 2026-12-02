@@ -41,7 +41,7 @@ function TriggerRows.durability(card, typeRow, _, trigger, _, apply)
 
     typeRow:Dropdown(nil, {
         width = 0.15,
-        options = ConditionsTab.OPERATORS,
+        options = NRSKNUI.OPERATOR_OPTIONS,
         value = trigger.Operator,
         callback = function(value)
             trigger.Operator = value

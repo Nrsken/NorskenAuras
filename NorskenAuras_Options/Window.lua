@@ -14,15 +14,6 @@ local UpdateBox = Shared.UpdateBox
 
 local AURAS_MEDIA = 'Interface\\AddOns\\NorskenAuras\\Media\\Logo\\'
 
--- a slider on a position card moves the overlay it belongs to
-GUI.services.positionSync = {
-    Changed = function()
-        if NRSKNUI.Anchors:IsActive() then
-            NRSKNUI.Anchors:OnExternalPositionChange()
-        end
-    end,
-}
-
 -- Declared first, onShow below refers to it
 ---@type KajiGUIWindow
 local window

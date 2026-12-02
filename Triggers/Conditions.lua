@@ -29,7 +29,7 @@ TriggerTypes.conditions = {
     Resolve = function(layer)
         layer.spellID, layer.baseSpellID = nil, nil
         if not next(conditionLayers) then
-            LoadConditions:RegisterStateCallback(CDM, OnStateChanged)
+            LoadConditions.RegisterCallback(CDM, 'StateChanged', OnStateChanged)
         end
         conditionLayers[layer] = true
         CDM:SetIconTexture(layer, CONDITIONS_ICON)
@@ -60,7 +60,7 @@ TriggerTypes.conditions = {
         end
 
         if watching and not next(conditionLayers) then
-            LoadConditions:UnregisterStateCallback(CDM)
+            LoadConditions.UnregisterCallback(CDM, 'StateChanged')
         end
     end,
 

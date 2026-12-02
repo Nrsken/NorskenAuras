@@ -445,27 +445,25 @@ local handlers = {
     end,
 }
 
-local eventFrame ---@type Frame?
+local events = NRSKNUI:EmbedEvents({})
 
-local function OnEvent(_, event, ...)
+local function OnEvent(event, ...)
     handlers[event](...)
 end
 
 TriggerTypes.spell.RegisterEvents = function()
-    if not eventFrame then
-        eventFrame = CreateFrame('Frame')
-        eventFrame:SetScript('OnEvent', OnEvent)
+    if not gcdEndFrame then
         gcdEndFrame = CreateFrame('Frame')
         gcdEndFrame:NCSetScheduledUpdate(OnGCDEnd)
     end
 
     for event in pairs(handlers) do
-        eventFrame:RegisterEvent(event)
+        events:RegisterEvent(event, OnEvent)
     end
 end
 
 TriggerTypes.spell.UnregisterEvents = function()
-    eventFrame:UnregisterAllEvents()
+    events:UnregisterAllEvents()
 end
 
 -- Conditions --

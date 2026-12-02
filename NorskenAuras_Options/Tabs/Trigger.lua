@@ -184,13 +184,13 @@ local function BuildTriggerTab(page, id)
                 onMoveUp = index > 1 and function()
                     Edit(function()
                         triggers[index], triggers[index - 1] = triggers[index - 1], triggers[index]
-                        CDM:RemapConditionTriggers(display, function(t) return t == index and index - 1 or t == index - 1 and index or t end)
+                        CDM:RemapConditionTriggers(display, TriggerEditor.SwapIndices(index, index - 1))
                     end)
                 end or nil,
                 onMoveDown = index < #triggers and function()
                     Edit(function()
                         triggers[index], triggers[index + 1] = triggers[index + 1], triggers[index]
-                        CDM:RemapConditionTriggers(display, function(t) return t == index and index + 1 or t == index + 1 and index or t end)
+                        CDM:RemapConditionTriggers(display, TriggerEditor.SwapIndices(index, index + 1))
                     end)
                 end or nil,
                 onDuplicate = function()
@@ -202,10 +202,7 @@ local function BuildTriggerTab(page, id)
                 onDelete = #triggers > 1 and function()
                     Edit(function()
                         tremove(triggers, index)
-                        CDM:RemapConditionTriggers(display, function(t)
-                            if t == index then return nil end
-                            return t > index and t - 1 or t
-                        end)
+                        CDM:RemapConditionTriggers(display, TriggerEditor.DropIndex(index))
                     end)
                 end or nil,
             })
@@ -282,6 +279,11 @@ local function BuildAuraGroupTriggerTab(page, id)
         title = L['Triggers'],
         apply = Applier(id),
         open = triggerOpen,
+        -- A button kept through the edit isn't handed over again, so restyle it
+        remap = function(map)
+            CDM:RemapConditionTriggers(display, map)
+            CDM:ApplySettings(Apply.Look, id)
+        end,
         top = function(card, edit)
             if card:Section(L['Aura Group'], {
                     key = 'cdm:auragroup',

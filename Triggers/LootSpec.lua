@@ -3,11 +3,9 @@ local NRSKNUI = _G.NorskenAuras
 ---@class CDMModule
 local CDM = NRSKNUI:GetModule('CDM')
 local TriggerTypes = CDM.TriggerTypes
-local LoadConditions = NRSKNUI.LoadConditions
 
 local GetSpecializationInfoByID = GetSpecializationInfoByID
 local GetLootSpecialization = GetLootSpecialization
-local CreateFrame = CreateFrame
 local ipairs = ipairs
 local select = select
 
@@ -17,7 +15,7 @@ local select = select
 ---@return number? specID nil before the character has a specialization
 ---@return boolean isCurrentSpec
 local function GetLootSpec()
-    local currentID = LoadConditions:GetSpecID()
+    local currentID = NRSKNUI.MySpec.id
     local specID = GetLootSpecialization()
     if specID == 0 then
         specID = currentID
@@ -87,25 +85,21 @@ TriggerTypes.lootSpec = {
 
 -- Events --
 
-local eventFrame ---@type Frame?
 local LOOT_SPEC_TYPES = { lootSpec = true }
+local events = NRSKNUI:EmbedEvents({})
 
 local function OnLootSpecEvent()
     CDM:UpdateAllTriggers(LOOT_SPEC_TYPES) -- Through Settle, so the filters and conditions derive again
 end
 
 TriggerTypes.lootSpec.RegisterEvents = function()
-    if not eventFrame then
-        eventFrame = CreateFrame('Frame')
-        eventFrame:SetScript('OnEvent', OnLootSpecEvent)
-    end
-
-    eventFrame:RegisterEvent('PLAYER_LOOT_SPEC_UPDATED')
-    eventFrame:RegisterUnitEvent('PLAYER_SPECIALIZATION_CHANGED', 'player')
+    events:RegisterEvent('PLAYER_LOOT_SPEC_UPDATED', OnLootSpecEvent)
+    events:RegisterUnitEvent('PLAYER_SPECIALIZATION_CHANGED', 'player', OnLootSpecEvent)
 end
 
 TriggerTypes.lootSpec.UnregisterEvents = function()
-    eventFrame:UnregisterAllEvents()
+    events:UnregisterAllEvents()
+    events:UnregisterAllUnitEvents()
 end
 
 -- Conditions --

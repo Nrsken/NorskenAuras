@@ -17,8 +17,9 @@ local pairs = pairs
 CDM.ConditionChecks = {}
 
 CDM.ConditionChecks.global = {
-    combat     = { type = 'bool', get = function() return CDM.inCombat == true end },
+    combat     = { type = 'bool', get = function() return NRSKNUI:InCombat() end },
     hasTarget  = { type = 'bool', get = function() return UnitExists('target') == true end },
+    hasFocus   = { type = 'bool', get = function() return UnitExists('focus') == true end },
     attackable = { type = 'bool', get = function() return UnitCanAttack('player', 'target') == true end },
 }
 
@@ -27,14 +28,14 @@ CDM.ConditionChecks.global = {
 CDM.ConditionChecks.group = {
     -- Negatable takes = or ~= in check.op, to ask for a missing class too
     classInGroup = { type = 'select', options = 'class', negatable = true, match = function(class) return NRSKNUI:IsClassInGroup(class) end },
-    spec = { type = 'select', options = 'spec', match = function(specID) return LoadConditions:GetSpecID() == specID end },
+    spec = { type = 'select', options = 'spec', match = function(specID) return NRSKNUI.MySpec.id == specID end },
     -- check.entries maps entryID to true for must have, false for must not
     talent = {
         type = 'select',
         options = 'spec',
         talents = true,
         match = function(specID, _, check)
-            if LoadConditions:GetSpecID() ~= specID then return false end
+            if NRSKNUI.MySpec.id ~= specID then return false end
             for entryID, wanted in pairs(check.entries) do
                 if LoadConditions:HasTalent(entryID) ~= wanted then return false end
             end
@@ -49,6 +50,7 @@ CDM.GROUP_CHECKS = { spec = true, talent = true }
 -- Stand-in triggers, so global and group checks resolve through Type
 CDM.GLOBAL_TRIGGER = { Type = 'global' }
 CDM.GROUP_TRIGGER = { Type = 'group' }
+CDM.AURA_GROUP_BRANCH = { Type = 'auragroup' }
 
 ---The trigger a check reads, 0 being global and -1 group
 ---@param display CDMDisplay
@@ -62,5 +64,9 @@ function CDM:GetCheckTrigger(display, index)
         return self.GROUP_TRIGGER
     end
 
+    -- Every trigger of an aura group reads the same checks, each on its own buttons
+    if index and display.type == 'auragroup' then
+        return self.AURA_GROUP_BRANCH
+    end
     return index and display.Triggers and display.Triggers[index] -- A group has no triggers
 end

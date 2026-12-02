@@ -5,7 +5,6 @@ local CDM = NRSKNUI:GetModule('CDM')
 local TriggerTypes = CDM.TriggerTypes
 local L = NRSKNUI.Libs.AL
 
-local CreateFrame = CreateFrame
 local ipairs = ipairs
 local pairs = pairs
 local next = next
@@ -77,10 +76,10 @@ end
 
 -- Events --
 
-local eventFrame ---@type Frame?
 local PREY_TYPES = { prey = true }
+local events = NRSKNUI:EmbedEvents({})
 
-local function OnPreyEvent(_, event, widget)
+local function OnPreyEvent(event, widget)
     if event == 'UPDATE_UI_WIDGET' then
         if widget.widgetType ~= PREY_WIDGET then return end
         widgetID = widget.widgetID
@@ -95,20 +94,15 @@ end
 
 -- Only while a layer uses it, as UPDATE_UI_WIDGET fires for every widget in the world
 local function StartWatching()
-    if not eventFrame then
-        eventFrame = CreateFrame('Frame')
-        eventFrame:SetScript('OnEvent', OnPreyEvent)
-    end
-
-    eventFrame:RegisterEvent('UPDATE_UI_WIDGET')
-    eventFrame:RegisterEvent('UPDATE_ALL_UI_WIDGETS')
-    eventFrame:RegisterEvent('QUEST_LOG_UPDATE') -- Accept, abandon, turn in and the title loading in
+    events:RegisterEvent('UPDATE_UI_WIDGET', OnPreyEvent)
+    events:RegisterEvent('UPDATE_ALL_UI_WIDGETS', OnPreyEvent)
+    events:RegisterEvent('QUEST_LOG_UPDATE', OnPreyEvent) -- Accept, abandon, turn in and the title loading in
     widgetID = FindWidget()
     ReadHunt()
 end
 
 local function StopWatching()
-    eventFrame:UnregisterAllEvents()
+    events:UnregisterAllEvents()
 end
 
 -- Trigger --

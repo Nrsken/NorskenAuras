@@ -21,6 +21,7 @@ local ipairs = ipairs
 local unpack = unpack
 local pairs = pairs
 local next = next
+local type = type
 
 local NewTimer = C_Timer.NewTimer
 
@@ -136,6 +137,9 @@ TriggerTypes.aura = {
         -- Switching a bar to stacks sets its cap, a save from before that read 10
         if trigger.BarMode == 'stacks' and type(trigger.MaxStacks) ~= 'number' then
             trigger.MaxStacks = 10
+        end
+        if not NRSKNUI.AuraTriggers:OffersUnit(trigger.Unit) then
+            trigger.Unit = CDM.TRIGGER_TEMPLATES[trigger.Type].Unit
         end
     end,
 
@@ -370,4 +374,10 @@ CDM.ConditionChecks.auraoverlay = {
     pandemic  = { type = 'bool', secret = true },
     remaining = { type = 'number', curve = true },
     stacks    = { type = 'number', curve = true },
+}
+
+-- An aura group's trigger, whose checks change only that trigger's buttons
+CDM.ConditionChecks.auragroup = {
+    active   = { type = 'bool', secret = true },
+    pandemic = { type = 'bool', secret = true },
 }

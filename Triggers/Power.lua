@@ -16,7 +16,6 @@ local issecretvalue = issecretvalue
 local UnitHealthMax = UnitHealthMax
 local UnitPowerType = UnitPowerType
 local UnitPowerMax = UnitPowerMax
-local CreateFrame = CreateFrame
 local tContains = tContains
 local UnitPower = UnitPower
 local huge = math.huge
@@ -472,11 +471,11 @@ end
 
 -- Events --
 
-local powerFrame ---@type Frame?
+local events = NRSKNUI:EmbedEvents({})
 
 -- A plain tick only moves the bar and its texts
 -- Recharging and Maelstrom Weapon's Stacks feed conditions, so those run them too
-local function OnPowerEvent(_, event)
+local function OnPowerEvent(event)
     local powerTrigger = TriggerTypes.power
     local aura = event == 'UNIT_AURA'
 
@@ -504,19 +503,15 @@ local POWER_EVENTS = {
 }
 
 TriggerTypes.power.RegisterEvents = function()
-    if not powerFrame then
-        powerFrame = CreateFrame('Frame')
-        powerFrame:SetScript('OnEvent', OnPowerEvent)
-    end
-
     for _, event in ipairs(POWER_EVENTS) do
-        powerFrame:RegisterUnitEvent(event, 'player')
+        events:RegisterUnitEvent(event, 'player', OnPowerEvent)
     end
-    powerFrame:RegisterEvent('RUNE_POWER_UPDATE')
+    events:RegisterEvent('RUNE_POWER_UPDATE', OnPowerEvent)
 end
 
 TriggerTypes.power.UnregisterEvents = function()
-    powerFrame:UnregisterAllEvents()
+    events:UnregisterAllUnitEvents()
+    events:UnregisterAllEvents()
 end
 
 -- Conditions --

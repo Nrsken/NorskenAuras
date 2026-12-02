@@ -11,7 +11,6 @@ local L = NRSKNUI.Libs.AL
 
 local GetInventoryItemCooldown = GetInventoryItemCooldown
 local GetInventoryItemID = GetInventoryItemID
-local CreateFrame = CreateFrame
 local format = string.format
 local GetTime = GetTime
 local ipairs = ipairs
@@ -268,31 +267,26 @@ end
 -- Usability is CDM:RefreshUsable's, these catch what changes with cooldowns and combat
 local handlers = {
     BAG_UPDATE_COOLDOWN = UpdateItems,
-    PLAYER_REGEN_DISABLED = UpdateItems,
-    PLAYER_REGEN_ENABLED = UpdateItems,
     BAG_UPDATE_DELAYED = ResolveItems,
     PLAYER_EQUIPMENT_CHANGED = ResolveItems,
 }
 
-local eventFrame ---@type Frame?
+local events = NRSKNUI:EmbedEvents({})
 
-local function OnEvent(_, event)
+local function OnEvent(event)
     handlers[event]()
 end
 
 TriggerTypes.item.RegisterEvents = function()
-    if not eventFrame then
-        eventFrame = CreateFrame('Frame')
-        eventFrame:SetScript('OnEvent', OnEvent)
-    end
-
     for event in pairs(handlers) do
-        eventFrame:RegisterEvent(event)
+        events:RegisterEvent(event, OnEvent)
     end
+    events:RegisterMessage('NRSKNUI_COMBAT_CHANGED', UpdateItems)
 end
 
 TriggerTypes.item.UnregisterEvents = function()
-    eventFrame:UnregisterAllEvents()
+    events:UnregisterAllEvents()
+    events:UnregisterAllMessages()
 end
 
 -- Conditions --

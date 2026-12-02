@@ -6,11 +6,8 @@ local TriggerTypes = CDM.TriggerTypes
 local L = NRSKNUI.Libs.AL
 
 local UnitGroupRolesAssigned = UnitGroupRolesAssigned
-local IsEncounterInProgress = IsEncounterInProgress
-local InCombatLockdown = InCombatLockdown
 local UnitIsFeignDeath = UnitIsFeignDeath
 local issecretvalue = issecretvalue
-local CreateFrame = CreateFrame
 local UnitGUID = UnitGUID
 local GetTime = GetTime
 local pairs = pairs
@@ -25,7 +22,9 @@ CDM.EVENT_NAMES = {
 local NAMES = CDM.EVENT_NAMES
 
 local eventLayers = {} ---@type table<CDMLayer, CDMTrigger>
-local regenCombat = false
+
+-- What the last change left, so each change can tell its edge
+local inCombat = false
 local inEncounter = false
 local bossFight = false
 
@@ -33,18 +32,18 @@ local bossFight = false
 
 -- With Encounter Combat a boss fight counts as combat from its start to its end
 ---@param trigger CDMTrigger
----@param regen boolean
+---@param combat boolean
 ---@param encounter boolean
 ---@return boolean
-local function InFight(trigger, regen, encounter)
-    return regen or (trigger.EncounterCombat == true and encounter)
+local function InFight(trigger, combat, encounter)
+    return combat or (trigger.EncounterCombat == true and encounter)
 end
 
----@param regen boolean
+---@param combat boolean
 ---@param encounter boolean
-local function OnCombatChange(regen, encounter)
+local function OnCombatChange(combat, encounter)
     -- A pull's combat and encounter start come in either order, so either makes it a boss fight
-    if regen and not regenCombat then
+    if combat and not inCombat then
         bossFight = encounter
     end
     if encounter and not inEncounter then
@@ -53,7 +52,7 @@ local function OnCombatChange(regen, encounter)
 
     for layer, trigger in pairs(eventLayers) do
         local event = trigger.Event
-        local was, is = InFight(trigger, regenCombat, inEncounter), InFight(trigger, regen, encounter)
+        local was, is = InFight(trigger, inCombat, inEncounter), InFight(trigger, combat, encounter)
         if (event == 'enterCombat' and is and not was) or (event == 'leaveCombat' and was and not is) then
             layer.state.bossFight = bossFight
             CDM.StartCountdown(layer)
@@ -65,7 +64,7 @@ local function OnCombatChange(regen, encounter)
             CDM:UpdateLayer(layer)
         end
     end
-    regenCombat, inEncounter = regen, encounter
+    inCombat, inEncounter = combat, encounter
 end
 
 -- Deaths --
@@ -127,41 +126,35 @@ end
 
 -- Events --
 
-local eventFrame ---@type Frame?
+local events = NRSKNUI:EmbedEvents({})
+local watching = false
 
 local handlers = {
-    PLAYER_REGEN_DISABLED = function() OnCombatChange(true, inEncounter) end,
-    PLAYER_REGEN_ENABLED = function() OnCombatChange(false, inEncounter) end,
-    ENCOUNTER_START = function() OnCombatChange(regenCombat, true) end,
-    ENCOUNTER_END = function() OnCombatChange(regenCombat, false) end,
+    NRSKNUI_COMBAT_CHANGED = function(combat) OnCombatChange(combat, inEncounter) end,
+    NRSKNUI_ENCOUNTER_CHANGED = function(encounter) OnCombatChange(inCombat, encounter) end,
     UNIT_DIED = OnUnitDied,
 }
 
-local function OnEvent(_, event, ...)
+local function OnEvent(event, ...)
     handlers[event](...)
 end
 
 -- UNIT_DIED fires for every mob in a raid, so only a death trigger listens to it
 local function WatchEvents()
     if not next(eventLayers) then
-        if eventFrame then
-            eventFrame:UnregisterAllEvents()
-        end
+        events:UnregisterAllEvents()
+        events:UnregisterAllMessages()
+        watching = false
         return
     end
 
-    if not eventFrame then
-        eventFrame = CreateFrame('Frame')
-        eventFrame:SetScript('OnEvent', OnEvent)
-    end
     -- A reload mid-fight misses the start events
-    if not eventFrame:IsEventRegistered('PLAYER_REGEN_DISABLED') then
-        regenCombat, inEncounter = InCombatLockdown(), IsEncounterInProgress()
+    if not watching then
+        watching = true
+        inCombat, inEncounter = NRSKNUI:InCombat(), NRSKNUI:InEncounter()
         bossFight = inEncounter
-        eventFrame:RegisterEvent('PLAYER_REGEN_DISABLED')
-        eventFrame:RegisterEvent('PLAYER_REGEN_ENABLED')
-        eventFrame:RegisterEvent('ENCOUNTER_START')
-        eventFrame:RegisterEvent('ENCOUNTER_END')
+        events:RegisterMessage('NRSKNUI_COMBAT_CHANGED', OnEvent)
+        events:RegisterMessage('NRSKNUI_ENCOUNTER_CHANGED', OnEvent)
     end
 
     local deaths = false
@@ -172,9 +165,9 @@ local function WatchEvents()
         end
     end
     if deaths then
-        eventFrame:RegisterEvent('UNIT_DIED')
+        events:RegisterEvent('UNIT_DIED', OnEvent)
     else
-        eventFrame:UnregisterEvent('UNIT_DIED')
+        events:UnregisterEvent('UNIT_DIED')
     end
 end
 

@@ -123,8 +123,8 @@ local function PlaceChain(self)
         -- An odd sized group's centre sits on a half pixel, so the row is snapped from its edge
         local edge = self.extent / 2
         -- With auras or texts in the row we can't tell a whole pixel from a half
-        -- So a quarter pixel off clears the half, where 0.001 slots split an icon and its border
-        local nudge = unknown and Pixel.GetMult() * 0.25 or 0
+        -- An eighth clears the half for the icons and keeps their texts' quarter off both edges
+        local nudge = unknown and Pixel.GetMult() * 0.125 or 0
         if grow.horizontal then
             x = floor(edge + x - half + 0.5) - edge + half - nudge
         else

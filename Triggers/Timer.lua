@@ -6,7 +6,6 @@ local TriggerTypes = CDM.TriggerTypes
 local L = NRSKNUI.Libs.AL
 
 local issecretvalue = issecretvalue
-local CreateFrame = CreateFrame
 local format = string.format
 local GetTime = GetTime
 local ipairs = ipairs
@@ -110,10 +109,10 @@ end
 
 -- Events --
 
-local castFrame ---@type Frame?
+local events = NRSKNUI:EmbedEvents({})
 
 ---@param spellID number
-local function OnCast(_, _, _, _, spellID)
+local function OnCast(_, _, _, spellID)
     -- A secret key can't index timerIndex
     if issecretvalue(spellID) then return end
 
@@ -127,16 +126,11 @@ local function OnCast(_, _, _, _, spellID)
 end
 
 TriggerTypes.timer.RegisterEvents = function()
-    if not castFrame then
-        castFrame = CreateFrame('Frame')
-        castFrame:SetScript('OnEvent', OnCast)
-    end
-
-    castFrame:RegisterUnitEvent('UNIT_SPELLCAST_SUCCEEDED', 'player')
+    events:RegisterUnitEvent('UNIT_SPELLCAST_SUCCEEDED', 'player', OnCast)
 end
 
 TriggerTypes.timer.UnregisterEvents = function()
-    castFrame:UnregisterAllEvents()
+    events:UnregisterAllUnitEvents()
 end
 
 -- Conditions --

@@ -9,7 +9,6 @@ The pipeline every trigger type shares, each type's file fills CDM.TriggerTypes
 Resolve what a trigger points at, Update its layer from the game, Derive which layer shows
 ]]
 
-local InCombatLockdown = InCombatLockdown
 local CreateFrame = CreateFrame
 local format = string.format
 local tonumber = tonumber
@@ -766,8 +765,9 @@ end
 
 -- Events --
 
-local eventFrame, resolveAllFrame, loadCheckFrame ---@type Frame, Frame, Frame
+local resolveAllFrame, loadCheckFrame ---@type Frame, Frame
 local resolvePending = false
+local events = NRSKNUI:EmbedEvents({})
 
 local function ResolveAllScheduled()
     CDM:ResolveAll()
@@ -794,22 +794,13 @@ local handlers = {
     SPELL_UPDATE_USABLE = function()
         CDM:RefreshUsable()
     end,
-    PLAYER_REGEN_DISABLED = function()
-        CDM.inCombat = true
-        CDM:DeriveUsing(0, 'combat')
-    end,
-    PLAYER_REGEN_ENABLED = function()
-        CDM.inCombat = false
-        CDM:DeriveUsing(0, 'combat')
-        if resolvePending then
-            resolvePending = false
-            resolveAllFrame:NCScheduleUpdate()
-        end
-    end,
     PLAYER_TARGET_CHANGED = function()
         CDM:DeriveUsing(0, 'hasTarget', 'attackable')
         -- Usability can change with the target
         CDM:RefreshUsable()
+    end,
+    PLAYER_FOCUS_CHANGED = function()
+        CDM:DeriveUsing(0, 'hasFocus')
     end,
     GROUP_ROSTER_UPDATE = function()
         CDM:DeriveUsing(-1, 'classInGroup')
@@ -824,7 +815,7 @@ local handlers = {
 
 ---The catalogue rebuilt (SPELLS_CHANGED and others), so every display re-resolves once
 function CDM:OnCatalogueChanged()
-    if self.inCombat then
+    if NRSKNUI:InCombat() then
         resolvePending = true
         loadCheckFrame:NCScheduleUpdate()
         self:RefreshSpellTextures()
@@ -834,17 +825,21 @@ function CDM:OnCatalogueChanged()
     resolveAllFrame:NCScheduleUpdate()
 end
 
-local function OnEvent(_, event, ...)
+local function OnEvent(event, ...)
     handlers[event](...)
 end
 
-function CDM:RegisterTriggerEvents()
-    -- A reload mid-fight misses the REGEN_DISABLED edge
-    self.inCombat = InCombatLockdown()
+---@param inCombat boolean
+local function OnCombatChanged(_, inCombat)
+    CDM:DeriveUsing(0, 'combat')
+    if not inCombat and resolvePending then
+        resolvePending = false
+        resolveAllFrame:NCScheduleUpdate()
+    end
+end
 
-    if not eventFrame then
-        eventFrame = CreateFrame('Frame')
-        eventFrame:SetScript('OnEvent', OnEvent)
+function CDM:RegisterTriggerEvents()
+    if not resolveAllFrame then
         resolveAllFrame = CreateFrame('Frame')
         resolveAllFrame:NCSetScheduledUpdate(ResolveAllScheduled)
         loadCheckFrame = CreateFrame('Frame')
@@ -852,8 +847,9 @@ function CDM:RegisterTriggerEvents()
     end
 
     for event in pairs(handlers) do
-        eventFrame:RegisterEvent(event)
+        events:RegisterEvent(event, OnEvent)
     end
+    events:RegisterMessage('NRSKNUI_COMBAT_CHANGED', OnCombatChanged)
 
     for _, triggerType in pairs(self.TriggerTypes) do
         if triggerType.RegisterEvents then
@@ -863,7 +859,8 @@ function CDM:RegisterTriggerEvents()
 end
 
 function CDM:UnregisterTriggerEvents()
-    eventFrame:UnregisterAllEvents()
+    events:UnregisterAllEvents()
+    events:UnregisterAllMessages()
 
     for _, triggerType in pairs(self.TriggerTypes) do
         if triggerType.UnregisterEvents then
