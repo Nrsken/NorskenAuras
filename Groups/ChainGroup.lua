@@ -31,6 +31,62 @@ local GROWS = {
     VERTICAL   = { point = 'CENTER', first = 'TOP', link = 'TOP', to = 'BOTTOM', horizontal = false, shift = 0.5 },
 }
 
+-- Sized to its children without reading the result back, so secret sizes are fine
+---@param frame Frame
+local function Measure(frame)
+    frame:SetIgnoringChildrenForBounds(false)
+    frame:SetSize(0.001, 0.001)
+    frame:ResizeToBoundsRect()
+    frame:SetIgnoringChildrenForBounds(true)
+end
+
+-- An aura button or a fitted text resizes its slot without Lua hearing of it
+---@param record CDMChainRecord
+---@return boolean
+local function SizesItself(record)
+    return record.loaded == true and (next(record.auraProbes) ~= nil or record.child.fitsText == true)
+end
+
+-- What a slot spans when Lua knows its size, the spacing after it included
+---@param record CDMChainRecord
+---@param padX number
+---@param padY number
+---@return number width, number height
+local function SlotSize(record, padX, padY)
+    if record.loaded and record.logic then
+        return record.width + padX, record.height + padY
+    end
+    return 0.001, 0.001
+end
+
+-- A slot never on screen measures empty on its first frame shown
+local REMEASURE_FRAMES = 2
+
+-- Only the slots sizing themselves, then the row around every slot
+---@param self CDMChainGroup
+local function OnUpdate(self)
+    -- Collapse the row first, as last frame's width feeds its float noise back
+    -- and texts on a pixel edge shake
+    self.chain:SetSize(0.001, 0.001)
+    local watching = false
+    for _, record in ipairs(self.order) do
+        if SizesItself(record) then
+            Measure(record.slot)
+            watching = watching or next(record.auraProbes) ~= nil
+        end
+    end
+    Measure(self.chain)
+
+    self.remeasureFrames = self.remeasureFrames - 1
+    if self.remeasureFrames > 0 then return end
+    -- An aura button hides and shows without telling us, so its row measures every frame
+    if watching then
+        self.remeasureFrames = 1
+        return
+    end
+    self:SetScript('OnUpdate', nil)
+end
+
 -- Layout --
 
 -- A grow point lined up on the cross axis, TOP and LEFT make TOPLEFT
@@ -50,15 +106,6 @@ local function Aligned(point, grow, align)
     return grow.horizontal and align .. point or point .. align
 end
 
--- Sized to its children without reading the result back, so secret sizes are fine
----@param frame Frame
-local function Measure(frame)
-    frame:SetIgnoringChildrenForBounds(false)
-    frame:SetSize(0.001, 0.001)
-    frame:ResizeToBoundsRect()
-    frame:SetIgnoringChildrenForBounds(true)
-end
-
 -- Icons in slots chained one after another, sized by probes so nothing secret is read
 ---@class CDMChainGroup : Frame
 local ChainMixin = {}
@@ -71,6 +118,33 @@ local function Padding(self)
         return spacing, 0
     end
     return 0, spacing
+end
+
+-- Lua sizes the row unless a slot sizes itself, then the engine measures it
+-- A frame never on screen measures empty, so the engine never measures what Lua knows
+---@param self CDMChainGroup
+local function SizeChain(self)
+    local horizontal = self.grow.horizontal
+    local padX, padY = Padding(self)
+    local along, cross = 0, 0.001
+    for _, record in ipairs(self.order) do
+        if SizesItself(record) then
+            self:Remeasure()
+            return
+        end
+        local width, height = SlotSize(record, padX, padY)
+        along = along + (horizontal and width or height)
+        cross = max(cross, horizontal and height or width)
+    end
+
+    self.remeasureFrames = 0
+    self:SetScript('OnUpdate', nil)
+    along = max(along, 0.001)
+    if horizontal then
+        self.chain:SetSize(along, cross)
+    else
+        self.chain:SetSize(cross, along)
+    end
 end
 
 ---@param self CDMChainGroup
@@ -115,7 +189,7 @@ local function PlaceChain(self)
         for _, record in ipairs(self.order) do
             if record.logic then
                 total = total + (grow.horizontal and record.width + padX or record.height + padY)
-            elseif record.loaded and (next(record.auraProbes) or record.child.fitsText) then
+            elseif SizesItself(record) then
                 unknown = true
             end
         end
@@ -139,9 +213,19 @@ end
 ---@param self CDMChainGroup
 local function Resize(self)
     local grow = self.grow
-    local total, cross, count = 0, 0, 0
+    -- With nothing loaded it takes the size its icons on standby will have
+    -- So a group a mount or vehicle hid still places the unit frames
+    local anyLoaded = false
     for _, record in ipairs(self.order) do
         if record.loaded then
+            anyLoaded = true
+            break
+        end
+    end
+
+    local total, cross, count = 0, 0, 0
+    for _, record in ipairs(self.order) do
+        if (anyLoaded and record.loaded) or (not anyLoaded and record.standby) then
             count = count + 1
             total = total + (grow.horizontal and record.width or record.height)
             cross = max(cross, grow.horizontal and record.height or record.width)
@@ -152,8 +236,7 @@ local function Resize(self)
     end
     total = max(1, total)
     self.extent = total
-    -- Every loaded icon's size, for the mover and the unit frame anchor
-    -- The row on screen is self.chain
+    -- For the mover and the unit frame anchor, the row on screen is self.chain
     if grow.horizontal then
         self:NCSetSize(total, max(1, cross))
     else
@@ -162,6 +245,7 @@ local function Resize(self)
     -- The grid snap was worked out for the old size
     self:NCRefreshGridPoint()
     PlaceChain(self)
+    SizeChain(self)
 end
 
 -- Sizes what Lua can know, an aura opens its own slot while it's up
@@ -187,8 +271,8 @@ local function SizeRecord(record, padX, padY)
     elseif slot.textProbe then
         slot.textProbe:Hide()
     end
-    if not record.loaded then
-        slot:SetSize(0.001, 0.001)
+    if not SizesItself(record) then
+        slot:SetSize(SlotSize(record, padX, padY))
     end
 
     -- Reused, since this runs every time an icon shows or hides
@@ -344,17 +428,36 @@ end
 ---@param key string
 ---@param loaded boolean
 ---@param logic boolean
-function ChainMixin:SetChildVisible(key, loaded, logic)
+---@param standby boolean hidden only by situational load conditions
+function ChainMixin:SetChildVisible(key, loaded, logic, standby)
     local record = self.records[key]
     if not record then return end
     logic = loaded and logic
-    if record.loaded == loaded and record.logic == logic then return end
-    record.loaded, record.logic = loaded, logic
+    if record.loaded == loaded and record.logic == logic and record.standby == standby then return end
+    record.loaded, record.logic, record.standby = loaded, logic, standby
     -- Kept shown at zero size, a hidden slot drops every slot after it from the row
     record.child:SetShown(loaded)
     record.measure:SetShown(logic)
     SizeRecord(record, Padding(self))
     Resize(self)
+end
+
+---Measure the slots sizing themselves and the row again, after a text in it refit
+function ChainMixin:Remeasure()
+    if self.remeasureFrames == 0 then
+        self:SetScript('OnUpdate', OnUpdate)
+    end
+    self.remeasureFrames = REMEASURE_FRAMES
+end
+
+---Whether an icon is hidden only by situational load conditions, so it keeps its size hidden
+---@return boolean
+function ChainMixin:OnStandby()
+    for _, record in ipairs(self.order) do
+        if record.standby then return true end
+    end
+
+    return false
 end
 
 ---Measure an aura button too, so the slot opens while the aura is up
@@ -368,22 +471,7 @@ function ChainMixin:WatchAuraButton(key, button)
     probe:SetPoint('TOPLEFT', button, 'BOTTOMRIGHT')
     record.auraProbes[button] = probe
     PlaceChain(self) -- An aura in the row changes how it centres
-end
-
--- Measuring --
-
--- An aura button shows and hides unseen, so every loaded slot is measured each frame
----@param self CDMChainGroup
-local function OnUpdate(self)
-    -- Collapse the row first, as last frame's width feeds its float noise back
-    -- and texts on a pixel edge shake
-    self.chain:SetSize(0.001, 0.001)
-    for _, record in ipairs(self.order) do
-        if record.loaded then
-            Measure(record.slot)
-        end
-    end
-    Measure(self.chain)
+    SizeChain(self)
 end
 
 ---A chained dynamic group for every grow but Grid, laid out by its first SetConfig
@@ -399,8 +487,8 @@ function CDM:CreateChainGroup()
     group.order = {}
     group.spare = {}
     group.extent = 1
+    group.remeasureFrames = 0
     Mixin(group, ChainMixin)
-    group:SetScript('OnUpdate', OnUpdate)
     return group
 end
 

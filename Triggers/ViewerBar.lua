@@ -8,6 +8,7 @@ local L = NRSKNUI.Libs.AL
 local hooksecurefunc = hooksecurefunc
 local CreateFrame = CreateFrame
 local wipe = table.wipe
+local ipairs = ipairs
 local pairs = pairs
 local next = next
 
@@ -195,15 +196,20 @@ TriggerTypes.viewerbar = {
         return layer.viewerActive == true or CDM.IsPreviewingLayer(layer)
     end,
 
-    ---@param id string
-    Unwatch = function(id)
-        for layer in pairs(viewerLayers) do
-            if layer.owner.id == id then
+    ---@param frame CDMIcon
+    Unwatch = function(frame)
+        local removed = false
+        for _, layer in ipairs(frame.layers) do
+            if viewerLayers[layer] then
                 viewerLayers[layer], runningLayers[layer], changedLayers[layer] = nil, nil, nil
                 layer.viewerChild, layer.viewerActive, layer.viewerTarget, layer.viewerHold = nil, nil, nil, nil
+                removed = true
             end
         end
-        UpdateDriver()
+
+        if removed then
+            UpdateDriver()
+        end
     end,
 
     UnregisterEvents = function()

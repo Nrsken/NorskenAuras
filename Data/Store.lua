@@ -278,7 +278,14 @@ end
 ---@param id string
 ---@return number
 function CDM:GetDepth(id)
-    return #self:GetAncestors(id)
+    local depth = 0
+    local display = self:Get(id)
+    while display and display.parent do
+        depth = depth + 1
+        display = self:Get(display.parent)
+    end
+
+    return depth
 end
 
 ---Top-level displays, by name
@@ -295,6 +302,42 @@ function CDM:GetRoots()
         return a.text < b.text
     end)
     return roots
+end
+
+-- Filled in place, TreeBefore runs as a sort comparator
+local siblingA = { key = '', text = '' } ---@type CDMTreeEntry
+local siblingB = { key = '', text = '' } ---@type CDMTreeEntry
+
+---Whether a lists before b in the tree, a group before what it holds
+---@param a string
+---@param b string
+---@return boolean
+function CDM.TreeBefore(a, b)
+    local depthA, depthB = CDM:GetDepth(a), CDM:GetDepth(b)
+    local displayA, displayB = CDM:Get(a), CDM:Get(b)
+    while depthA > depthB do
+        a = displayA.parent
+        ---@cast a -nil
+        displayA, depthA = CDM:Get(a), depthA - 1
+    end
+    if a == b then return false end
+    while depthB > depthA do
+        b = displayB.parent
+        ---@cast b -nil
+        displayB, depthB = CDM:Get(b), depthB - 1
+    end
+    if a == b then return true end
+
+    -- Up to the siblings they sit under, ordered as GetRoots and GetChildren order them
+    while displayA.parent ~= displayB.parent do
+        a, b = displayA.parent, displayB.parent
+        ---@cast a -nil
+        ---@cast b -nil
+        displayA, displayB = CDM:Get(a), CDM:Get(b)
+    end
+    siblingA.text, siblingA.order = displayA.name, displayA.parent and displayA.order
+    siblingB.text, siblingB.order = displayB.name, displayB.parent and displayB.order
+    return ByOrderThenName(siblingA, siblingB)
 end
 
 ---What HoldsType allows, never into itself or a group inside it

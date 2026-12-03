@@ -6,7 +6,6 @@ local TriggerTypes = CDM.TriggerTypes
 local L = NRSKNUI.Libs.AL
 
 local ipairs = ipairs
-local pairs = pairs
 local next = next
 
 local GetPreyHuntInfo = C_UIWidgetManager.GetPreyHuntProgressWidgetVisualizationInfo
@@ -145,13 +144,11 @@ TriggerTypes.prey = {
         return hunt.questID ~= nil or CDM.IsPreviewingLayer(layer)
     end,
 
-    ---@param id string
-    Unwatch = function(id)
+    ---@param frame CDMIcon
+    Unwatch = function(frame)
         local watching = next(preyLayers) ~= nil
-        for layer in pairs(preyLayers) do
-            if layer.owner.id == id then
-                preyLayers[layer] = nil
-            end
+        for _, layer in ipairs(frame.layers) do
+            preyLayers[layer] = nil
         end
 
         if watching and not next(preyLayers) then

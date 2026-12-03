@@ -25,9 +25,11 @@
 ---@field style NorskenCore.IconStyle|CDMBarStyle its display's Style
 ---@field display CDMDisplay the saved display it's built from, stale once released (id nil)
 ---@field shown boolean loaded or previewed
+---@field standby boolean? hidden only by situational load conditions, never while previewing
 ---@field groupId string?
 ---@field placeholder boolean? a lone aura showing its placeholder, which holds its place while the aura is missing
----@field fitsText boolean? a text display sizing itself to its text each frame
+---@field fitsText boolean? a text display the engine sizes to its text
+---@field refitFrames number? frames its refit still runs, 0 while off
 ---@field fitProbes Frame[]? the two corners of the measured text
 ---@field fitText FontString? the text those corners ride
 ---@field fitPin string? where a fitting frame hangs, which its text pins to
@@ -214,6 +216,7 @@
 ---@field records table<string, CDMChainRecord>
 ---@field order CDMChainRecord[]
 ---@field extent number its own size along the grow, as Resize set it
+---@field remeasureFrames number frames the engine still measures the row, 0 while off
 ---@field config CDMLayout its display's Layout
 ---@field grow CDMChainGrow its Layout's grow
 ---@field spare Frame[]
@@ -239,6 +242,7 @@
 ---@field height number
 ---@field loaded boolean? the icon is loaded or previewed
 ---@field logic boolean? a trigger Lua can see is on show
+---@field standby boolean? hidden only by situational load conditions, sizes a group with nothing loaded
 
 -- Triggers --
 
@@ -272,7 +276,7 @@
 ---@field Warnings fun(i: number, trigger: CDMTrigger, warnings: string[])?
 ---@field Texture (fun(trigger: CDMTrigger): number|string?)?
 ---@field Name (fun(trigger: CDMTrigger): string?)?
----@field Unwatch fun(id: string)? forget an icon before a re-resolve or release
+---@field Unwatch fun(frame: CDMIcon)? forget an icon's layers before a re-resolve or release
 ---@field RegisterEvents fun()?
 ---@field UnregisterEvents fun()?
 ---@field DebugLines fun(lines: string[], layer: CDMLayer)? its own lines in the debug report

@@ -101,7 +101,7 @@ function CDM:BuildAuraGroup(id, part)
     if all or part == Apply.Visibility then
         aura:SetTrigger(display.Trigger)
         aura:SetUnit(display.Trigger.Unit)
-        self:EvaluateGroupConditions(display, host)
+        self:EvaluateGroupConditions(id, display, host)
     end
     -- A condition can move it too
     if all or part == Apply.Layout or part == Apply.Position or part == Apply.Visibility then
@@ -138,6 +138,7 @@ function CDM:ReleaseAuraGroup(id)
     group.aura:Release()
     group.aura.host:ClearAllPoints()
     groups[id] = nil
+    self:ForgetGroupConditions(id)
     Anchors:Unregister(id)
 end
 

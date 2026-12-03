@@ -15,6 +15,7 @@ local format = string.format
 local tconcat = table.concat
 local tostring = tostring
 local GetTime = GetTime
+local wipe = table.wipe
 local sort = table.sort
 local ceil = math.ceil
 local ipairs = ipairs
@@ -81,9 +82,11 @@ end
 
 ---The aura spells a trigger watches, from its Cooldown Manager entry or its own list
 ---@param trigger CDMTrigger
+---@param into table<number, true>? filled in place, for a caller that keeps none
 ---@return table<number, true>? spellIDs
-function CDM:GetAuraSpellIDs(trigger)
-    local ids = {}
+function CDM:GetAuraSpellIDs(trigger, into)
+    local ids = into or {}
+    wipe(ids)
     if trigger.Source ~= 'custom' then
         local info = trigger.CooldownID and self.Catalogue:GetEntry(trigger.CooldownID)
         if info then
@@ -124,13 +127,16 @@ end
 
 -- Trigger --
 
+-- IsKnown runs for every aura icon on each load pass and only asks whether there are any
+local knownIDs = {} ---@type table<number, true>
+
 -- Secret, as we never learn the aura is up, its slot shows itself while it is
 TriggerTypes.aura = {
     Secret = true,
 
     ---@param trigger CDMTrigger
     ---@return boolean
-    IsKnown = function(trigger) return CDM:GetAuraSpellIDs(trigger) ~= nil end,
+    IsKnown = function(trigger) return CDM:GetAuraSpellIDs(trigger, knownIDs) ~= nil end,
 
     ---@param trigger CDMTrigger
     Conform = function(trigger)

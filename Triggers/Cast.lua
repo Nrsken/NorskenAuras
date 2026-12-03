@@ -386,10 +386,10 @@ TriggerTypes.cast = {
         return (cast.castBarID ~= nil and Matches(trigger)) or IsHeld(trigger) or CDM.IsPreviewingLayer(layer)
     end,
 
-    ---@param id string
-    Unwatch = function(id)
-        for layer in pairs(castLayers) do
-            if layer.owner.id == id then
+    ---@param frame CDMIcon
+    Unwatch = function(frame)
+        for _, layer in ipairs(frame.layers) do
+            if castLayers[layer] then
                 if layer.castHoldTimer then
                     layer.castHoldTimer:Cancel()
                 end

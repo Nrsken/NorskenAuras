@@ -14,9 +14,12 @@ Also keeps a display in place on screen when it moves to another group
 
 local scrubsecretvalues = scrubsecretvalues
 local UIParent = UIParent
+local sort = table.sort
+local wipe = table.wipe
 local ipairs = ipairs
 local max = math.max
 local min = math.min
+local pairs = pairs
 local _G = _G
 
 -- Placing --
@@ -191,31 +194,46 @@ end
 
 -- Anchor roles --
 
--- The first shown group per unit frame anchor role, in tree order
----@param entries CDMTreeEntry[]
----@param found table<string, Frame>
-local function FindAnchorGroups(entries, found)
-    for _, entry in ipairs(entries) do
-        local display = CDM:Get(entry.key)
-        local container = CDM.containers[entry.key]
-        if display.UFAnchor and not found[display.UFAnchor] and container and container:IsShown() then
-            found[display.UFAnchor] = container
-        end
-        if display.type == 'group' then
-            FindAnchorGroups(CDM:GetChildren(entry.key), found)
-        end
-    end
-end
+-- Reused on every call, at each combat end and layout change
+local holders = {} ---@type string[]
+local shown = {} ---@type table<string, Frame>
+local standby = {} ---@type table<string, Frame>
 
----The shown groups holding the unit frame anchor roles, the first in tree order wins
+---The groups holding the unit frame anchor roles, the first shown in tree order wins
+---One hidden only by situational load conditions keeps its role, so the unit frames stay put
 ---@return Frame? primary, Frame? secondary
 function CDM:GetAnchorGroups()
-    local found = {}
-    FindAnchorGroups(self:GetRoots(), found)
+    -- Only the few groups holding a role, never the whole tree
+    wipe(holders)
+    for id in pairs(self.containers) do
+        if self:Get(id).UFAnchor then
+            holders[#holders + 1] = id
+        end
+    end
+    sort(holders, self.TreeBefore)
 
-    if not found.primary then
-        return found.secondary -- A lone secondary takes the primary role
+    wipe(shown)
+    wipe(standby)
+    for _, id in ipairs(holders) do
+        local role = self:Get(id).UFAnchor
+        local container = self.containers[id]
+        if container:IsShown() then
+            shown[role] = shown[role] or container
+        -- Only a chain keeps its size while hidden, sized from its icons on standby
+        elseif container.order and not standby[role] then
+            ---@cast container CDMChainGroup
+            if container:OnStandby() then
+                standby[role] = container
+            end
+        end
     end
 
-    return found.primary, found.secondary
+    local primary = shown.primary or standby.primary
+    local secondary = shown.secondary or standby.secondary
+
+    if not primary then
+        return secondary -- A lone secondary takes the primary role
+    end
+
+    return primary, secondary
 end

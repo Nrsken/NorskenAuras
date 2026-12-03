@@ -13,6 +13,7 @@ local CreateFrame = CreateFrame
 local format = string.format
 local tonumber = tonumber
 local GetTime = GetTime
+local wipe = table.wipe
 local ipairs = ipairs
 local pairs = pairs
 local next = next
@@ -31,6 +32,13 @@ local TriggerTypes = {} ---@type CDMTriggerTypeSet
 local SPELL_TYPES = { spell = true }
 
 local spellIndex = {} ---@type table<number, table<string, true>> spellID -> icon ids watching it
+
+-- Global (0) and unit (-1) check -> variable -> icon ids whose conditions read it
+local readerIndex = { [0] = {}, [-1] = {} } ---@type table<number, table<string, table<string, true>>>
+
+-- Each icon's own entries in both, so unwatching it never walks every spell
+local spellsOf = {} ---@type table<string, table<number, true>>
+local readsOf = {} ---@type table<string, table<number, table<string, true>>>
 
 ---@param id string
 ---@return CDMDisplay
@@ -146,6 +154,13 @@ function CDM:WatchSpell(spellID, id)
         spellIndex[spellID] = watchers
     end
     watchers[id] = true
+
+    local spells = spellsOf[id]
+    if not spells then
+        spells = {}
+        spellsOf[id] = spells
+    end
+    spells[spellID] = true
 end
 
 ---Re-read only the spell triggers on a spell, in the icons watching it
@@ -192,28 +207,84 @@ end
 ---@param variable string
 ---@param other string?
 function CDM:DeriveUsing(triggerIndex, variable, other)
-    for id in pairs(self.icons) do
-        local display = BuiltDisplay(id)
-        if self:ConditionsUse(display, triggerIndex, variable) or (other and self:ConditionsUse(display, triggerIndex, other)) then
+    local byVariable = readerIndex[triggerIndex]
+    local readers = byVariable[variable]
+    if readers then
+        for id in pairs(readers) do
+            self:Derive(id)
+        end
+    end
+
+    local otherReaders = other and byVariable[other]
+    if not otherReaders then return end
+    for id in pairs(otherReaders) do
+        if not (readers and readers[id]) then
             self:Derive(id)
         end
     end
 end
 
----Before a re-resolve or when the pooled frame moves to another display
+---@param check CDMCheck
 ---@param id string
-function CDM:UnwatchIcon(id)
+local function IndexReaders(check, id)
+    if CDM.COMBINATIONS[check.variable] then
+        for _, sub in ipairs(check.checks) do
+            IndexReaders(sub, id)
+        end
+        return
+    end
+
+    local byVariable = readerIndex[check.trigger]
+    if not byVariable then return end
+    local readers = byVariable[check.variable]
+    if not readers then
+        readers = {}
+        byVariable[check.variable] = readers
+    end
+    readers[id] = true
+
+    local reads = readsOf[id]
+    if not reads then
+        reads = { [0] = {}, [-1] = {} }
+        readsOf[id] = reads
+    end
+    reads[check.trigger][check.variable] = true
+end
+
+---Before a re-resolve or when the pooled frame moves to another display
+---@param frame CDMIcon
+function CDM:UnwatchIcon(frame)
     for _, triggerType in pairs(self.TriggerTypes) do
         if triggerType.Unwatch then
-            triggerType.Unwatch(id)
+            triggerType.Unwatch(frame)
         end
     end
 
-    for spellID, watchers in pairs(spellIndex) do
-        watchers[id] = nil
-        if not next(watchers) then
-            spellIndex[spellID] = nil
+    local id = frame.id
+    local spells = spellsOf[id]
+    if spells then
+        for spellID in pairs(spells) do
+            local watchers = spellIndex[spellID]
+            watchers[id] = nil
+            if not next(watchers) then
+                spellIndex[spellID] = nil
+            end
         end
+        wipe(spells)
+    end
+
+    local reads = readsOf[id]
+    if not reads then return end
+    for triggerIndex, variables in pairs(reads) do
+        local byVariable = readerIndex[triggerIndex]
+        for variable in pairs(variables) do
+            local readers = byVariable[variable]
+            readers[id] = nil
+            if not next(readers) then
+                byVariable[variable] = nil
+            end
+        end
+        wipe(variables)
     end
 end
 
@@ -350,7 +421,10 @@ end
 ---@param frame CDMIcon
 ---@param display CDMDisplay
 function CDM:ResolveTriggers(frame, display)
-    self:UnwatchIcon(frame.id)
+    self:UnwatchIcon(frame)
+    for _, condition in ipairs(display.Conditions) do
+        IndexReaders(condition.check, frame.id)
+    end
 
     for i, trigger in ipairs(display.Triggers) do
         local layer = frame.layers[i]
@@ -535,10 +609,15 @@ function CDM:SelectLayer(frame, display)
     end
 
     frame.placeholder = placeholder
+    local shown = frame.activeLayer
     if pinned then
         frame.activeLayer = not pinSecret and frame.layers[pin] or nil
     else
         frame.activeLayer = first and frame.layers[first] or nil
+    end
+    -- A text display fits the shown layer's text
+    if frame.activeLayer ~= shown then
+        self:RefitText(frame)
     end
     frame.hasActive = frame.activeLayer ~= nil or maybeAura
 end
@@ -636,7 +715,7 @@ function CDM:ApplyVisibility(id, frame)
         local loaded = frame.shown == true and (self.previewing or not frame.forceHidden)
         -- A placeholder keeps its slot open while the aura is missing
         local logic = frame.activeLayer ~= nil or frame.placeholder
-        group:SetChildVisible(id, loaded, self.previewing or logic)
+        group:SetChildVisible(id, loaded, self.previewing or logic, frame.standby == true)
         return
     end
 
@@ -774,9 +853,7 @@ local function ResolveAllScheduled()
 end
 
 local function CheckLoadScheduled()
-    if CDM:KnownChanged() then
-        CDM:RefreshLoad(true)
-    end
+    CDM:RefreshKnown(CDM.icons)
 end
 
 -- What every trigger reacts to, each trigger type registers its own events besides
@@ -873,6 +950,7 @@ end
 
 CDM.SPELL_TYPES = SPELL_TYPES
 CDM.TriggerTypes = TriggerTypes
+CDM.ConditionReaders = readerIndex -- RefreshPlayerConditions also checks their curve gates
 CDM.RuleWants = RuleWants -- The options mark a trigger the rule doesn't want
 CDM.RuleCanShow = RuleCanShow -- The options and GetWarnings, which sits above it
 CDM.HasReadableTrigger = HasReadableTrigger

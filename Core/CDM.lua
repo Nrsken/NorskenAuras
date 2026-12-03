@@ -131,6 +131,7 @@ function CDM:OnInitialize()
     self:EnsureUids()
     self.icons = {} ---@type table<string, CDMIcon>
     self.containers = {} ---@type table<string, Frame|NorskenCore.DynamicGroup>
+    self.displayShown = {} ---@type table<string, boolean>
     self.spareStatic = {} ---@type Frame[]
     self.spareDynamic = {} ---@type NorskenCore.DynamicGroup[]
     self.spareChain = {} ---@type CDMChainGroup[]
@@ -146,8 +147,12 @@ function CDM:OnEnable()
 
     self:RegisterTriggerEvents()
     self.Catalogue:RegisterEvents()
-    LoadConditions.RegisterCallback(self, 'Changed', function(_, playerChanged)
-        self:RefreshLoad(true)
+    LoadConditions.RegisterCallback(self, 'Changed', function(_, playerChanged, changed)
+        if changed then
+            self:RefreshLoadState(changed)
+        else
+            self:RefreshLoad(true)
+        end
         if playerChanged then
             self:RefreshPlayerConditions()
         end

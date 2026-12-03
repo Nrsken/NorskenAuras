@@ -10,6 +10,7 @@ local UnitIsFeignDeath = UnitIsFeignDeath
 local issecretvalue = issecretvalue
 local UnitGUID = UnitGUID
 local GetTime = GetTime
+local ipairs = ipairs
 local pairs = pairs
 local next = next
 
@@ -211,15 +212,20 @@ TriggerTypes.event = {
 
     IsActive = CDM.IsCountdownActive,
 
-    ---@param id string
+    ---@param frame CDMIcon
     -- Every re-resolve unwatches first, so a showing death text keeps its unit and role
-    Unwatch = function(id)
-        for layer in pairs(eventLayers) do
-            if layer.owner.id == id then
+    Unwatch = function(frame)
+        local removed = false
+        for _, layer in ipairs(frame.layers) do
+            if eventLayers[layer] then
                 eventLayers[layer] = nil
+                removed = true
             end
         end
-        WatchEvents()
+
+        if removed then
+            WatchEvents()
+        end
     end,
 
     ---@param trigger CDMTrigger

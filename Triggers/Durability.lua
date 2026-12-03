@@ -9,7 +9,6 @@ local GetInventoryItemDurability = GetInventoryItemDurability
 local floor = math.floor
 local ipairs = ipairs
 local min = math.min
-local pairs = pairs
 local next = next
 
 local durabilityLayers = {} ---@type table<CDMLayer, true>
@@ -99,13 +98,11 @@ TriggerTypes.durability = {
         return NRSKNUI.OPERATORS[trigger.Operator](lowestPercent, trigger.Threshold)
     end,
 
-    ---@param id string
-    Unwatch = function(id)
+    ---@param frame CDMIcon
+    Unwatch = function(frame)
         local watching = next(durabilityLayers) ~= nil
-        for layer in pairs(durabilityLayers) do
-            if layer.owner.id == id then
-                durabilityLayers[layer] = nil
-            end
+        for _, layer in ipairs(frame.layers) do
+            durabilityLayers[layer] = nil
         end
 
         if watching and not next(durabilityLayers) then

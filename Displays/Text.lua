@@ -126,6 +126,7 @@ end
 ---@param layer CDMLayer
 ---@param triggers CDMTrigger[]
 local function ConfigureText(text, element, spellName, layer, triggers)
+    CDM:RefitText(layer.owner)
     text.element = element
     -- A spell trigger hides short countdowns through it
     text.fs:SetAlpha(1)
@@ -327,11 +328,13 @@ end
 ---Feed a layer's texts their trigger's latest timing, charges and values
 ---@param layer CDMLayer
 function CDM:UpdateTexts(layer)
-    local layers = layer.owner.layers
+    local owner = layer.owner
+    local layers = owner.layers
     for i = 1, layer.textCount do
         local text = layer.texts[i]
         UpdateText(text, text.source and layers[text.source] or layer)
     end
+    self:RefitText(owner)
 
     local refs = layer.auraRefs
     if refs and refs.sourced then

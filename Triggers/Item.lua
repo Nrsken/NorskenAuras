@@ -234,9 +234,9 @@ TriggerTypes.item.Warnings = function(i, trigger, warnings)
     end
 end
 
----@param id string
-TriggerTypes.item.Unwatch = function(id)
-    itemWatchers[id] = nil
+---@param frame CDMIcon
+TriggerTypes.item.Unwatch = function(frame)
+    itemWatchers[frame.id] = nil
 end
 
 -- Events --
@@ -260,7 +260,7 @@ local function ResolveItems()
             end
         end
     end
-    CDM:RefreshLoad(true)
+    CDM:RefreshKnown(itemWatchers)
     UpdateItems() -- A display that stayed loaded may now show another item or count
 end
 

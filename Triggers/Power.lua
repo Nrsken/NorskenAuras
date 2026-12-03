@@ -460,12 +460,10 @@ TriggerTypes.power.Name = function(trigger)
     return POWER_NAMES[trigger.PowerType]
 end
 
----@param id string
-TriggerTypes.power.Unwatch = function(id)
-    for layer in pairs(powerLayers) do
-        if layer.owner.id == id then
-            powerLayers[layer] = nil
-        end
+---@param frame CDMIcon
+TriggerTypes.power.Unwatch = function(frame)
+    for _, layer in ipairs(frame.layers) do
+        powerLayers[layer] = nil
     end
 end
 

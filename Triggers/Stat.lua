@@ -336,10 +336,10 @@ TriggerTypes.stat = {
 
     IsActive = function() return true end,
 
-    ---@param id string
-    Unwatch = function(id)
-        for layer in pairs(statLayers) do
-            if layer.owner.id == id then
+    ---@param frame CDMIcon
+    Unwatch = function(frame)
+        for _, layer in ipairs(frame.layers) do
+            if statLayers[layer] then
                 -- A pooled frame may come back with other triggers
                 if layer.gateReaders then
                     for _, reader in ipairs(layer.gateReaders) do

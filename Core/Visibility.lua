@@ -13,6 +13,7 @@ local tostring = tostring
 local wipe = table.wipe
 local ipairs = ipairs
 local pairs = pairs
+local next = next
 
 CDM.previewPages = 'cooldownManager'
 
@@ -30,16 +31,6 @@ local STATE_RANK = {
 function CDM:IsDisplayKnown(display)
     for _, trigger in ipairs(display.Triggers) do
         if self.TriggerTypes[trigger.Type].IsKnown(trigger) then return true end
-    end
-    return false
-end
-
----Whether a known trigger appeared or went away since the last load refresh
----@return boolean
-function CDM:KnownChanged()
-    for id, frame in pairs(self.icons) do
-        local display = self:Get(id)
-        if display and self:IsDisplayKnown(display) ~= frame.known then return true end
     end
     return false
 end
@@ -69,10 +60,13 @@ function CDM:GetLoadState(id)
         return best or 'loaded'
     end
 
-    for _, ancestor in ipairs(self:GetAncestors(id)) do
-        if not self:Get(ancestor).Enabled then
-            return 'unloaded', format("group '%s' disabled", self:GetName(ancestor))
+    local parent = display.parent
+    while parent do
+        local group = self:Get(parent)
+        if not group.Enabled then
+            return 'unloaded', format("group '%s' disabled", self:GetName(parent))
         end
+        parent = group.parent
     end
 
     if self.LAYERED_TYPES[display.type] and not self:IsDisplayKnown(display) then
@@ -225,61 +219,154 @@ end
 
 -- Visibility --
 
--- A container shows while anything under it does
----@param id string
----@param childIndex table<string, CDMTreeEntry[]>
----@param shown table<string, boolean>
----@return boolean
-local function AnyShown(id, childIndex, shown)
-    local children = childIndex[id]
-    if not children then return false end
+-- Reused by every pass over the containers
+local wantedContainers = {} ---@type table<string, true>
 
-    for _, child in ipairs(children) do
-        if shown[child.key] or AnyShown(child.key, childIndex, shown) then return true end
+-- A container shows while anything under it does
+---@param self CDMModule
+local function ShowContainers(self)
+    wipe(wantedContainers)
+    for id, shown in pairs(self.displayShown) do
+        if shown then
+            -- A parent already marked had its own parents marked with it
+            local parent = self:Get(id).parent
+            while parent and not wantedContainers[parent] do
+                wantedContainers[parent] = true
+                parent = self:Get(parent).parent
+            end
+        end
     end
-    return false
+
+    for id, container in pairs(self.containers) do
+        container:SetShown(wantedContainers[id] == true)
+    end
 end
+
+---@param self CDMModule
+---@param id string
+---@param frame CDMIcon
+---@param shown boolean
+local function ShowIcon(self, id, frame, shown)
+    frame.shown = shown
+    if shown then
+        self:UpdateIcon(id)
+    else
+        self:ApplyVisibility(id, frame)
+    end
+end
+
+-- Tell whoever follows the CDM, its anchors, the options page and Blizzard's viewers
+---@param self CDMModule
+local function AnnounceLayout(self)
+    self:SendMessage('NRSKNUI_CDM_LAYOUT_CHANGED')
+    if self.onStateChanged then
+        self.onStateChanged()
+    end
+end
+
+-- Reused by the full pass, the icons hidden only by situational load conditions
+local standbyIcons = {} ---@type table<string, true>
 
 ---Show what's loaded, only what's previewed while the options are open
 ---Hidden displays stop updating
 ---@param changedOnly boolean? rebuild only what just loaded, a display that stayed is current
 function CDM:RefreshLoad(changedOnly)
     local previewing = self.previewing
-    local shown = {}
+    local displayShown = self.displayShown
+    wipe(displayShown)
+    wipe(standbyIcons)
     for id, display in pairs(self.db.Displays) do
         if self.icons[id] or display.type == 'auragroup' then
             if previewing then
-                shown[id] = self:IsPreviewed(id)
+                displayShown[id] = self:IsPreviewed(id)
             else
-                shown[id] = self:GetLoadState(id) == 'loaded'
+                local state = self:GetLoadState(id)
+                displayShown[id] = state == 'loaded'
+                standbyIcons[id] = state == 'standby' or nil
             end
         end
     end
-
-    local childIndex = self:GetChildrenIndex()
-    for id, container in pairs(self.containers) do
-        container:SetShown(AnyShown(id, childIndex, shown))
-    end
+    ShowContainers(self)
 
     for id, frame in pairs(self.icons) do
-        local display = self:Get(id)
-        frame.known = display ~= nil and self:IsDisplayKnown(display)
-        if not changedOnly or (frame.shown == true) ~= (shown[id] == true) then
-            frame.shown = shown[id]
-            if shown[id] then
-                self:UpdateIcon(id)
-            else
-                self:ApplyVisibility(id, frame)
-            end
+        frame.known = self:IsDisplayKnown(frame.display)
+        local standby = standbyIcons[id] == true
+        if not changedOnly or (frame.shown == true) ~= displayShown[id] or (frame.standby == true) ~= standby then
+            frame.standby = standby
+            ShowIcon(self, id, frame, displayShown[id])
         end
     end
     self:RefreshAuraGroups()
 
-    -- Tell whoever follows the CDM, its anchors, the options page and Blizzard's viewers
-    self:SendMessage('NRSKNUI_CDM_LAYOUT_CHANGED')
-    if self.onStateChanged then
-        self.onStateChanged()
+    AnnounceLayout(self)
+end
+
+-- Reused by the targeted passes, the displays whose load to check again
+local recheck = {} ---@type table<string, true>
+
+-- Nothing else is redone and nothing is announced unless one of them loads or unloads
+---@param self CDMModule
+local function RecheckLoad(self)
+    if not next(recheck) then return end
+    -- The options tree shows every display's load state, so it gets the full pass
+    if self.previewing then
+        wipe(recheck)
+        self:RefreshLoad(true)
+        return
     end
+
+    local displayShown = self.displayShown
+    local flipped, groupFlipped = false, false
+    for id in pairs(recheck) do
+        local state = self:GetLoadState(id)
+        local loaded = state == 'loaded'
+        local frame = self.icons[id]
+        if frame then
+            local standby = state == 'standby'
+            if loaded ~= displayShown[id] or (frame.standby == true) ~= standby then
+                displayShown[id] = loaded
+                frame.standby = standby
+                flipped = true
+                ShowIcon(self, id, frame, loaded)
+            end
+        elseif loaded ~= displayShown[id] then
+            displayShown[id] = loaded
+            flipped, groupFlipped = true, true
+        end
+    end
+    wipe(recheck)
+    if not flipped then return end
+
+    ShowContainers(self)
+    if groupFlipped then
+        self:RefreshAuraGroups()
+    end
+    AnnounceLayout(self)
+end
+
+---A state the game changed, only a display whose Load reads it can load or unload
+---@param changed table<string, true> from LoadConditions' Changed callback
+function CDM:RefreshLoadState(changed)
+    for id in pairs(self.displayShown) do
+        if LoadConditions:Reads(self:Get(id).Load, changed) then
+            recheck[id] = true
+        end
+    end
+    RecheckLoad(self)
+end
+
+---Load again only the icons among ids whose known trigger appeared or went away
+---@param ids table<string, any> icon ids as keys
+function CDM:RefreshKnown(ids)
+    for id in pairs(ids) do
+        local frame = self.icons[id]
+        local known = self:IsDisplayKnown(frame.display)
+        if known ~= frame.known then
+            frame.known = known
+            recheck[id] = true
+        end
+    end
+    RecheckLoad(self)
 end
 
 -- Exports --

@@ -41,46 +41,69 @@ end
 ---@param text string
 ---@param triggers CDMTrigger[]
 ---@return boolean
-local function IsPlain(text, triggers)
-    if strfind(text, CASTER_PATTERN) then return false end
+local function CanBeSecret(text, triggers)
+    if strfind(text, CASTER_PATTERN) then return true end
 
     text = gsub(gsub(text, '%%%%', LITERAL_PERCENT), UNIT_NAME_PATTERN, '')
     for index, name in gmatch(text, '%%(%d*)%.?(%a+)') do
         local first = strsub(name, 1, 1)
         local plain, some, all = Reads(triggers, tonumber(index), name)
-        if not plain and (some or first == 'n') then return false end
+        if not plain and (some or first == 'n') then return true end
         -- Times, values and charges can be secret or are written by the engine
-        if not all and (first == 'p' or first == 't' or first == 's') then return false end
+        if not all and (first == 'p' or first == 't' or first == 's') then return true end
     end
-    return true
+    return false
+end
+
+-- A %i, %N.i or raid marker, which ExpandText writes as an inline texture
+---@param text string
+---@return boolean
+local function HasTexture(text)
+    if strfind(text, '{rt%d}') then return true end
+
+    return strfind(gsub(text, '%%%%', LITERAL_PERCENT), '%%%d*%.?i') ~= nil
+end
+
+-- Whether test holds for any text the display can show, a condition's texts included
+---@param display CDMDisplay
+---@param test fun(text: string, triggers: CDMTrigger[]): boolean
+---@return boolean
+local function AnyText(display, test)
+    local triggers = display.Triggers
+    for _, element in ipairs(display.SubRegions) do
+        if element.type == 'text' and test(element.Text, triggers) then return true end
+    end
+
+    for _, condition in ipairs(display.Conditions) do
+        for _, change in ipairs(condition.changes) do
+            local property = change.property and CDM:SplitProperty(change.property)
+            if property == 'text' and test(change.value, triggers) then return true end
+        end
+    end
+    return false
 end
 
 ---Whether a text display's words can never be secret, a condition's texts included
 ---@param display CDMDisplay
 ---@return boolean
 function CDM:TextIsPlain(display)
-    local triggers = display.Triggers
-    for _, element in ipairs(display.SubRegions) do
-        if element.type == 'text' and not IsPlain(element.Text, triggers) then
-            return false
-        end
-    end
+    return not AnyText(display, CanBeSecret)
+end
 
-    for _, condition in ipairs(display.Conditions) do
-        for _, change in ipairs(condition.changes) do
-            local property = change.property and self:SplitProperty(change.property)
-            if property == 'text' and not IsPlain(change.value, triggers) then
-                return false
-            end
-        end
-    end
-    return true
+---Whether any of its texts holds an inline texture, which never follows a native Translation
+---@param display CDMDisplay
+---@return boolean
+function CDM:ShowsInlineTextures(display)
+    return AnyText(display, HasTexture)
 end
 
 -- Fit --
 
 -- Float noise on a whole pixel mustn't round it up a pixel
 local EDGE = 0.001
+
+-- A text never drawn yet measures empty on its first frame shown
+local REFIT_FRAMES = 2
 
 ---@param frame CDMIcon
 local function ShownText(frame)
@@ -102,6 +125,9 @@ local function FitText(frame)
         last:SetPoint('BOTTOMRIGHT', text.fs, 'BOTTOMRIGHT')
     end
     CDM.MeasureBounds(frame)
+    if frame.chainGroup then
+        frame.chainGroup:Remeasure()
+    end
 end
 
 -- Plain words measured in Lua, so the dynamic group it sits in can lay it out
@@ -123,6 +149,35 @@ local function FitWords(frame)
     local group = CDM.containers[frame.groupId]
     ---@cast group NorskenCore.DynamicGroup
     group:NotifyChildResized(frame.id, width, height)
+end
+
+-- The frames after a change, every frame while the game writes a duration text
+---@param frame CDMIcon
+local function Refit(frame)
+    if frame.fitsText then
+        FitText(frame)
+    else
+        FitWords(frame)
+    end
+
+    frame.refitFrames = frame.refitFrames - 1
+    if frame.refitFrames > 0 then return end
+    local text = ShownText(frame)
+    if text and text.kind == 'duration' then
+        frame.refitFrames = 1
+        return
+    end
+    frame:SetScript('OnUpdate', nil)
+end
+
+---Fit a text display to its text again, after anything that can change the text's size
+---@param frame CDMIcon
+function CDM:RefitText(frame)
+    if not (frame.fitsText or frame.fitsWords) then return end
+    if frame.refitFrames == 0 then
+        frame:SetScript('OnUpdate', Refit)
+    end
+    frame.refitFrames = REFIT_FRAMES
 end
 
 ---A text display's frame follows its text, unless it sits in a Grid dynamic group
@@ -164,7 +219,9 @@ function CDM:SetupTextFit(frame, display)
     -- The refit shrinks the frame toward where it hangs and an animation draws it shrunk,
     -- so the text pins there too
     frame.fitPin = fits and (inChain and 'TOPLEFT' or display.Position.AnchorFrom) or words and 'CENTER' or nil
-    frame:SetScript('OnUpdate', fits and FitText or words and FitWords or nil)
+    frame.refitFrames = 0
+    frame:SetScript('OnUpdate', nil)
+    self:RefitText(frame)
 end
 
 -- Exports --

@@ -83,6 +83,7 @@ local function ApplyAnimation(frame, display)
         frame.animator:SetRestAlpha(frame.conditionAlpha or display.Style.Alpha)
         frame.animator:SetRestSize(display.Style.Width, display.Style.Height)
     end
+    frame.animator:SetMovesInLua(CDM:ShowsInlineTextures(display))
     frame.animator:SetSettings(animation)
 end
 
@@ -115,6 +116,10 @@ function CDM:BuildIcon(id, part)
             frame.display, frame.style = display, display.Style
             frame.curveGates = self:CurveGates(display)
             self:StyleIcon(frame, display, frame.style)
+            -- A %i typed or removed changes how it moves
+            if frame.animator then
+                frame.animator:SetMovesInLua(self:ShowsInlineTextures(display))
+            end
         end
         if part == Apply.Layout or part == Apply.Position then
             PlaceIcon(frame, id, display)
@@ -154,7 +159,7 @@ end
 function CDM:Release(id)
     local frame = self.icons[id]
     if frame then
-        self:UnwatchIcon(id)
+        self:UnwatchIcon(frame)
         DetachFromGroup(frame)
         self:ReleaseIcon(frame)
         self.icons[id] = nil
@@ -166,6 +171,7 @@ function CDM:Release(id)
         container:ClearAllPoints()
         container.onLayout = nil
         self.containers[id] = nil
+        self:ForgetGroupConditions(id)
 
         local spare = container.isChain and self.spareChain or container.SetConfig and self.spareDynamic or self.spareStatic
         spare[#spare + 1] = container
@@ -173,6 +179,7 @@ function CDM:Release(id)
     end
 
     self:ReleaseAuraGroup(id)
+    self.displayShown[id] = nil
     Anchors:Unregister(id)
 end
 

@@ -18,6 +18,21 @@ local IsSpellKnown = C_SpellBook.IsSpellKnown
 
 local timerIndex = {} ---@type table<number, table<CDMLayer, true>> cast spellID -> timer layers it starts
 
+---@param layer CDMLayer
+local function DropCasts(layer)
+    if not layer.castIDs then return end
+    for _, castID in ipairs(layer.castIDs) do
+        local layers = timerIndex[castID]
+        if layers then
+            layers[layer] = nil
+            if not next(layers) then
+                timerIndex[castID] = nil
+            end
+        end
+    end
+    layer.castIDs = nil
+end
+
 -- Trigger --
 
 TriggerTypes.timer = {
@@ -38,17 +53,7 @@ TriggerTypes.timer = {
         local base = trigger.SpellID
 
         -- An override swap re-resolves without Unwatch, so the old casts come off here
-        if layer.castIDs then
-            for _, oldID in ipairs(layer.castIDs) do
-                local layers = timerIndex[oldID]
-                if layers then
-                    layers[layer] = nil
-                    if not next(layers) then
-                        timerIndex[oldID] = nil
-                    end
-                end
-            end
-        end
+        DropCasts(layer)
 
         -- Casting the base spell, its override or one of the extra spells starts the timer
         local spellID = base
@@ -92,18 +97,10 @@ TriggerTypes.timer.Warnings = function(i, trigger, warnings)
     end
 end
 
----@param id string
-TriggerTypes.timer.Unwatch = function(id)
-    for spellID, layers in pairs(timerIndex) do
-        for layer in pairs(layers) do
-            if layer.owner.id == id then
-                layers[layer] = nil
-            end
-        end
-
-        if not next(layers) then
-            timerIndex[spellID] = nil
-        end
+---@param frame CDMIcon
+TriggerTypes.timer.Unwatch = function(frame)
+    for _, layer in ipairs(frame.layers) do
+        DropCasts(layer)
     end
 end
 

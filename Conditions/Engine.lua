@@ -409,6 +409,9 @@ end
 
 local movedGroups, rebuiltCurves = {}, {}
 
+-- Groups whose conditions read spec or talents, icons are in the triggers' reader index
+local playerGroups = {} ---@type table<string, true>
+
 -- Stable functions, the combat queue dedupes by identity
 local function RebuildCurves()
     local ids = {}
@@ -437,11 +440,13 @@ local function PlaceMovedGroups()
 end
 
 ---Put a group's offset conditions on its frame, read by Place
+---@param id string
 ---@param display CDMDisplay
 ---@param frame Frame
 ---@return boolean changed
-function CDM:EvaluateGroupConditions(display, frame)
+function CDM:EvaluateGroupConditions(id, display, frame)
     ---@cast frame CDMPlaced
+    playerGroups[id] = (self:ConditionsUse(display, -1, 'spec') or self:ConditionsUse(display, -1, 'talent')) or nil
     local overrides, matches = {}, {}
     Collect(display.Conditions, display, frame, nil, overrides, matches)
 
@@ -451,22 +456,43 @@ function CDM:EvaluateGroupConditions(display, frame)
     return true
 end
 
----Re-run the conditions that read spec or talents
-function CDM:RefreshPlayerConditions()
-    for id, display in pairs(self.db.Displays) do
-        if self:ConditionsUse(display, -1, 'spec') or self:ConditionsUse(display, -1, 'talent') then
-            local frame = self.icons[id]
-            local group = self.containers[id] or self:GetAuraHost(id)
-            if frame then
-                self:Derive(id)
-            elseif group and self:EvaluateGroupConditions(display, group) then
-                movedGroups[id] = true
-            end
+---@param id string
+function CDM:ForgetGroupConditions(id)
+    playerGroups[id] = nil
+end
 
-            -- Gated curves live in the texts, restyle them
-            if frame and self:CurveGates(display) ~= frame.curveGates then
-                rebuiltCurves[id] = true
+-- Gated curves live in the texts, so a gate that flipped restyles them
+---@param self CDMModule
+---@param id string
+local function RefreshPlayerIcon(self, id)
+    local frame = self.icons[id]
+    self:Derive(id, frame, frame.display)
+    if self:CurveGates(frame.display) ~= frame.curveGates then
+        rebuiltCurves[id] = true
+    end
+end
+
+---Re-run the conditions that read spec or talents, only on what reads them
+function CDM:RefreshPlayerConditions()
+    local readers = self.ConditionReaders[-1]
+    local spec, talent = readers.spec, readers.talent
+    if spec then
+        for id in pairs(spec) do
+            RefreshPlayerIcon(self, id)
+        end
+    end
+    if talent then
+        for id in pairs(talent) do
+            if not (spec and spec[id]) then
+                RefreshPlayerIcon(self, id)
             end
+        end
+    end
+
+    for id in pairs(playerGroups) do
+        local group = self.containers[id] or self:GetAuraHost(id)
+        if self:EvaluateGroupConditions(id, self:Get(id), group) then
+            movedGroups[id] = true
         end
     end
 

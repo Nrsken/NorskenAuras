@@ -9,7 +9,7 @@ local UnitIsDeadOrGhost = UnitIsDeadOrGhost
 local GetPetActionInfo = GetPetActionInfo
 local CreateFrame = CreateFrame
 local UnitExists = UnitExists
-local pairs = pairs
+local ipairs = ipairs
 local next = next
 local _G = _G
 
@@ -189,13 +189,11 @@ TriggerTypes.pet = {
         return alive and (mode == trigger.State) ~= trigger.Inverse
     end,
 
-    ---@param id string
-    Unwatch = function(id)
+    ---@param frame CDMIcon
+    Unwatch = function(frame)
         local watching = next(petLayers) ~= nil
-        for layer in pairs(petLayers) do
-            if layer.owner.id == id then
-                petLayers[layer] = nil
-            end
+        for _, layer in ipairs(frame.layers) do
+            petLayers[layer] = nil
         end
 
         if watching and not next(petLayers) then

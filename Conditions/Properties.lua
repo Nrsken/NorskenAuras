@@ -234,6 +234,7 @@ local PROPERTIES = {
             EachRegion(layer, element, ordinal, function(region)
                 region.fs:SetFontStyle(element, value, nil, nil, true)
             end)
+            CDM:RefitText(layer.owner)
         end,
         base = function(_, _, display, sub)
             local element = SubElement(display, sub)

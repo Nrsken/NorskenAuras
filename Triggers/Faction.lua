@@ -11,6 +11,7 @@ local floor = math.floor
 local GetText = GetText
 local UnitSex = UnitSex
 local wipe = table.wipe
+local ipairs = ipairs
 local pairs = pairs
 local next = next
 local type = type
@@ -332,13 +333,11 @@ TriggerTypes.faction = {
         return LayerRead(layer).known or CDM.IsPreviewingLayer(layer)
     end,
 
-    ---@param id string
-    Unwatch = function(id)
+    ---@param frame CDMIcon
+    Unwatch = function(frame)
         local watching = next(factionLayers) ~= nil
-        for layer in pairs(factionLayers) do
-            if layer.owner.id == id then
-                factionLayers[layer] = nil
-            end
+        for _, layer in ipairs(frame.layers) do
+            factionLayers[layer] = nil
         end
 
         if watching and not next(factionLayers) then

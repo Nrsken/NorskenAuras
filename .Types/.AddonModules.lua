@@ -27,6 +27,7 @@ function NorskenAuras:NewModule(name, ...) end
 ---@field db CDMSettings NorskenAurasDB's global, the only scope it has
 ---@field icons table<string, CDMIcon>
 ---@field containers table<string, Frame|NorskenCore.DynamicGroup> static group frames and dynamic groups
+---@field displayShown table<string, boolean> each built icon and aura group, shown by load or preview
 ---@field spareStatic Frame[]
 ---@field spareDynamic NorskenCore.DynamicGroup[]
 ---@field spareChain CDMChainGroup[]
@@ -39,6 +40,7 @@ function NorskenAuras:NewModule(name, ...) end
 ---@field PreviewDuration fun(layer: CDMLayer, length: number): LuaDurationObject
 ---@field Catalogue CDMCatalogue
 ---@field TriggerTypes CDMTriggerTypeSet filled by Triggers/*.lua
+---@field ConditionReaders table<number, table<string, table<string, true>>> global (0) and unit (-1) check readers
 ---@field preview table<string, number> icon id to preview level, 1 selected and 2 pinned
 ---@field selectionPreview string[] icons the current selection raised to level 1
 ---@field previewing boolean? the options page is open

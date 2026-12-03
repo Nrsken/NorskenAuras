@@ -86,7 +86,7 @@ function CDM:BuildContainer(id)
     end
 
     ---@cast frame -nil
-    self:EvaluateGroupConditions(display, frame)
+    self:EvaluateGroupConditions(id, display, frame)
 
     if dynamic then
         ---@cast frame NorskenCore.DynamicGroup
