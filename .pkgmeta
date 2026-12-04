@@ -1,6 +1,10 @@
 package-as: NorskenAuras
 enable-nolib-creation: no
 
+manual-changelog:
+    filename: CHANGELOG.md
+    markup-type: markdown
+
 curse-id: 1787597
 wago-id: mKOaeQNx
 
