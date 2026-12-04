@@ -7,8 +7,10 @@ local Thumbnail = NRSKNUI.CDMThumbnail
 local Theme = NRSKNUI.Theme
 local IconPicker = NRSKNUI.CDMIconPicker
 
-local pairs, ipairs = pairs, ipairs
 local format = string.format
+local tconcat = table.concat
+local ipairs = ipairs
+local pairs = pairs
 
 local GetSpellTexture = C_Spell.GetSpellTexture
 
@@ -31,6 +33,7 @@ local SECTION_UNLOADED = Shared.SECTION_UNLOADED
 local TRINKETS = Shared.TRINKETS
 local TYPE_NAMES = Shared.TYPE_NAMES
 local expandedGroups = Shared.expandedGroups
+local drawnWarnings = Shared.drawnWarnings
 
 -- Tree data --
 
@@ -89,6 +92,7 @@ local function RowData(id, depth, childIndex, index, count)
 
     -- the row's warning marker: its own warnings and on a group how many displays inside have some
     local warnings = CDM:GetWarnings(id)
+    drawnWarnings[id] = tconcat(warnings, '\n')
     data.warned = not isGroup and warnings[1] and 1 or 0
 
     if isGroup then

@@ -7,8 +7,11 @@ local L = NRSKNUI.Libs.AL
 local IconPicker = NRSKNUI.CDMIconPicker
 local Kaji = NRSKNUI.Kaji
 
-local ipairs, select = ipairs, select
 local CreateFrame = CreateFrame
+local tconcat = table.concat
+local ipairs = ipairs
+local select = select
+local type = type
 
 ---@class CDMOptions
 local Shared = {}
@@ -66,7 +69,10 @@ local TYPE_NAMES = {
     auragroup = L['Aura Group'],
 }
 
-local expandedGroups = {} -- [group uid] = true, for the session; groups start collapsed. A uid is never reused, unlike an id
+-- [group uid] = true for the session, by uid as an id can be reused
+local expandedGroups = {}
+-- [id] = the row's own warnings as the tree last drew them, joined
+local drawnWarnings = {}
 
 ---@return table? tree
 local function Tree()
@@ -204,10 +210,29 @@ local function Holder(groupId, id)
     return CDM:IsDynamic(groupId) and groupId --[[@as string]] or id
 end
 
----@param id string?
+---@param id string
+---@return boolean
+local function WarningsMoved(id)
+    return drawnWarnings[id] ~= tconcat(CDM:GetWarnings(id), '\n')
+end
+
+-- A text or sub element edit can add or clear a row's warning, so the tree draws only then
+---@param scope string|string[]|nil
 ---@return fun(part: NorskenCore.Apply)
-local function Applier(id)
-    return function(part) CDM:ApplySettings(part, id) end
+local function Applier(scope)
+    return function(part)
+        CDM:ApplySettings(part, scope)
+        if type(scope) == 'table' then
+            for _, id in ipairs(scope) do
+                if WarningsMoved(id) then
+                    RefreshTree()
+                    return
+                end
+            end
+        elseif scope and WarningsMoved(scope) then
+            RefreshTree()
+        end
+    end
 end
 
 ---@param key string
@@ -220,6 +245,7 @@ Shared.AURA_GROUP_TABS = AURA_GROUP_TABS
 Shared.MULTI_TABS = MULTI_TABS
 Shared.EditTargets = EditTargets
 Shared.Applier = Applier
+Shared.drawnWarnings = drawnWarnings
 Shared.GENERAL = GENERAL
 Shared.GLOBAL = GLOBAL
 Shared.Holder = Holder

@@ -401,7 +401,7 @@ function CDM:GetWarnings(id)
     for _, element in ipairs(display.SubRegions) do
         if element.type == 'text' then
             textIndex = textIndex + 1
-            for source in element.Text:gmatch('%%(%d+)%.[ptsn]') do
+            for source in element.Text:gmatch(NRSKNUI.TRIGGER_TOKEN_PATTERN) do
                 local n = tonumber(source)
                 if n < 1 or n > readable then
                     warnings[#warnings + 1] = format(L['Text %d reads trigger %d, which does not exist.'], textIndex, n)

@@ -47,7 +47,7 @@ local function BuildDisplayTab(page, id)
     -- A look change rebuilds only these, wherever they sit; a full apply on every slider step was the multi edit lag.
     local DisplayTab = NRSKNUI.CDMDisplayTab
     if kinds <= 1 then
-        DisplayTab:Build(page, ids, function(part) CDM:ApplySettings(part, ids) end, RefreshTree, TriggerChip)
+        DisplayTab:Build(page, ids, Applier(ids), RefreshTree, TriggerChip)
         return
     end
 
@@ -55,13 +55,13 @@ local function BuildDisplayTab(page, id)
     for _, kind in ipairs(TYPE_ORDER) do
         local list = byType[kind]
         if list then
-            DisplayTab:Build(page, list, function(part) CDM:ApplySettings(part, list) end, RefreshTree, TriggerChip, {
+            DisplayTab:Build(page, list, Applier(list), RefreshTree, TriggerChip, {
                 title = format(TYPE_TITLES[kind], #list),
                 noGeneral = true,
             })
         end
     end
-    DisplayTab:BuildShared(page, ids, function(part) CDM:ApplySettings(part, ids) end)
+    DisplayTab:BuildShared(page, ids, Applier(ids))
 end
 
 Shared.BuildDisplayTab = BuildDisplayTab
