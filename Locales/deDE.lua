@@ -39,6 +39,7 @@ L['%s was in a group inside itself, so it was moved to the top level.'] = "%s la
 L["%s has broken settings that couldn't be repaired, so it and the %d displays in it were set aside. Please report it."] = "%s hat fehlerhafte Einstellungen, die nicht repariert werden konnten, und wurde mit den %d Anzeigen darin beiseitegelegt. Bitte melde das."
 L['This is not a NorskenAuras string.'] = "Das ist kein NorskenAuras-String."
 L['This string was made with a newer NorskenAuras; update to import it.'] = "Dieser String stammt aus einer neueren NorskenAuras-Version; aktualisiere, um ihn zu importieren."
+L['This string was made with an older NorskenAuras and can no longer be imported.'] = "Dieser String stammt aus einer älteren NorskenAuras-Version und kann nicht mehr importiert werden."
 L['This group is empty.'] = "Diese Gruppe ist leer."
 L['No trigger in this rule has to be active, so the display never shows.'] = "Kein Auslöser dieser Regel muss aktiv sein, daher wird die Anzeige nie gezeigt."
 L['Trigger %d: spell ID %d does not exist.'] = "Auslöser %d: Zauber-ID %d existiert nicht."

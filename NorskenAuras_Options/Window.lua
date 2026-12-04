@@ -12,8 +12,6 @@ local Reopen = Shared.Reopen
 local ShowGlobalSettings = Shared.ShowGlobalSettings
 local UpdateBox = Shared.UpdateBox
 
-local AURAS_MEDIA = 'Interface\\AddOns\\NorskenAuras\\Media\\Logo\\'
-
 -- Declared first, onShow below refers to it
 ---@type KajiGUIWindow
 local window
@@ -27,20 +25,15 @@ window = GUI:CreateGUIWindow({
             {
                 texture = NRSKNUI.Media.Logo,
                 glow = NRSKNUI.Media.LogoGlow,
-                size = 64,
-                anchor = { 'LEFT', 'LEFT', -10, 1 },
+                size = 40,
+                anchor = { 'LEFT', 'LEFT', -8, 1 },
                 color = 'accent',
-                alpha = 0.7,
-            },
-            {
-                texture = AURAS_MEDIA .. 'logocookingsPT2128x128OT.png',
-                size = 128,
-                anchor = { 'LEFT', 1, 'RIGHT', -22, -4 },
-                color = 'textSecondary'
+                alpha = 1,
             },
         },
+        title = 'Norsken',
+        titleAccent = NRSKNUI.shortName,
         version = NRSKNUI:GetVersionText(),
-        versionAnchor = { 'LEFT', 2, 'RIGHT', -2, -2 },
     },
     state = {
         load = function()

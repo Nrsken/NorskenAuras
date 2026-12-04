@@ -6,7 +6,7 @@ local LibStub = LibStub
 local _G = _G
 
 local NorskenCore = _G.NorskenCore --[[@as NorskenCore]]
-NorskenCore:NewAddon(NRSKNUI, addonName, function() return NRSKNUI.db and NRSKNUI.db.global.Theme end, 'AceEvent-3.0')
+NorskenCore:NewAddon(NRSKNUI, addonName, function() return NRSKNUI.db and NRSKNUI.db.global.Theme end, 'NUI Neon', 'AceEvent-3.0')
 _G.NorskenAuras = NRSKNUI
 NRSKNUI.Anchors.boxOnly = true
 

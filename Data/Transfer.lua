@@ -490,7 +490,7 @@ function CDM:DecodeImport(text)
         return nil, L['This string was made with a newer NorskenAuras; update to import it.']
     end
     if payload._s < self.SCHEMA_VERSION then
-        return nil, L['The string is damaged.']
+        return nil, L['This string was made with an older NorskenAuras and can no longer be imported.']
     end
 
     local treeError = ValidateTree(payload.d, payload.root)

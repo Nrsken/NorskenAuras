@@ -40,6 +40,7 @@ L['%s was in a group inside itself, so it was moved to the top level.'] = true
 L["%s has broken settings that couldn't be repaired, so it and the %d displays in it were set aside. Please report it."] = true
 L['This is not a NorskenAuras string.'] = true
 L['This string was made with a newer NorskenAuras; update to import it.'] = true
+L['This string was made with an older NorskenAuras and can no longer be imported.'] = true
 L['This group is empty.'] = true
 L['No trigger in this rule has to be active, so the display never shows.'] = true
 L['Trigger %d: spell ID %d does not exist.'] = true
