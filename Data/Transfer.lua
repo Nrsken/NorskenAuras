@@ -23,7 +23,7 @@ local MAX_DEPTH = 32
 -- The parts an update can take from an import, as the import page lists them
 CDM.IMPORT_CATEGORIES = {
     { key = 'name',        label = L['Names'],                    fields = { 'name' },                                                                                        default = true },
-    { key = 'position',    label = L['Size & Position'],          fields = { 'Position', 'anchorFrameType', 'ParentFrame', 'Strata', 'MatchWidth', 'MatchSide' },             default = false },
+    { key = 'position',    label = L['Size & Position'],          fields = { 'Position', 'anchorFrameType', 'ParentFrame', 'anchorFrameParent', 'Strata', 'MatchWidth', 'MatchSide' },             default = false },
     { key = 'display',     label = L['Display'],                  fields = {},                                                                                                default = true },
     { key = 'trigger',     label = L['Trigger'],                  fields = { 'Triggers', 'Trigger', 'Activation', 'ActivationCheck', 'DynamicTrigger' },                      default = true },
     { key = 'conditions',  label = L['Conditions'],               fields = { 'Conditions' },                                                                                  default = true },
@@ -371,6 +371,10 @@ function CDM:ConformDisplay(display, id)
     end
     if type(display.ParentFrame) ~= 'string' then
         display.ParentFrame = 'UIParent'
+    end
+    -- New displays start on, saves from before it existed stay as they were
+    if type(display.anchorFrameParent) ~= 'boolean' then
+        display.anchorFrameParent = false
     end
     if type(display.Conditions) ~= 'table' then
         display.Conditions = {}

@@ -20,7 +20,6 @@ local ipairs = ipairs
 local max = math.max
 local min = math.min
 local pairs = pairs
-local _G = _G
 
 -- Placing --
 
@@ -127,11 +126,10 @@ function CDM:Place(frame, id, display, point)
     -- Inside a group it hangs off the group's frame
     if parent then
         local host = self.containers[display.parent]
-        frame:SetParent(host)
+        -- A picked frame wins over the group, as its parent too when asked
+        local target = frame:NCParentToAnchor(display, host) or host
         frame:ClearAllPoints()
 
-        -- A picked frame wins over the group, which still owns its visibility
-        local target = display.anchorFrameType == 'SELECTFRAME' and _G[display.ParentFrame] or host
         -- The path a drag places with, anything else hops on release
         frame:NCSetGridPoint(point or position.AnchorFrom, target, position.AnchorTo, position.XOffset + extraX, position.YOffset + extraY)
         frame:SetFrameStrata(display.Strata or host:GetFrameStrata())
@@ -140,12 +138,12 @@ function CDM:Place(frame, id, display, point)
     end
 
     -- On the screen it gets a mover
-    frame:SetParent(UIParent)
+    frame:NCParentToAnchor(display, UIParent)
     if point then
         ---@cast frame NorskenCore.DynamicGroup
         frame:UpdateGroupPosition(display, display.Layout.Grow, extraX, extraY)
     else
-        frame:NCApplyPosition(display, nil, extraX, extraY)
+        frame:NCApplyPosition(display, extraX, extraY)
     end
 
     self:RegisterAnchor(frame, id)

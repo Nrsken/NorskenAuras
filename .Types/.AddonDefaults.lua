@@ -43,6 +43,7 @@
 ---@field Position NorskenCore.Position
 ---@field anchorFrameType string 'UIPARENT' or 'SELECTFRAME'
 ---@field ParentFrame string
+---@field anchorFrameParent boolean on 'SELECTFRAME' it also takes ParentFrame as its parent
 ---@field Strata string? its group's when nil
 ---@field Icon number|string? a group's tree icon
 ---@field Description string?

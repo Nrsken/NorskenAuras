@@ -476,6 +476,7 @@ local function StartDisplay(display)
     display.uid = CDM:NewUid()
     display.anchorFrameType = 'UIPARENT'
     display.ParentFrame = 'UIParent'
+    display.anchorFrameParent = true
     display.Position = CopyTable(CDM.POSITION_TEMPLATE)
     display.Conditions = {}
 end

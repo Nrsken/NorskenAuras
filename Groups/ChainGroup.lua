@@ -16,7 +16,6 @@ local Mixin = Mixin
 local pairs = pairs
 local next = next
 local type = type
-local _G = _G
 
 local PROBE_TEMPLATE = 'DisableUntrustedLayoutScriptsTemplate' -- Anchoring to an aura button needs it
 
@@ -309,7 +308,7 @@ end
 ---@param extraY number
 function ChainMixin:UpdateGroupPosition(source, grow, extraX, extraY)
     local position = source.Position
-    local parent = source.anchorFrameType == 'SELECTFRAME' and _G[source.ParentFrame] or UIParent
+    local parent = self:NCParentToAnchor(source) or UIParent
     self:ClearAllPoints()
     self:NCSetGridPoint(position.SelfPoint or self:GetResolvedAnchor(grow), parent, position.AnchorTo, position.XOffset + extraX, position.YOffset + extraY)
     self:SetFrameStrata(source.Strata or 'MEDIUM')

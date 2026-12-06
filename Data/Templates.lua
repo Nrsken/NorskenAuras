@@ -185,6 +185,7 @@ local BUILTIN_BASE = {
     sortDirection = 'Normal',
     anchorFrameType = 'UIPARENT',
     ParentFrame = 'UIParent',
+    anchorFrameParent = true,
 }
 -- Any aura group's own fields, which the conform fills in
 CDM.AURA_GROUP_TEMPLATE = BUILTIN_BASE

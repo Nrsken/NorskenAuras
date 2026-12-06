@@ -208,6 +208,14 @@ local function PositionAndSize(card, page, style, set, mixed, displays, apply, m
                     end, display.ParentFrame or '')
                 end,
             })
+
+            card:Row(rowH):Checkbox(L['Set Parent to Anchor'], {
+                conditions = { freeGroup },
+                value = display.anchorFrameParent,
+                mixed = placed({ 'anchorFrameParent' }),
+                tooltip = L['Hides and fades along with the frame it is anchored to'],
+                callback = function(checked) place({ 'anchorFrameParent' }, checked) end,
+            })
         end
     end
 
