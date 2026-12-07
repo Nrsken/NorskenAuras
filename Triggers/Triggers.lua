@@ -25,6 +25,9 @@ local NewTimer = C_Timer.NewTimer
 
 CDM.PREVIEW_LENGTH = 7
 CDM.PREVIEW_PANDEMIC = 0.3 -- The pandemic border shows at 30% left
+CDM.CAST_ICON = 'Interface\\Icons\\INV_Misc_PocketWatch_01'
+
+local QUESTION_MARK = NRSKNUI.QuestionMarkTexture
 
 local TriggerTypes = {} ---@type CDMTriggerTypeSet
 
@@ -337,6 +340,75 @@ function CDM:GetTriggerTexture(trigger)
 
     local spellID = self:GetTriggerSpell(trigger)
     return spellID and GetSpellTexture(spellID)
+end
+
+-- Depth first in display order, an empty group has no entry in the index
+---@param id string
+---@param childIndex table<string, CDMTreeEntry[]>
+---@return string? id
+local function FirstLeaf(id, childIndex)
+    local children = childIndex[id]
+    if not children then return nil end
+    for _, child in ipairs(children) do
+        local leaf = child.key
+        if CDM:IsGroup(leaf) then
+            leaf = FirstLeaf(leaf, childIndex)
+        end
+        if leaf then
+            return leaf
+        end
+    end
+    return nil
+end
+
+---The icon a display's tree row shows, a group's own or else its first display's
+---@param id string
+---@param childIndex table<string, CDMTreeEntry[]> from CDM:GetChildrenIndex
+---@return number|string texture
+function CDM:GetDisplayIcon(id, childIndex)
+    local display = self:Get(id)
+    if self:IsGroup(id) then
+        local leaf = FirstLeaf(id, childIndex)
+        return display.Icon or (leaf and self:GetDisplayIcon(leaf, childIndex)) or QUESTION_MARK
+    end
+
+    if self.LAYERED_TYPES[display.type] then
+        local style = display.Style
+        -- As SetIconTexture draws it
+        if style.IconSource == 'manual' and style.ManualIcon then
+            return style.ManualIcon
+        end
+        for _, trigger in ipairs(display.Triggers) do
+            -- An overlay sits on the icon below it
+            if trigger.Type ~= 'auraoverlay' then
+                local cast = trigger.Type == 'cast' and self.CAST_ICON
+                return self:GetTriggerTexture(trigger) or cast or style.ManualIcon or QUESTION_MARK
+            end
+        end
+        return style.ManualIcon or QUESTION_MARK
+    end
+    if display.Icon then
+        return display.Icon
+    end
+
+    -- An aura group shows the lowest spell ID of its first spell list, presets resolved
+    if display.type == 'auragroup' then
+        for _, branch in ipairs(NRSKNUI:GetTriggerBranches(display.Trigger)) do
+            local spellIDs = branch.candidates and branch.candidates.includeSpellIDs
+            local lowest
+            if spellIDs then
+                for spellID in pairs(spellIDs) do
+                    if not lowest or spellID < lowest then
+                        lowest = spellID
+                    end
+                end
+            end
+            if lowest then
+                return GetSpellTexture(lowest) or QUESTION_MARK
+            end
+        end
+    end
+    return QUESTION_MARK
 end
 
 ---@param trigger CDMTrigger

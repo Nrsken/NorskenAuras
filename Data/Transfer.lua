@@ -2,6 +2,8 @@
 local NRSKNUI = _G.NorskenAuras
 ---@class CDMModule
 local CDM = NRSKNUI:GetModule('CDM')
+local NorskenAurasAPI = _G.NorskenAurasAPI
+local Apply = NRSKNUI.Enum.Apply
 local L = NRSKNUI.Libs.AL
 
 local format = string.format
@@ -12,6 +14,7 @@ local sort = table.sort
 local ipairs = ipairs
 local abs = math.abs
 local pairs = pairs
+local error = error
 local next = next
 local time = time
 local type = type
@@ -22,26 +25,43 @@ local MAX_DEPTH = 32
 
 -- The parts an update can take from an import, as the import page lists them
 CDM.IMPORT_CATEGORIES = {
-    { key = 'name',        label = L['Names'],                    fields = { 'name' },                                                                                        default = true },
-    { key = 'position',    label = L['Size & Position'],          fields = { 'Position', 'anchorFrameType', 'ParentFrame', 'anchorFrameParent', 'Strata', 'MatchWidth', 'MatchSide' },             default = false },
-    { key = 'display',     label = L['Display'],                  fields = {},                                                                                                default = true },
-    { key = 'trigger',     label = L['Trigger'],                  fields = { 'Triggers', 'Trigger', 'Activation', 'ActivationCheck', 'DynamicTrigger' },                      default = true },
-    { key = 'conditions',  label = L['Conditions'],               fields = { 'Conditions' },                                                                                  default = true },
-    { key = 'actions',     label = L['Actions'],                  fields = { 'Actions' },                                                                                     default = true },
-    { key = 'animation',   label = L['Animations'],               fields = { 'Animation' },                                                                                   default = true },
-    { key = 'load',        label = L['Load'],                     fields = { 'Load', 'Enabled' },                                                                             default = true },
-    { key = 'arrangement', label = L['Group Arrangement'],        fields = { 'Layout' },                                                                                      default = true },
-    { key = 'metadata',    label = L['Meta Data'],                fields = { 'Description' },                                                                                 default = true },
-    { key = 'newchildren', label = L['Add Missing Displays'],     fields = {},                                                                                                default = true },
-    { key = 'oldchildren', label = L['Remove Obsolete Displays'], fields = {},                                                                                                default = true },
+    { key = 'name', label = L['Names'], default = true },
+    { key = 'position', label = L['Size & Position'], default = false },
+    { key = 'display', label = L['Display'], default = true },
+    { key = 'trigger', label = L['Trigger'], default = true },
+    { key = 'conditions', label = L['Conditions'], default = true },
+    { key = 'actions', label = L['Actions'], default = true },
+    { key = 'animation', label = L['Animations'], default = true },
+    { key = 'load', label = L['Load'], default = true },
+    { key = 'arrangement', label = L['Group Arrangement'], default = true },
+    { key = 'metadata', label = L['Meta Data'], default = true },
+    { key = 'newchildren', label = L['Add Missing Displays'], default = true },
+    { key = 'oldchildren', label = L['Remove Obsolete Displays'], default = true },
 }
 
-local FIELD_CATEGORY = {}
-for _, category in ipairs(CDM.IMPORT_CATEGORIES) do
-    for _, field in ipairs(category.fields) do
-        FIELD_CATEGORY[field] = category.key
-    end
-end
+-- Which category a saved field belongs to, Display takes anything not listed
+local FIELD_CATEGORY = {
+    name = 'name',
+    Position = 'position',
+    anchorFrameType = 'position',
+    ParentFrame = 'position',
+    anchorFrameParent = 'position',
+    Strata = 'position',
+    MatchWidth = 'position',
+    MatchSide = 'position',
+    Triggers = 'trigger',
+    Trigger = 'trigger',
+    Activation = 'trigger',
+    ActivationCheck = 'trigger',
+    DynamicTrigger = 'trigger',
+    Conditions = 'conditions',
+    Actions = 'actions',
+    Animation = 'animation',
+    Load = 'load',
+    Enabled = 'load',
+    Layout = 'arrangement',
+    Description = 'metadata',
+}
 
 -- Tree bookkeeping, never compared or copied between a match
 local INTERNAL = { uid = true, parent = true, order = true, builtin = true, preferToUpdate = true }
@@ -810,4 +830,65 @@ function CDM:ApplyImport(plan, mode, picked)
         return target
     end
     return ImportAsCopy(plan.payload)
+end
+
+-- Installer API --
+
+--[[ Example usage:
+
+*    local state, err = NorskenAurasAPI:CheckImport(importString) -- 'new', 'update' or 'current'
+*    NorskenAurasAPI:ImportDisplay(importString, state == 'new' and 'copy' or 'update')
+
+* An update takes what the import page ticks by default, so the user's own size and position stay.
+]]
+
+local DEFAULT_PICKED = {}
+for _, category in ipairs(CDM.IMPORT_CATEGORIES) do
+    DEFAULT_PICKED[category.key] = category.default
+end
+
+---Whether a string adds a display, updates the one here or matches it
+---@param importString string
+---@return 'new'|'update'|'current'|nil state
+---@return string? error
+function NorskenAurasAPI:CheckImport(importString)
+    local payload, err = CDM:DecodeImport(importString)
+    if not payload then
+        return nil, err
+    end
+
+    local plan = CDM:PlanImport(payload)
+    if not plan.target or plan.blocked then
+        return 'new'
+    end
+
+    for category in pairs(plan.categories) do
+        if DEFAULT_PICKED[category] then
+            return 'update'
+        end
+    end
+    return 'current'
+end
+
+---Import as a copy or as an update of the display already here, once out of combat
+---@param importString string
+---@param mode 'update'|'copy' an update of a string CheckImport calls new imports as a copy
+---@return boolean? accepted
+---@return string? error
+function NorskenAurasAPI:ImportDisplay(importString, mode)
+    if mode ~= 'update' and mode ~= 'copy' then
+        error(format("NorskenAurasAPI:ImportDisplay mode must be 'update' or 'copy', got %s", tostring(mode)), 2)
+    end
+
+    local payload, err = CDM:DecodeImport(importString)
+    if not payload then
+        return nil, err
+    end
+
+    -- Planned once it runs, as the tree can change while combat holds it back
+    NRSKNUI:RunWhenSafe(function()
+        CDM:ApplyImport(CDM:PlanImport(payload), mode, DEFAULT_PICKED)
+        CDM:ApplySettings(Apply.All)
+    end)
+    return true
 end

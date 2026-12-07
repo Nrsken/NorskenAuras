@@ -91,8 +91,6 @@ local function PositionConfig(id)
     }
 end
 
-local CAST_ICON = 'Interface\\Icons\\INV_Misc_PocketWatch_01'
-
 local AURA_SOURCES = {
     { value = 'cdm',    text = L['Cooldown Manager'] },
     { value = 'custom', text = L['Custom'] },
@@ -305,7 +303,6 @@ end
 
 Shared.AURA_BAR_MODES = AURA_BAR_MODES
 Shared.AURA_SOURCES = AURA_SOURCES
-Shared.CAST_ICON = CAST_ICON
 Shared.CatalogueOptions = CatalogueOptions
 Shared.CataloguePicker = CataloguePicker
 Shared.ITEMS = ITEMS

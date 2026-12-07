@@ -8,6 +8,7 @@ local _G = _G
 local NorskenCore = _G.NorskenCore --[[@as NorskenCore]]
 NorskenCore:NewAddon(NRSKNUI, addonName, function() return NRSKNUI.db and NRSKNUI.db.global.Theme end, 'NUI Neon', 'AceEvent-3.0')
 _G.NorskenAuras = NRSKNUI
+_G.NorskenAurasAPI = _G.NorskenAurasAPI or {} -- For profile installers and WagoUI Packs
 NRSKNUI.Anchors.boxOnly = true
 
 -- First thing, so every file after this loads in it

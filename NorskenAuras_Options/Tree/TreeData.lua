@@ -10,9 +10,6 @@ local IconPicker = NRSKNUI.CDMIconPicker
 local format = string.format
 local tconcat = table.concat
 local ipairs = ipairs
-local pairs = pairs
-
-local GetSpellTexture = C_Spell.GetSpellTexture
 
 local AURA_GROUP_BADGE = {
     texture = NRSKNUI.Media.GUITextures .. 'box_fat.png',
@@ -21,13 +18,11 @@ local AURA_GROUP_BADGE = {
 }
 
 local Shared = NRSKNUI.CDMOptions
-local CAST_ICON = Shared.CAST_ICON
 local GENERAL = Shared.GENERAL
 local GLOBAL = Shared.GLOBAL
 local IMPORT = Shared.IMPORT
 local IsCollapsed = Shared.IsCollapsed
 local NEW = Shared.NEW
-local QUESTION_MARK = Shared.QUESTION_MARK
 local SECTION_LOADED = Shared.SECTION_LOADED
 local SECTION_UNLOADED = Shared.SECTION_UNLOADED
 local TRINKETS = Shared.TRINKETS
@@ -36,34 +31,6 @@ local expandedGroups = Shared.expandedGroups
 local drawnWarnings = Shared.drawnWarnings
 
 -- Tree data --
-
----@param id string
----@return number|string
-local function DisplayIcon(id)
-    local display = CDM:Get(id)
-    if CDM.LAYERED_TYPES[display.type] then
-        local style = display.Style
-        if style.IconSource == 'manual' and style.ManualIcon then return style.ManualIcon end -- as CDM:SetIconTexture draws it
-        for _, trigger in ipairs(display.Triggers) do
-            if trigger.Type ~= 'auraoverlay' then                                             -- an overlay sits on the icon below it
-                return CDM:GetTriggerTexture(trigger) or (trigger.Type == 'cast' and CAST_ICON) or style.ManualIcon or QUESTION_MARK
-            end
-        end
-        return style.ManualIcon or QUESTION_MARK
-    end
-    if display.Icon then return display.Icon end
-    if display.type == 'auragroup' then
-        -- The lowest spell ID of the first spell list, presets resolved.
-        for _, branch in ipairs(NRSKNUI:GetTriggerBranches(display.Trigger)) do
-            local lowest
-            for spellID in pairs(branch.candidates and branch.candidates.includeSpellIDs or {}) do
-                if not lowest or spellID < lowest then lowest = spellID end
-            end
-            if lowest then return GetSpellTexture(lowest) or QUESTION_MARK end
-        end
-    end
-    return QUESTION_MARK
-end
 
 ---A group's load state, preview and icon come from its children's rows, as CDM:GetLoadState/GetPreview read its leaves.
 ---@param id string
@@ -97,7 +64,7 @@ local function RowData(id, depth, childIndex, index, count)
 
     if isGroup then
         local rank = CDM.STATE_RANK
-        local best, leafIcon
+        local best
         local leaves, pinned, hidden = 0, 0, 0
         data.children = {}
         for i, child in ipairs(children) do
@@ -108,7 +75,6 @@ local function RowData(id, depth, childIndex, index, count)
                 if not best or rank[row.loadState] > rank[best] then
                     best = row.loadState
                 end
-                leafIcon = leafIcon or row.leafIcon
                 leaves, pinned, hidden = leaves + row.leaves, pinned + row.pinned, hidden + row.hidden
             end
         end
@@ -116,16 +82,16 @@ local function RowData(id, depth, childIndex, index, count)
             warnings[#warnings + 1] = format(L['Displays inside with warnings: %d'], data.warned)
         end
         data.loadState = display.Enabled and (best or 'loaded') or 'unloaded'
-        data.icon = display.Icon or leafIcon or QUESTION_MARK
+        data.icon = CDM:GetDisplayIcon(id, childIndex)
         data.preview = (leaves == 0 or hidden == leaves) and 0 or (pinned == leaves and 2 or 1)
-        data.leafIcon, data.leaves, data.pinned, data.hidden = leafIcon, leaves, pinned, hidden
+        data.leaves, data.pinned, data.hidden = leaves, pinned, hidden
     else
         local level = CDM.preview[id] or 0
         data.loadState = CDM:GetLoadState(id)
-        data.icon = DisplayIcon(id)
+        data.icon = CDM:GetDisplayIcon(id, childIndex)
         data.preview = level
         data.badge = display.type == 'auragroup' and AURA_GROUP_BADGE or nil
-        data.leafIcon, data.leaves = data.icon, 1
+        data.leaves = 1
         data.pinned, data.hidden = level == 2 and 1 or 0, level == 0 and 1 or 0
     end
 
