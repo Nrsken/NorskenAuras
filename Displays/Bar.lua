@@ -47,10 +47,7 @@ local function NewBar(parent)
     local bar = CreateFrame('StatusBar', nil, parent) --[[@as CDMBar]]
     bar.bg = bar:CreateTexture(nil, 'BACKGROUND')
     bar.bg:SetAllPoints()
-    bar.spark = bar:CreateTexture(nil, 'OVERLAY')
-    bar.spark:SetBlendMode('ADD')
-    -- The spark glides between pixels, the fill stays snapped or its edge smears
-    bar.spark:NCDisablePixelSnap()
+    bar.spark = NRSKNUI:CreateSpark(bar)
     return bar
 end
 
