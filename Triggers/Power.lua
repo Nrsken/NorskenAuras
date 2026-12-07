@@ -24,8 +24,7 @@ local ipairs = ipairs
 local select = select
 local pairs = pairs
 
--- Plain for the player under every restriction (probed), the stub has no player exemption
-local UnitStagger = UnitStagger --[[@as fun(unit: 'player'): number]]
+local UnitStagger = UnitStagger
 
 local GetPlayerAuraBySpellID = C_UnitAuras.GetPlayerAuraBySpellID
 local GetSpecialization = C_SpecializationInfo.GetSpecialization
@@ -419,6 +418,8 @@ TriggerTypes.power = {
 
         if powerType == STAGGER then
             local stagger = UnitStagger('player')
+            -- Secret when leaving an instance group in combat, the bar keeps what it drew
+            if issecretvalue(stagger) then return end
             local maxHealth = UnitHealthMax('player')
             layer.value = stagger
             layer.max = maxHealth
