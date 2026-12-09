@@ -44,6 +44,7 @@ local function BuildHomePage(page)
         step = 1,
         value = CDM.db.AnchorMinWidth,
         tooltip = L['Unit frames anchored to your cooldowns stay at least this far apart, even when only a few cooldowns show.'],
+        link = SharedPages:CDMAnchorLink(GUI),
         callback = function(value)
             CDM.db.AnchorMinWidth = value
             ScheduleAnchorUpdate()
