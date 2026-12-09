@@ -14,6 +14,7 @@ local issecretvalue = issecretvalue
 local CreateFrame = CreateFrame
 local format = string.format
 local GetTime = GetTime
+local ipairs = ipairs
 local select = select
 local pairs = pairs
 local type = type
@@ -42,6 +43,8 @@ local gcdWaitEnd = 0            -- When the GCD the rechecked layers wait on end
 local changedSpell, changedBase -- The spell the running SPELL_UPDATE_COOLDOWN names
 local gcdAtEvent = false
 local namedAt = {} ---@type table<number, number> spellID -> when a SPELL_UPDATE_COOLDOWN last named it
+local castAt = {} ---@type table<number, number> spellID -> when the player last cast it
+local lockouts = {} ---@type table<CDMLayer, true> layers another spell's cast locked out
 local recheck = {} ---@type table<CDMLayer, true> layers read mid-GCD outside the cooldown event
 local rangeState = {} ---@type table<number, boolean> spellID -> in range, for spells a condition range-checks
 
@@ -88,11 +91,17 @@ local function OnItemCached(item)
     end
 end
 
+---@param layer CDMLayer
+---@return number?
+local function ChargeCooldownID(layer)
+    return CDM.Catalogue:FindBySpell(layer.baseSpellID, 'cooldown') or CDM.Catalogue:FindBySpell(layer.spellID, 'cooldown')
+end
+
 -- Blizzard's viewer icon for this layer's spell, nil when its Cooldown Manager has none
 ---@param layer CDMLayer
 ---@return CDMChargeItem? item
 local function ChargeItem(layer)
-    local cooldownID = CDM.Catalogue:FindBySpell(layer.baseSpellID, 'cooldown') or CDM.Catalogue:FindBySpell(layer.spellID, 'cooldown')
+    local cooldownID = ChargeCooldownID(layer)
     local item = layer.chargeItem
     -- A pooled frame can be handed to another entry, so the cached one is checked first
     if item and cooldownID and item.cooldownID == cooldownID then
@@ -121,6 +130,20 @@ local function ChargesLeft(layer)
     return fromCharges
 end
 
+---Loaded charge spells whose Cooldown Manager entry is hidden, so they get no verdict
+---@return table<number, number> untracked cooldownID to spellID
+function CDM:GetUntrackedChargeSpells()
+    local untracked = {} ---@type table<number, number>
+    for layer in pairs(chargeLayers) do
+        local spellID = layer.spellID
+        local cooldownID = ChargeCooldownID(layer)
+        if spellID and cooldownID and self:GetLoadState(layer.owner.id) == 'loaded' and not ChargeItem(layer) then
+            untracked[cooldownID] = spellID
+        end
+    end
+    return untracked
+end
+
 -- A zero duration, as texts keep counting the last one they were given
 ---@param layer CDMLayer
 ---@return LuaDurationObject
@@ -141,6 +164,199 @@ local function WatchRange(layer)
 end
 
 -- Trigger --
+
+-- An empty trigger still previews, so a new display shows while it's set up
+---@param layer CDMLayer
+local function UpdateWithoutSpell(layer)
+    if IsPreviewing(layer) then
+        layer.state.onCooldown = true
+        layer.count = 1
+        layer.duration = PreviewDuration(layer, PREVIEW_LENGTH)
+        CDM:SetLayerTimer(layer, layer.duration)
+        CDM:UpdateTexts(layer)
+    elseif layer.previewEnd then
+        -- Nothing reads a missing spell, so the preview's cooldown would outlive the options
+        layer.previewEnd = nil
+        layer.state = {}
+        layer.count, layer.duration = nil, nil
+        CDM:SetLayerTimer(layer, nil)
+        CDM:UpdateTexts(layer)
+    end
+end
+
+---@param layer CDMLayer
+---@param cooldown SpellCooldownInfo?
+---@param active boolean
+---@return boolean active
+---@return boolean gcdRunning
+local function SettleGCD(layer, cooldown, active)
+    local state = layer.state
+    local spellID = layer.spellID
+    local gcdRunning = false
+    if inCooldownEvent then
+        local onGCD = active and cooldown.isOnGCD == true
+        -- A GCD outlasting a short cooldown (Berserk Thrash) reads on GCD, so the real one is held
+        -- An event naming the spell (Sharp Reflexes) makes that copy stale
+        local changed = changedSpell ~= nil and (spellID == changedSpell or layer.baseSpellID == changedSpell or spellID == changedBase)
+        if changed then
+            layer.realCooldown = nil
+        end
+        -- Charge spells aren't held, a reset no event names reads exactly like this
+        -- So they count as ready once the GCD outlasts the recharge
+        if not onGCD or changed or state.hasCharges then
+            layer.heldGCD = nil
+        elseif not layer.heldGCD and layer.realCooldown then
+            layer.heldGCD = gcdEnds
+        end
+        state.onGCD = onGCD
+        layer.readInGCD = gcdAtEvent
+        if layer.heldGCD then
+            recheck[layer] = true
+            WaitForGCDEnd()
+        else
+            recheck[layer] = nil
+        end
+    else
+        gcdRunning = GetSpellCooldown(GCD_SPELL).isActive
+        if gcdRunning then
+            if active and not state.onCooldown and not layer.readInGCD then
+                -- A GCD its cooldown event hasn't reached yet, SPELL_UPDATE_CHARGES fires first
+                state.onGCD = true
+            end
+            recheck[layer] = true
+            WaitForGCDEnd()
+        else
+            -- The API can still read active the frame its swipe ends
+            -- Blizzard's viewer trusts its end time there (IsExpired)
+            if layer.timerDone then
+                active = false
+            end
+            state.onGCD, layer.readInGCD = false, false
+        end
+    end
+    -- The real cooldown was shorter than that GCD, so it's over too
+    if layer.heldGCD ~= gcdEnds then
+        layer.heldGCD = nil
+    end
+    return active, gcdRunning
+end
+
+---@param layer CDMLayer
+---@param cooldown SpellCooldownInfo?
+---@param active boolean
+---@return boolean
+local function IsLockout(layer, cooldown, active)
+    local state = layer.state
+    if not state.hasCharges then
+        local ready = not active or state.onGCD
+        local wasReady = layer.wasReady
+        layer.wasReady = ready
+        if not active then
+            layer.readyAt = GetTime()
+        end
+        local readyAt = layer.readyAt
+        if ready or not readyAt then
+            lockouts[layer] = nil
+            return false
+        end
+
+        -- Only judged where it starts, Felblade's own cooldown reads like a lockout later on
+        if not wasReady and not lockouts[layer] then return false end
+        local cast = castAt[layer.spellID]
+        local baseCast = castAt[layer.baseSpellID]
+        local uncast = not (cast and cast >= readyAt) and not (baseCast and baseCast >= readyAt)
+        local category = cooldown.activeCategory
+        local secret = issecretvalue(category)
+        local locked
+        if lockouts[layer] then
+            locked = uncast and (secret or category == nil)
+        else
+            -- Another spell's cast (Glide on Vengeful Retreat) leaves no category and isOnGCD nil
+            locked = uncast and not secret and category == nil and cooldown.isOnGCD == nil
+        end
+        lockouts[layer] = locked or nil
+        return locked
+    end
+
+    -- Without Blizzard's verdict Roll with charges left reads no category
+    -- With the category secret a lockout leaves isOnGCD nil, out of charges reads false
+    local category = active and cooldown.activeCategory
+    local chargesLeft = ChargesLeft(layer)
+    if not state.recharging then
+        -- Every charge is up, so anything running is a lockout (Glide on Fel Rush)
+        return true
+    elseif chargesLeft ~= nil then
+        -- Blizzard's verdict, only given while recharging, so false there means none left
+        return chargesLeft
+    elseif issecretvalue(category) then
+        return cooldown.isOnGCD == nil
+    end
+    return active and category == nil
+end
+
+-- Texts never count down the GCD, the swipe only shows it when the style asks
+---@param layer CDMLayer
+---@param style NorskenCore.IconStyle|CDMBarStyle
+---@param spellID number
+---@param held boolean
+---@param lockout boolean
+---@param active boolean
+---@param gcdRunning boolean
+---@return LuaDurationObject? duration
+---@return LuaDurationObject? swipe
+local function ReadDurations(layer, style, spellID, held, lockout, active, gcdRunning)
+    local state = layer.state
+    local duration, swipe
+    if held then
+        duration, swipe = layer.realCooldown, layer.realCooldown
+    elseif state.recharging and not state.onCooldown then
+        duration = GetSpellChargeDuration(spellID)
+        swipe = duration
+    elseif lockout or not active then
+        duration, swipe = ReadyDuration(layer), nil
+    else
+        -- Mid-GCD this read can take the GCD for the cooldown, so the event's copy is reused
+        local cached = gcdRunning and layer.realCooldown
+        duration = cached or GetSpellCooldownDuration(spellID, true)
+        swipe = style.ShowGCD and GetSpellCooldownDuration(spellID) or duration
+    end
+
+    if not state.onCooldown then
+        layer.realCooldown = nil
+    elseif not held and duration and duration ~= layer.realCooldown then
+        -- A fresh read keeps a moderated cooldown's rate current
+        layer.realCooldown = duration:Copy()
+    end
+    return duration, swipe
+end
+
+---@param layer CDMLayer
+---@param spellID number
+local function ReadUsable(layer, spellID)
+    local usable, noPower = IsSpellUsable(spellID)
+    layer.state.usable = usable
+    -- Unusable for another reason (Roll's lockout, a stun) says nothing about power
+    if usable or noPower then
+        layer.state.noPower = noPower
+    end
+end
+
+-- Hide %p on very short cooldowns, a lockout (Felblade after Retreat) looks like one
+---@param layer CDMLayer
+---@param duration LuaDurationObject
+local function FadeShortCooldown(layer, duration)
+    local alpha = 1
+    if layer.state.onCooldown or layer.state.recharging then
+        -- The result is a number or a color by the curve's kind, this one's a float curve
+        alpha = duration:EvaluateTotalDuration(NRSKNUI.curves.CountdownAlpha, RealTime) --[[@as number]]
+    end
+    for i = 1, layer.textCount do
+        local text = layer.texts[i]
+        if text.kind == 'duration' and not text.source then
+            text.fs:SetAlpha(alpha)
+        end
+    end
+end
 
 -- Cooldown, charges, usability, range and proc glow
 -- Only SPELL_UPDATE_COOLDOWN tells a GCD from a real cooldown, much of this keeps them apart
@@ -172,6 +388,7 @@ TriggerTypes.spell = {
         -- cooldown on every spell in it (probed, a Rogue's Sprint showed on Monk Roll)
         if base and not TriggerTypes.spell.IsKnown(trigger) then
             layer.spellID, layer.realCooldown, layer.heldGCD = nil, nil, nil
+            lockouts[layer], layer.wasReady, layer.readyAt = nil, nil, nil
             layer.state = {}
             CDM:SetLayerTimer(layer, nil)
             CDM:SetIconTexture(layer, GetSpellTexture(base))
@@ -194,6 +411,7 @@ TriggerTypes.spell = {
         if layer.spellID ~= before then
             -- The old spell's copy, GCD hold and flag (Rising Sun Kick into Rushing Wind Kick)
             layer.realCooldown, layer.heldGCD = nil, nil
+            lockouts[layer], layer.wasReady, layer.readyAt = nil, nil, nil
             local named = namedAt[layer.spellID]
             local gcd = GetSpellCooldown(GCD_SPELL).isActive
             -- Cast this GCD before the swap, Flying Serpent Kick cancelled mid-GCD
@@ -210,128 +428,31 @@ TriggerTypes.spell = {
     Update = function(layer, style)
         local spellID = layer.spellID
         if not spellID then
-            -- An empty trigger still previews, so a new display shows while it's set up
-            if IsPreviewing(layer) then
-                layer.state.onCooldown = true
-                layer.count = 1
-                layer.duration = PreviewDuration(layer, PREVIEW_LENGTH)
-                CDM:SetLayerTimer(layer, layer.duration)
-                CDM:UpdateTexts(layer)
-            elseif layer.previewEnd then
-                -- Nothing reads a missing spell, so the preview's cooldown would outlive the options
-                layer.previewEnd = nil
-                layer.state = {}
-                layer.count, layer.duration = nil, nil
-                CDM:SetLayerTimer(layer, nil)
-                CDM:UpdateTexts(layer)
-            end
+            UpdateWithoutSpell(layer)
             return
         end
+
         local state = layer.state
         local cooldown = GetSpellCooldown(spellID)
         local charges = GetSpellCharges(spellID)
-
         state.hasCharges = charges ~= nil and charges.maxCharges > 1
-        local active = cooldown ~= nil and cooldown.isActive
-        local gcdRunning = false
-        if inCooldownEvent then
-            local onGCD = active and cooldown.isOnGCD == true
-            -- A GCD outlasting a short cooldown (Berserk Thrash) reads on GCD, so the real one is held
-            -- An event naming the spell (Sharp Reflexes) makes that copy stale
-            local changed = changedSpell ~= nil and (spellID == changedSpell or layer.baseSpellID == changedSpell or spellID == changedBase)
-            if changed then
-                layer.realCooldown = nil
-            end
-            -- Charge spells aren't held, a reset no event names reads exactly like this
-            -- So they count as ready once the GCD outlasts the recharge
-            if not onGCD or changed or state.hasCharges then
-                layer.heldGCD = nil
-            elseif not layer.heldGCD and layer.realCooldown then
-                layer.heldGCD = gcdEnds
-            end
-            state.onGCD = onGCD
-            layer.readInGCD = gcdAtEvent
-            if layer.heldGCD then
-                recheck[layer] = true
-                WaitForGCDEnd()
-            else
-                recheck[layer] = nil
-            end
-        else
-            gcdRunning = GetSpellCooldown(GCD_SPELL).isActive
-            if gcdRunning then
-                if active and not state.onCooldown and not layer.readInGCD then
-                    -- A GCD its cooldown event hasn't reached yet, SPELL_UPDATE_CHARGES fires first
-                    state.onGCD = true
-                end
-                recheck[layer] = true
-                WaitForGCDEnd()
-            else
-                -- The API can still read active the frame its swipe ends
-                -- Blizzard's viewer trusts its end time there (IsExpired)
-                if layer.timerDone then
-                    active = false
-                end
-                state.onGCD, layer.readInGCD = false, false
-            end
-        end
-        -- The real cooldown was shorter than that GCD, so it's over too
-        if layer.heldGCD ~= gcdEnds then
-            layer.heldGCD = nil
-        end
-        local held = layer.heldGCD ~= nil
-        -- Without Blizzard's verdict Roll with charges left reads no category
-        -- With the category secret a lockout leaves isOnGCD nil, out of charges reads false
-        local category = state.hasCharges and active and cooldown.activeCategory
-        local chargesLeft = state.hasCharges and ChargesLeft(layer)
-        local lockout
-        if chargesLeft ~= nil then
-            -- Blizzard's verdict wins, a charge left is never No Charges Left
-            lockout = chargesLeft
-        elseif issecretvalue(category) then
-            lockout = cooldown.isOnGCD == nil
-        else
-            lockout = state.hasCharges and active and category == nil
-        end
-        state.onCooldown = held or (active and not state.onGCD and not lockout)
         state.recharging = state.hasCharges and charges.isActive
+        local active, gcdRunning = SettleGCD(layer, cooldown, cooldown ~= nil and cooldown.isActive)
+        local held = layer.heldGCD ~= nil
+        local lockout = IsLockout(layer, cooldown, active)
+        state.onCooldown = held or (active and not state.onGCD and not lockout)
 
-        -- Texts never count down the GCD, the swipe only shows it when the style asks
-        local duration, swipe
-        if held then
-            duration, swipe = layer.realCooldown, layer.realCooldown
-        elseif state.recharging and not state.onCooldown then
-            duration = GetSpellChargeDuration(spellID)
-            swipe = duration
-        elseif lockout or not active then
-            duration, swipe = ReadyDuration(layer), nil
-        else
-            -- Mid-GCD this read can take the GCD for the cooldown, so the event's copy is reused
-            local cached = gcdRunning and layer.realCooldown
-            duration = cached or GetSpellCooldownDuration(spellID, true)
-            swipe = style.ShowGCD and GetSpellCooldownDuration(spellID) or duration
-        end
-        if not state.onCooldown then
-            layer.realCooldown = nil
-        elseif not held and duration and duration ~= layer.realCooldown then
-            -- A fresh read keeps a moderated cooldown's rate current
-            layer.realCooldown = duration:Copy()
-        end
-        local preview = IsPreviewing(layer) and not state.onCooldown and not state.recharging
-        if preview then
+        local duration, swipe = ReadDurations(layer, style, spellID, held, lockout, active, gcdRunning)
+        if IsPreviewing(layer) and not state.onCooldown and not state.recharging then
             duration = PreviewDuration(layer, PREVIEW_LENGTH)
             swipe = duration
             -- The preview's fake cooldown shows the on cooldown conditions too
             state.onCooldown = true
         end
+
         -- Only for a condition that reads it, as RefreshUsable
         if layer.watchUsable then
-            local usable, noPower = IsSpellUsable(spellID)
-            state.usable = usable
-            -- Unusable for another reason (Roll's lockout, a stun) says nothing about power
-            if usable or noPower then
-                state.noPower = noPower
-            end
+            ReadUsable(layer, spellID)
         end
         state.proc = IsSpellOverlayed(spellID)
         state.inRange = rangeState[spellID]
@@ -341,18 +462,8 @@ TriggerTypes.spell = {
         end
         layer.duration = duration
         CDM:UpdateTexts(layer)
-        -- Hide %p on very short cooldowns, a lockout (Felblade after Retreat) looks like one
         if duration then
-            local alpha = 1
-            if state.onCooldown or state.recharging then
-                alpha = duration:EvaluateTotalDuration(NRSKNUI.curves.CountdownAlpha, RealTime) --[[@as number]]
-            end
-            for i = 1, layer.textCount do
-                local text = layer.texts[i]
-                if text.kind == 'duration' and not text.source then
-                    text.fs:SetAlpha(alpha)
-                end
-            end
+            FadeShortCooldown(layer, duration)
         end
     end,
 
@@ -371,6 +482,13 @@ TriggerTypes.spell = {
     ---@param layer CDMLayer
     IsStandby = function(layer)
         return layer.spellID ~= nil
+    end,
+
+    ---@param frame CDMIcon
+    Unwatch = function(frame)
+        for _, layer in ipairs(frame.layers) do
+            chargeLayers[layer], lockouts[layer] = nil, nil
+        end
     end,
 }
 
@@ -451,6 +569,17 @@ local function OnEvent(event, ...)
     handlers[event](...)
 end
 
+-- A cast arriving after its cooldown read was taken for a lockout corrects it
+---@param spellID number
+local function OnSpellCast(_, _, _, spellID)
+    castAt[spellID] = GetTime()
+    for layer in pairs(lockouts) do
+        if layer.spellID == spellID or layer.baseSpellID == spellID then
+            CDM:UpdateLayer(layer)
+        end
+    end
+end
+
 TriggerTypes.spell.RegisterEvents = function()
     if not gcdEndFrame then
         gcdEndFrame = CreateFrame('Frame')
@@ -460,10 +589,12 @@ TriggerTypes.spell.RegisterEvents = function()
     for event in pairs(handlers) do
         events:RegisterEvent(event, OnEvent)
     end
+    events:RegisterUnitEvent('UNIT_SPELLCAST_SUCCEEDED', 'player', OnSpellCast)
 end
 
 TriggerTypes.spell.UnregisterEvents = function()
     events:UnregisterAllEvents()
+    events:UnregisterAllUnitEvents()
 end
 
 -- Conditions --

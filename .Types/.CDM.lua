@@ -72,6 +72,8 @@
 ---@field heldGCD number? spell triggers: the GCD that overtook realCooldown, which shows until it ends
 ---@field chargeItem CDMChargeItem? spell triggers: Blizzard's viewer icon for the spell, whose verdict tells a charge left from none
 ---@field fromCharges boolean? spell triggers: that icon's wasSetFromCharges last read
+---@field wasReady boolean? spell triggers: the last read was ready or only on the GCD
+---@field readyAt number? spell triggers: when the spell last read inactive
 ---@field timerDone boolean? set while OnCooldownDone re-reads the trigger
 ---@field count number? a count to show for %s instead of spell charges
 ---@field timerLength number? cast timers: the configured duration
