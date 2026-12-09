@@ -89,3 +89,6 @@ L['Defensives & Externals'] = "Defensivzauber & Externe"
 L['Display'] = "Anzeige"
 L['Focus'] = "Fokus"
 L['Trigger'] = "Auslöser"
+
+-- CDM Cooldown Manager
+L['Cooldown Manager'] = "Abklingzeitmanager"

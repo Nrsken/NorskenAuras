@@ -90,3 +90,8 @@ L['Defensives & Externals'] = true
 L['Display'] = true
 L['Focus'] = true
 L['Trigger'] = true
+
+-- CDM Cooldown Manager
+L['Cooldown Manager'] = true
+L["Blizzard's Cooldown Manager hides %s, so their charges can read wrong. Add them and reload?"] = true
+L['Add and Reload'] = true

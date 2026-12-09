@@ -1,5 +1,6 @@
 ---@class NorskenAuras
 local NRSKNUI = _G.NorskenAuras
+local CDM = NRSKNUI:GetModule('CDM')
 local L = NRSKNUI.Libs.AL
 local GUI = NRSKNUI.GUI
 
@@ -53,7 +54,10 @@ window = GUI:CreateGUIWindow({
         NRSKNUI.GUIOpen = false
         -- The box goes before the previews end, else it follows its display away for a frame
         NRSKNUI.Anchors:SetBox(nil)
-        NRSKNUI:PromptPendingReload()
+        -- One prompt shows at a time, adding the spells reloads anyway
+        if not CDM:CheckChargeTracking() then
+            NRSKNUI:PromptPendingReload()
+        end
         PreviewManager:SetGUIOpen(false)
     end,
     onCombatDefer = function()

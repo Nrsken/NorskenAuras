@@ -201,7 +201,6 @@ L['Channeling'] = true
 L["Put '%s' back to how it shipped, spells, layout and position included?"] = true
 L['Reset Everything to Default'] = true
 L['Reset Spells to Default'] = true
-L['Cooldown Manager'] = true
 L['New Group'] = true
 L['New Icon'] = true
 L["Delete '%s'? This cannot be undone."] = true
