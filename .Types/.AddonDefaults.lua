@@ -149,6 +149,7 @@
 ---@field PowerType number|string? power triggers, a power type, a named one or 'primary'
 ---@field Mode string? power triggers, 'bar', 'static' or 'progress'
 ---@field ProgressCooldownID number?
+---@field Overflow boolean? power triggers, Souls in Void Metamorphosis fill to the stack cap, not the cost
 ---@field Stat string?
 ---@field SpecIDs number[]? loot spec triggers, empty is any spec
 ---@field CurrentSpec string? loot spec triggers, 'any', 'current' or 'other'

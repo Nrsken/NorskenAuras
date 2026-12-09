@@ -337,7 +337,11 @@ local function ConformCheck(display, check, fill)
         return type(check.entries) == 'table'
     end
     local trigger = CDM:GetCheckTrigger(display, check.trigger)
-    local checks = trigger and CDM.ConditionChecks[trigger.Type]
+    -- A power trigger counted stacks in their own check until Value took any property
+    if fill and trigger and trigger.Type == 'power' and check.variable == 'stacks' then
+        check.variable = 'value'
+    end
+    local checks = trigger and CDM:GetTriggerChecks(trigger)
     local def = checks and checks[check.variable]
     if fill and def and def.talents then
         check.entries = {}

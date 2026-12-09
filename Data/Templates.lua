@@ -118,7 +118,7 @@ CDM.TRIGGER_TEMPLATES = {
     auraoverlay = { Type = 'auraoverlay', Source = 'cdm', Unit = 'player', OwnOnly = true, Slot = 0 },
     item        = { Type = 'item', Item = 'trinket1', HidePassive = true, ShowOn = 'always', ShowNotOwned = false },
     timer       = { Type = 'timer', Duration = 8 },
-    power       = { Type = 'power', Mode = 'bar' }, -- PowerType holds a number or a name, so its Conform fills it
+    power       = { Type = 'power', Mode = 'bar', Overflow = false }, -- PowerType holds a number or a name, so its Conform fills it
     viewerbar   = { Type = 'viewerbar' },
     cast        = { Type = 'cast', Casts = 'all', HoldTime = 0.5, ShowLatency = true },
     stat        = { Type = 'stat', Stat = 'haste' },

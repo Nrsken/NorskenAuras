@@ -7,6 +7,7 @@ local L = NRSKNUI.Libs.AL
 
 local GetPowerRegenForPowerType = GetPowerRegenForPowerType
 local GetUnitChargedPowerPoints = GetUnitChargedPowerPoints
+local GetCollapsingStarCost = GetCollapsingStarCost
 local UnitPowerDisplayMod = UnitPowerDisplayMod
 local UnitPartialPower = UnitPartialPower
 local UnitPowerMissing = UnitPowerMissing
@@ -26,11 +27,13 @@ local pairs = pairs
 
 local UnitStagger = UnitStagger
 
+local GetSpellMaxCumulativeAuraApplications = C_Spell.GetSpellMaxCumulativeAuraApplications
 local GetPlayerAuraBySpellID = C_UnitAuras.GetPlayerAuraBySpellID
 local GetSpecialization = C_SpecializationInfo.GetSpecialization
 local IsSpellKnown = C_SpellBook.IsSpellKnown
 local NewTimer = C_Timer.NewTimer
 
+local UnitPowerSpellIDs = Constants.UnitPowerSpellIDs
 local PowerType = Enum.PowerType
 
 local powerLayers = {} ---@type table<CDMLayer, CDMTrigger>
@@ -42,6 +45,13 @@ local MAELSTROM_WEAPON = 'maelstromWeapon'
 local MAELSTROM_WEAPON_AURA = 344179
 local RAGING_MAELSTROM = 384143
 
+-- Devourer's souls are Dark Heart's stacks, then Silence the Whispers in Void Metamorphosis
+local SOULS = 'souls'
+local VOID_METAMORPHOSIS = UnitPowerSpellIDs.VOID_METAMORPHOSIS_SPELL_ID
+local SILENCE_THE_WHISPERS = UnitPowerSpellIDs.SILENCE_THE_WHISPERS_SPELL_ID
+local DARK_HEART = UnitPowerSpellIDs.DARK_HEART_SPELL_ID
+local COLLAPSING_STAR = UnitPowerSpellIDs.COLLAPSING_STAR_PASSIVE_SPELL_ID
+
 -- Brewmaster Stagger against max health, as Blizzard's bar draws it
 local STAGGER = 'stagger'
 local STAGGER_MODERATE, STAGGER_HEAVY = 0.3, 0.6 -- STAGGER_STATES in MonkStaggerBar.lua, live
@@ -49,8 +59,18 @@ local STAGGER_MODERATE, STAGGER_HEAVY = 0.3, 0.6 -- STAGGER_STATES in MonkStagge
 -- These change with UNIT_AURA, never UNIT_POWER_*
 local AURA_POWER = {
     [MAELSTROM_WEAPON] = true,
+    [SOULS] = true,
     [STAGGER] = true,
 }
+
+-- These read plain, so Lua compares them and their conditions take any property
+CDM.PLAIN_POWER = {
+    [MAELSTROM_WEAPON] = true,
+    [SOULS] = true,
+    [STAGGER] = true,
+    [PowerType.Runes] = true,
+}
+local PLAIN_POWER = CDM.PLAIN_POWER
 
 -- What a power trigger can follow, 'primary' is whatever the current form or spec uses
 CDM.POWER_TYPES = {
@@ -65,6 +85,7 @@ CDM.POWER_TYPES = {
     { value = MAELSTROM_WEAPON,        text = L['Maelstrom Weapon'] },
     { value = PowerType.Insanity,      text = L['Insanity'] },
     { value = PowerType.Fury,          text = L['Fury'] },
+    { value = SOULS,                   text = L['Souls'] },
     { value = PowerType.ComboPoints,   text = L['Combo Points'] },
     { value = PowerType.HolyPower,     text = L['Holy Power'] },
     { value = PowerType.SoulShards,    text = L['Soul Shards'] },
@@ -102,6 +123,7 @@ local SPEC_RESOURCES = {
     [263] = MAELSTROM_WEAPON, -- Enhancement
     [268] = STAGGER, -- Brewmaster
     [269] = PowerType.Chi, -- Windwalker
+    [1480] = SOULS, -- Devourer
 }
 
 ---@return number|string resource a power type or a named one, 'primary' when there's nothing else
@@ -136,6 +158,20 @@ end
 local function MaelstromWeapon()
     local aura = GetPlayerAuraBySpellID(MAELSTROM_WEAPON_AURA)
     return aura and aura.applications or 0, IsSpellKnown(RAGING_MAELSTROM) and 10 or 5
+end
+
+-- The cost reads 0 outside Void Metamorphosis, so only meta returns one
+---@param overflow boolean in Void Metamorphosis, the stack cap is the max instead of the cost
+---@return number stacks, number max, number? cost what a Collapsing Star takes
+local function Souls(overflow)
+    if GetPlayerAuraBySpellID(VOID_METAMORPHOSIS) then
+        local aura = GetPlayerAuraBySpellID(SILENCE_THE_WHISPERS)
+        local cost = GetCollapsingStarCost()
+        local max = overflow and GetSpellMaxCumulativeAuraApplications(SILENCE_THE_WHISPERS) or cost
+        return aura and aura.applications or 0, max, cost
+    end
+    local aura = GetPlayerAuraBySpellID(DARK_HEART)
+    return aura and aura.applications or 0, GetSpellMaxCumulativeAuraApplications(DARK_HEART), nil
 end
 
 -- Split bars --
@@ -324,11 +360,14 @@ TriggerTypes.power = {
         layer.powerType = powerType
         layer.spellID, layer.baseSpellID = nil, nil
         layer.staggerBand = nil
+        layer.soulTick = nil
         powerLayers[layer] = trigger
         -- Only a Supercharged check reads the charged points, so nothing else pays for the table
         layer.readsCharged = CDM.CHARGED_POWER[powerType] and CDM:ConditionsUse(layer.owner.display, layer.index, 'charged') or nil
         if powerType == MAELSTROM_WEAPON then
             layer.max = select(2, MaelstromWeapon())
+        elseif powerType == SOULS then
+            layer.max = select(2, Souls(trigger.Overflow))
         elseif powerType == STAGGER then
             layer.max = UnitHealthMax('player')
         else
@@ -366,8 +405,9 @@ TriggerTypes.power = {
         if layer.owner.style.BarColorMode == 'power' and powerType ~= STAGGER then
             local runeColor = powerType == PowerType.Runes and specIndex and NRSKNUI.Colors.runes[specIndex]
             local maelstromColor = NRSKNUI.Colors.power[powerType == MAELSTROM_WEAPON and PowerType.Maelstrom]
+            local soulsColor = NRSKNUI.Colors.power[powerType == SOULS and 'SOULS']
             local powerColor = NRSKNUI.Colors.power[powerType]
-            local color = runeColor or maelstromColor or powerColor
+            local color = runeColor or maelstromColor or soulsColor or powerColor
             if color then
                 CDM:PaintBar(layer, { color:GetRGB() })
             end
@@ -403,15 +443,32 @@ TriggerTypes.power = {
             return
         end
 
-        if powerType == MAELSTROM_WEAPON then
-            local stacks, max = MaelstromWeapon()
+        if powerType == SOULS or powerType == MAELSTROM_WEAPON then
+            local stacks, max, cost
+            if powerType == SOULS then
+                stacks, max, cost = Souls(trigger.Overflow)
+            else
+                stacks, max = MaelstromWeapon()
+            end
             layer.value = stacks
             layer.max = max
+            layer.state.voidMeta = cost ~= nil
+            -- Overflow can carry the souls past the cost, the cast stays ready
+            layer.state.collapsingStar = cost ~= nil and stacks >= cost and IsSpellKnown(COLLAPSING_STAR)
 
             local fill = style.Inverse and max - stacks or stacks
             local sparkAlpha = (fill > 0 and fill < max) and 1 or 0
 
             CDM:SetLayerValue(layer, fill, max, sparkAlpha)
+
+            -- Where Collapsing Star is ready, while the bar runs past it
+            local tick = cost and cost < max and cost or nil
+            if tick ~= layer.soulTick then
+                layer.soulTick = tick
+                layer.autoTicks = tick and { tick / max } or nil
+                CDM:DrawTicks(layer)
+            end
+
             CDM:UpdateTexts(layer)
             return
         end
@@ -473,7 +530,7 @@ end
 local events = NRSKNUI:EmbedEvents({})
 
 -- A plain tick only moves the bar and its texts
--- Recharging and Maelstrom Weapon's Stacks feed conditions, so those run them too
+-- Recharging and a plain resource's value feed conditions, so those run them too
 local function OnPowerEvent(event)
     local powerTrigger = TriggerTypes.power
     local aura = event == 'UNIT_AURA'
@@ -484,7 +541,7 @@ local function OnPowerEvent(event)
             if event ~= 'UNIT_POWER_FREQUENT' and event ~= 'RUNE_POWER_UPDATE' and event ~= 'UNIT_POWER_POINT_CHARGE' and not aura then
                 powerTrigger.Resolve(layer, trigger)
             end
-            if layer.pipCount > 0 or layer.powerType == MAELSTROM_WEAPON then
+            if layer.pipCount > 0 or PLAIN_POWER[layer.powerType] then
                 CDM:UpdateLayer(layer)
             else
                 powerTrigger.Update(layer, layer.owner.style, trigger)
@@ -515,31 +572,42 @@ end
 
 -- Conditions --
 
--- The value can be secret, so only a %p text's curve compares it
--- Recharging and Supercharged are plain, Stacks only Maelstrom Weapon's
+---@param layer CDMLayer
+---@return number
+local function PlainPercent(layer)
+    local max = layer.max or 0
+    return max > 0 and (layer.value or 0) / max * 100 or 0
+end
+
+local ACTIVE = { type = 'bool', get = TriggerTypes.power.IsActive }
+
+local RECHARGING = {
+    type = 'bool',
+    get = function(layer, _, pip)
+        if pip then
+            return pip.recharging == true
+        end
+        return layer.state.recharging == true
+    end,
+}
+
+local WAITING = {
+    type = 'bool',
+    get = function(layer, _, pip)
+        if pip then
+            return pip.waiting == true
+        end
+        return layer.state.waiting == true
+    end,
+}
+
+-- A real power's value can be secret, so only a %p text's curve compares it
 CDM.ConditionChecks.power = {
-    active     = { type = 'bool', get = TriggerTypes.power.IsActive },
-    stacks     = { type = 'number', get = function(layer) return layer.powerType == MAELSTROM_WEAPON and layer.value or 0 end },
+    active     = ACTIVE,
     percent    = { type = 'number', curve = true },
     value      = { type = 'number', curve = true }, -- A percent of the max, so it waits for a plain max
-    recharging = {
-        type = 'bool',
-        get = function(layer, _, pip)
-            if pip then
-                return pip.recharging == true
-            end
-            return layer.state.recharging == true
-        end,
-    },
-    waiting    = {
-        type = 'bool',
-        get = function(layer, _, pip)
-            if pip then
-                return pip.waiting == true
-            end
-            return layer.state.waiting == true
-        end,
-    },
+    recharging = RECHARGING,
+    waiting    = WAITING,
     charged    = {
         type = 'bool',
         get = function(layer, _, pip)
@@ -551,8 +619,21 @@ CDM.ConditionChecks.power = {
     },
 }
 
+-- A plain resource compares in Lua, so its Value and Percent take any property
+CDM.ConditionChecks.plainPower = {
+    active     = ACTIVE,
+    percent    = { type = 'number', get = PlainPercent },
+    value      = { type = 'number', get = function(layer) return layer.value or 0 end },
+    recharging = RECHARGING,
+    waiting    = WAITING,
+    voidMeta   = { type = 'bool', get = function(layer) return layer.state.voidMeta == true end },
+    collapsingStar = { type = 'bool', get = function(layer) return layer.state.collapsingStar == true end },
+}
+
 -- Exports --
 
 CDM.MAELSTROM_WEAPON = MAELSTROM_WEAPON
 CDM.STAGGER = STAGGER
+CDM.SOULS = SOULS
 CDM.POWER_NAMES = POWER_NAMES
+CDM.PlainPowerPercent = PlainPercent

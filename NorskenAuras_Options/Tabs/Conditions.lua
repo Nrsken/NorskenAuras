@@ -48,6 +48,8 @@ local CHECK_ORDER = {
     'value',
     'count',
     'stacks',
+    'voidMeta',
+    'collapsingStar',
     'owned',
     'isCurrentSpec',
     'lootSpecID',
@@ -93,6 +95,8 @@ local CHECK_NAMES = {
     recharging = L['Recharging'],
     waiting = L['Waiting'],
     charged = L['Supercharged'],
+    voidMeta = L['In Void Metamorphosis'],
+    collapsingStar = L['Collapsing Star Ready'],
     noCharges = L['No Charges Left'],
     usable = L['Usable'],
     noPower = L['Not Enough Resources'],
@@ -390,7 +394,7 @@ end
 ---@return table? trigger, table? def
 local function CheckDef(display, check)
     local trigger = CDM:GetCheckTrigger(display, check.trigger)
-    local checks = trigger and CDM.ConditionChecks[trigger.Type]
+    local checks = trigger and CDM:GetTriggerChecks(trigger)
     return trigger, checks and checks[check.variable]
 end
 
@@ -425,13 +429,13 @@ end
 ---@param only table<string, boolean>? the checks allowed, on a group or beside a curve check
 ---@return table[] options, string? first
 local function CheckOptions(trigger, skipSecret, skipCurve, only)
-    local checks = trigger and CDM.ConditionChecks[trigger.Type]
+    local checks = trigger and CDM:GetTriggerChecks(trigger)
     local options, first = {}, nil
     for _, key in ipairs(CHECK_ORDER) do
         local def = checks and checks[key]
         if def and not (skipSecret and def.secret) and not (skipCurve and def.curve) and not (only and not only[key]) and not (key == 'missing' and not trigger.Placeholder)
-            and not (key == 'stacks' and trigger.Type == 'power' and trigger.PowerType ~= CDM.MAELSTROM_WEAPON)
             and not (key == 'charged' and not CDM.CHARGED_POWER[trigger.PowerType])
+            and not ((key == 'voidMeta' or key == 'collapsingStar') and trigger.PowerType ~= CDM.SOULS)
             and not (key == 'unitRole' and trigger.Event ~= 'unitDied')
             and not (key == 'bossFight' and trigger.Event == 'unitDied') then
             options[#options + 1] = { value = key, text = def.secret and AURA_CHECK_NAMES[key] or CHECK_NAMES[key] }

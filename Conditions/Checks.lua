@@ -16,6 +16,16 @@ local pairs = pairs
 ---@type table<string, table<string, CDMCheckDef>>
 CDM.ConditionChecks = {}
 
+---The checks a trigger offers, a power trigger on a resource that reads plain gets its own
+---@param trigger CDMTrigger
+---@return table<string, CDMCheckDef>?
+function CDM:GetTriggerChecks(trigger)
+    if trigger.Type == 'power' and self.PLAIN_POWER[trigger.PowerType] then
+        return self.ConditionChecks.plainPower
+    end
+    return self.ConditionChecks[trigger.Type]
+end
+
 CDM.ConditionChecks.global = {
     combat     = { type = 'bool', get = function() return NRSKNUI:InCombat() end },
     hasTarget  = { type = 'bool', get = function() return UnitExists('target') == true end },

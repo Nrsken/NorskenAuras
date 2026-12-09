@@ -26,7 +26,6 @@ local GetSpellCastCount = C_Spell.GetSpellCastCount
 local GetSpellCharges = C_Spell.GetSpellCharges
 
 local BindingProperty = Enum.DurationTextBindingProperty
-local PowerType = Enum.PowerType
 
 -- Number formats for value texts, each takes a secret (LocalizationDocumentation)
 local ABBREVIATORS = {
@@ -247,10 +246,9 @@ local function ValueOf(from, token, abbreviate, percent)
     local value
     if token == 'p' and percent then
         local powerType = from.powerType
-        -- These read plain, but a real power's percent can be secret, so the game scales that one
-        if powerType == CDM.MAELSTROM_WEAPON or powerType == CDM.STAGGER or powerType == PowerType.Runes then
-            local max = from.max or 0
-            return max > 0 and (from.value or 0) / max * 100 or 0
+        -- A real power's percent can be secret, so the game scales that one
+        if CDM.PLAIN_POWER[powerType] then
+            return CDM.PlainPowerPercent(from)
         end
         return UnitPowerPercent('player', powerType --[[@as Enum.PowerType]], false, CurveConstants.ScaleTo100)
     elseif token == 'p' then
@@ -316,7 +314,7 @@ local function UpdateText(text, from)
         end
 
         -- The curve takes the percent even when it's secret and gives back a usable color
-        if text.valueCurve and (from.powerType == CDM.MAELSTROM_WEAPON or from.powerType == CDM.STAGGER) then
+        if text.valueCurve and CDM.PLAIN_POWER[from.powerType] then
             text.fs:SetTextColor(text.valueCurve:Evaluate((from.value or 0) / (from.max or 1)):GetRGBA())
         elseif text.valueCurve and from.powerType then
             local color = UnitPowerPercent('player', from.powerType --[[@as Enum.PowerType]], false, text.valueCurve) --[[@as colorRGBA]]

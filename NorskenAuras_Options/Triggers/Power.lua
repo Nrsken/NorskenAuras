@@ -50,6 +50,17 @@ function TriggerRows.power(card, typeRow, display, trigger, id, apply)
             card:Rebuild()
         end,
     })
+    if trigger.PowerType == CDM.SOULS then
+        card:Row(rowH):Checkbox(L['Show Overflow'], {
+            width = 1,
+            tooltip = L['In Void Metamorphosis the bar fills to the most souls you can hold, not the Collapsing Star cost.'],
+            value = trigger.Overflow,
+            callback = function(checked)
+                trigger.Overflow = checked
+                apply(Apply.All)
+            end,
+        })
+    end
     if display.type ~= 'bar' or not CDM.SEGMENTED_POWER[trigger.PowerType] then return end
 
     local Power = Enum.PowerType

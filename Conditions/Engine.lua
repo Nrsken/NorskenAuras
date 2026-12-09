@@ -38,7 +38,7 @@ CDM.COMBINATIONS = { AND = true, OR = true }
 ---@return CDMCheckDef?
 local function CheckDef(display, check)
     local trigger = CDM:GetCheckTrigger(display, check.trigger)
-    local checks = trigger and CDM.ConditionChecks[trigger.Type]
+    local checks = trigger and CDM:GetTriggerChecks(trigger)
     return checks and checks[check.variable]
 end
 
@@ -92,7 +92,7 @@ local function Matches(check, display, frame, pip)
     end
 
     local trigger = CDM:GetCheckTrigger(display, check.trigger)
-    local checks = trigger and CDM.ConditionChecks[trigger.Type]
+    local checks = trigger and CDM:GetTriggerChecks(trigger)
     local def = checks and checks[check.variable]
     if not def or def.secret or def.curve then return nil end
 
