@@ -1,8 +1,8 @@
-# NorskenAuras v12.1.7.2 alpha
+# NorskenAuras v12.1.7.3 alpha
 
-## New
-- Add set parent to anchor so that anchoring a element to another frame inherits attributes such as alpha
-- Add NorskenAurasAPI for profile installer addons
+## Changes
+- Change the NorskenCDMAnchor to support ElvUI and EllesmereUI anchoring, e.g anchor player/targer unitframe to a class group
+- Texts moved into the global font and outline system
 
 ## Fixes
-- Fix secret error that can trigger with stagger if you enter loading screen while in combat
+- Fix sparks on bars overflowing when they are wider than 1px
