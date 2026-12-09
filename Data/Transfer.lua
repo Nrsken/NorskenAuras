@@ -391,6 +391,8 @@ function CDM:ConformDisplay(display, id)
     end
     if type(display.ParentFrame) ~= 'string' then
         display.ParentFrame = 'UIParent'
+    elseif display.ParentFrame == NRSKNUI.OLD_CDM_ANCHOR then
+        display.ParentFrame = NRSKNUI.CDM_ANCHOR
     end
     -- New displays start on, saves from before it existed stay as they were
     if type(display.anchorFrameParent) ~= 'boolean' then

@@ -787,7 +787,7 @@ function CDM:ApplyVisibility(id, frame)
         local loaded = frame.shown == true and (self.previewing or not frame.forceHidden)
         -- A placeholder keeps its slot open while the aura is missing
         local logic = frame.activeLayer ~= nil or frame.placeholder
-        group:SetChildVisible(id, loaded, self.previewing or logic, frame.standby == true)
+        group:SetChildVisible(id, loaded, self.previewing or logic)
         return
     end
 

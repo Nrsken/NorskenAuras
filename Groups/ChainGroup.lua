@@ -212,19 +212,9 @@ end
 ---@param self CDMChainGroup
 local function Resize(self)
     local grow = self.grow
-    -- With nothing loaded it takes the size its icons on standby will have
-    -- So a group a mount or vehicle hid still places the unit frames
-    local anyLoaded = false
-    for _, record in ipairs(self.order) do
-        if record.loaded then
-            anyLoaded = true
-            break
-        end
-    end
-
     local total, cross, count = 0, 0, 0
     for _, record in ipairs(self.order) do
-        if (anyLoaded and record.loaded) or (not anyLoaded and record.standby) then
+        if record.loaded then
             count = count + 1
             total = total + (grow.horizontal and record.width or record.height)
             cross = max(cross, grow.horizontal and record.height or record.width)
@@ -427,13 +417,12 @@ end
 ---@param key string
 ---@param loaded boolean
 ---@param logic boolean
----@param standby boolean hidden only by situational load conditions
-function ChainMixin:SetChildVisible(key, loaded, logic, standby)
+function ChainMixin:SetChildVisible(key, loaded, logic)
     local record = self.records[key]
     if not record then return end
     logic = loaded and logic
-    if record.loaded == loaded and record.logic == logic and record.standby == standby then return end
-    record.loaded, record.logic, record.standby = loaded, logic, standby
+    if record.loaded == loaded and record.logic == logic then return end
+    record.loaded, record.logic = loaded, logic
     -- Kept shown at zero size, a hidden slot drops every slot after it from the row
     record.child:SetShown(loaded)
     record.measure:SetShown(logic)
@@ -447,16 +436,6 @@ function ChainMixin:Remeasure()
         self:SetScript('OnUpdate', OnUpdate)
     end
     self.remeasureFrames = REMEASURE_FRAMES
-end
-
----Whether an icon is hidden only by situational load conditions, so it keeps its size hidden
----@return boolean
-function ChainMixin:OnStandby()
-    for _, record in ipairs(self.order) do
-        if record.standby then return true end
-    end
-
-    return false
 end
 
 ---Measure an aura button too, so the slot opens while the aura is up

@@ -13,8 +13,6 @@ local Reopen = Shared.Reopen
 local ScheduleAnchorUpdate = Shared.ScheduleAnchorUpdate
 local ShowGlobalSettings = Shared.ShowGlobalSettings
 
-local IsAddOnLoaded = C_AddOns.IsAddOnLoaded
-
 local BUTTON_HEIGHT = 32
 
 SharedPages:RegisterGlobalPage(GUI, NRSKNUI, ShowGlobalSettings)
@@ -38,21 +36,19 @@ local function BuildHomePage(page)
             end
         end,
     })
-    if IsAddOnLoaded('NorskenUI_UnitFrames') then
-        integration:Separator()
-        integration:Row(rowHL, 0):Slider(L['Minimum Unit Frame Gap'], {
-            width = 1,
-            min = 0,
-            max = 600,
-            step = 1,
-            value = CDM.db.AnchorMinWidth,
-            tooltip = L['Unit frames anchored to your cooldowns stay at least this far apart, even when only a few cooldowns show.'],
-            callback = function(value)
-                CDM.db.AnchorMinWidth = value
-                ScheduleAnchorUpdate()
-            end,
-        })
-    end
+    integration:Separator()
+    integration:Row(rowHL, 0):Slider(L['Minimum Unit Frame Gap'], {
+        width = 1,
+        min = 0,
+        max = 600,
+        step = 1,
+        value = CDM.db.AnchorMinWidth,
+        tooltip = L['Unit frames anchored to your cooldowns stay at least this far apart, even when only a few cooldowns show.'],
+        callback = function(value)
+            CDM.db.AnchorMinWidth = value
+            ScheduleAnchorUpdate()
+        end,
+    })
 
     local anchors = NRSKNUI:GetAnchorsSettings()
     page:Card(L['Moving Displays'], 'all'):Row(rowH):Checkbox(L['Nudge With Arrow Keys'], {

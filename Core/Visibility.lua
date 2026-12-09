@@ -264,9 +264,6 @@ local function AnnounceLayout(self)
     end
 end
 
--- Reused by the full pass, the icons hidden only by situational load conditions
-local standbyIcons = {} ---@type table<string, true>
-
 ---Show what's loaded, only what's previewed while the options are open
 ---Hidden displays stop updating
 ---@param changedOnly boolean? rebuild only what just loaded, a display that stayed is current
@@ -274,15 +271,12 @@ function CDM:RefreshLoad(changedOnly)
     local previewing = self.previewing
     local displayShown = self.displayShown
     wipe(displayShown)
-    wipe(standbyIcons)
     for id, display in pairs(self.db.Displays) do
         if self.icons[id] or display.type == 'auragroup' then
             if previewing then
                 displayShown[id] = self:IsPreviewed(id)
             else
-                local state = self:GetLoadState(id)
-                displayShown[id] = state == 'loaded'
-                standbyIcons[id] = state == 'standby' or nil
+                displayShown[id] = self:GetLoadState(id) == 'loaded'
             end
         end
     end
@@ -290,9 +284,7 @@ function CDM:RefreshLoad(changedOnly)
 
     for id, frame in pairs(self.icons) do
         frame.known = self:IsDisplayKnown(frame.display)
-        local standby = standbyIcons[id] == true
-        if not changedOnly or (frame.shown == true) ~= displayShown[id] or (frame.standby == true) ~= standby then
-            frame.standby = standby
+        if not changedOnly or (frame.shown == true) ~= displayShown[id] then
             ShowIcon(self, id, frame, displayShown[id])
         end
     end
@@ -318,20 +310,16 @@ local function RecheckLoad(self)
     local displayShown = self.displayShown
     local flipped, groupFlipped = false, false
     for id in pairs(recheck) do
-        local state = self:GetLoadState(id)
-        local loaded = state == 'loaded'
-        local frame = self.icons[id]
-        if frame then
-            local standby = state == 'standby'
-            if loaded ~= displayShown[id] or (frame.standby == true) ~= standby then
-                displayShown[id] = loaded
-                frame.standby = standby
-                flipped = true
-                ShowIcon(self, id, frame, loaded)
-            end
-        elseif loaded ~= displayShown[id] then
+        local loaded = self:GetLoadState(id) == 'loaded'
+        if loaded ~= displayShown[id] then
             displayShown[id] = loaded
-            flipped, groupFlipped = true, true
+            flipped = true
+            local frame = self.icons[id]
+            if frame then
+                ShowIcon(self, id, frame, loaded)
+            else
+                groupFlipped = true
+            end
         end
     end
     wipe(recheck)

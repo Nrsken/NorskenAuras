@@ -25,7 +25,6 @@
 ---@field style NorskenCore.IconStyle|CDMBarStyle its display's Style
 ---@field display CDMDisplay the saved display it's built from, stale once released (id nil)
 ---@field shown boolean loaded or previewed
----@field standby boolean? hidden only by situational load conditions, never while previewing
 ---@field groupId string?
 ---@field placeholder boolean? a lone aura showing its placeholder, which holds its place while the aura is missing
 ---@field fitsText boolean? a text display the engine sizes to its text
@@ -242,7 +241,6 @@
 ---@field height number
 ---@field loaded boolean? the icon is loaded or previewed
 ---@field logic boolean? a trigger Lua can see is on show
----@field standby boolean? hidden only by situational load conditions, sizes a group with nothing loaded
 
 -- Triggers --
 

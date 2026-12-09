@@ -194,12 +194,12 @@ end
 
 -- Reused on every call, at each combat end and layout change
 local holders = {} ---@type string[]
-local shown = {} ---@type table<string, Frame>
+local loaded = {} ---@type table<string, Frame>
 local standby = {} ---@type table<string, Frame>
 
----The groups holding the unit frame anchor roles, the first shown in tree order wins
+---The groups holding the unit frame anchor roles, the first loaded in tree order wins
 ---One hidden only by situational load conditions keeps its role, so the unit frames stay put
----@return Frame? primary, Frame? secondary
+---@return Frame? primary, Frame? secondary, number minWidth
 function CDM:GetAnchorGroups()
     -- Only the few groups holding a role, never the whole tree
     wipe(holders)
@@ -210,28 +210,25 @@ function CDM:GetAnchorGroups()
     end
     sort(holders, self.TreeBefore)
 
-    wipe(shown)
+    wipe(loaded)
     wipe(standby)
     for _, id in ipairs(holders) do
         local role = self:Get(id).UFAnchor
-        local container = self.containers[id]
-        if container:IsShown() then
-            shown[role] = shown[role] or container
-        -- Only a chain keeps its size while hidden, sized from its icons on standby
-        elseif container.order and not standby[role] then
-            ---@cast container CDMChainGroup
-            if container:OnStandby() then
-                standby[role] = container
-            end
+        local state = self:GetLoadState(id)
+        if state == 'loaded' then
+            loaded[role] = loaded[role] or self.containers[id]
+        elseif state == 'standby' then
+            standby[role] = standby[role] or self.containers[id]
         end
     end
 
-    local primary = shown.primary or standby.primary
-    local secondary = shown.secondary or standby.secondary
+    local primary = loaded.primary or standby.primary
+    local secondary = loaded.secondary or standby.secondary
+    local minWidth = self.db.AnchorMinWidth
 
     if not primary then
-        return secondary -- A lone secondary takes the primary role
+        return secondary, nil, minWidth -- A lone secondary takes the primary role
     end
 
-    return primary, secondary
+    return primary, secondary, minWidth
 end

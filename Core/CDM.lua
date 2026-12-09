@@ -160,6 +160,7 @@ function CDM:OnEnable()
     NRSKNUI.AuraTriggers.RegisterCallback(self, 'Invalidated', function() self:ReapplyAuraTriggers() end)
 
     self:ApplySettings(Apply.All)
+    NRSKNUI:SetCDMAnchorProvider(function() return self:GetAnchorGroups() end)
 
     -- Windows close in combat, so shared changes never pile up in the queue
     self:RegisterMessage('NRSKNUI_SHARED_SETTINGS_CHANGED', function(_, part)
@@ -175,6 +176,7 @@ function CDM:OnEnable()
 end
 
 function CDM:OnDisable()
+    NRSKNUI:SetCDMAnchorProvider(nil)
     self:SetBlizzardViewers(false)
 
     self:UnregisterTriggerEvents()
