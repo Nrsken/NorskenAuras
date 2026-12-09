@@ -212,6 +212,9 @@ local function ConformLook(display)
     end
     NRSKNUI:ConformTable(display, { Style = CDM.STYLE_TEMPLATES[display.type] })
     NRSKNUI:ConformSubRegions(display.SubRegions)
+    -- A text still holding the Use Global Font checkbox (until 2026-12) moves to Global
+    NRSKNUI:UpgradeFontSettings(display.Style, {}, NRSKNUI.GlobalFontWasOff)
+    NRSKNUI:UpgradeFontSettings(display.SubRegions, {}, NRSKNUI.GlobalFontWasOff)
     for _, element in ipairs(display.SubRegions) do
         -- A glow errors on a type it doesn't know and an import can carry a zero speed
         if element.type == 'glow' then

@@ -10,6 +10,7 @@
 ---@field AnchorMinWidth number
 ---@field TrinketBlacklist table<number, true> trinkets whose on-use isn't worth tracking
 ---@field Version number
+---@field OutlinesFollowGlobal boolean
 ---@field Displays table<string, CDMDisplay> by 'cdm:N' key
 ---@field BrokenDisplays CDMSetAside[] set aside at login, see CDM.lua's SetAsideBroken
 ---@field SidebarCollapsed table<string, table<string, true>> by page, then section key

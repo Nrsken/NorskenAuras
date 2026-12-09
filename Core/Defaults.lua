@@ -8,6 +8,7 @@ NRSKNUI.Defaults = {
         AnchorMinWidth = 230,
         TrinketBlacklist = {}, -- [itemID] = true, trinkets whose on-use isn't worth tracking
         Version = 0,
+        OutlinesFollowGlobal = false, -- Set once the texts' outlines moved onto Global
         Displays = {}, -- 'cdm:N' keys, user data only
         BrokenDisplays = {}, -- Saved displays no repair could save, kept for a bug report
         SidebarCollapsed = { ['*'] = {} }, -- [page][section key] = true

@@ -119,6 +119,15 @@ local function SetAsideBroken(displays, aside)
     end
 end
 
+-- Texts upgraded before outlines could follow Global kept one that looks the same
+---@param text table
+local function FollowGlobalOutline(text)
+    local global = NRSKNUI:ResolveFlags(NRSKNUI.GLOBAL_MEDIA)
+    if NRSKNUI:ResolveFlags(text.FontOutline) == global then
+        text.FontOutline = NRSKNUI.GLOBAL_MEDIA
+    end
+end
+
 function CDM:OnInitialize()
     self.db = NRSKNUI.db.global
     if self.db.Version == 0 then
@@ -129,6 +138,22 @@ function CDM:OnInitialize()
     RepairTree(self.db.Displays)
     SetAsideBroken(self.db.Displays, self.db.BrokenDisplays)
     self:EnsureUids()
+    if not self.db.OutlinesFollowGlobal then
+        for _, display in pairs(self.db.Displays) do
+            if display.Style and display.Style.TimerText then
+                FollowGlobalOutline(display.Style.TimerText)
+            end
+            if display.SubRegions then
+                for _, element in ipairs(display.SubRegions) do
+                    if element.type == 'text' then
+                        FollowGlobalOutline(element)
+                    end
+                end
+            end
+        end
+        self.db.OutlinesFollowGlobal = true
+    end
+
     self.icons = {} ---@type table<string, CDMIcon>
     self.containers = {} ---@type table<string, Frame|NorskenCore.DynamicGroup>
     self.displayShown = {} ---@type table<string, boolean>
