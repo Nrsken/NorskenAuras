@@ -847,6 +847,7 @@ end
 
 *    local state, err = NorskenAurasAPI:CheckImport(importString) -- 'new', 'update' or 'current'
 *    NorskenAurasAPI:ImportDisplay(importString, state == 'new' and 'copy' or 'update')
+*    NorskenAurasAPI:HasDisplay(uid) -- True while the display with the root's uid is still here
 
 * An update takes what the import page ticks by default, so the user's own size and position stay.
 ]]
@@ -900,4 +901,11 @@ function NorskenAurasAPI:ImportDisplay(importString, mode)
         CDM:ApplySettings(Apply.All)
     end)
     return true
+end
+
+---Whether a display with this uid is here, without decoding a string
+---@param uid string
+---@return boolean
+function NorskenAurasAPI:HasDisplay(uid)
+    return CDM:GetByUid(uid) ~= nil
 end
