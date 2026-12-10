@@ -93,5 +93,11 @@ L['Trigger'] = true
 
 -- CDM Cooldown Manager
 L['Cooldown Manager'] = true
+L['%s and %s'] = true
 L["Blizzard's Cooldown Manager hides %s, so their charges can read wrong. Add them and reload?"] = true
 L['Add and Reload'] = true
+L['Edit Mode hides %s, so charges of %s can read wrong. Set its Visibility to Always and reload? It stays invisible.'] = true
+L['Edit Mode hides %s, so charges of %s can read wrong. Copy your preset layout, then set its Visibility to Always.'] = true
+L['Edit Mode hides %s, so charges of %s can read wrong. Set their Visibility to Always and reload? They stay invisible.'] = true
+L['Edit Mode hides %s, so charges of %s can read wrong. Copy your preset layout, then set their Visibility to Always.'] = true
+L['Set and Reload'] = true

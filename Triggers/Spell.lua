@@ -9,6 +9,7 @@ local PREVIEW_LENGTH = CDM.PREVIEW_LENGTH
 local GCD_SPELL = NRSKNUI.GCD_SPELL
 local L = NRSKNUI.Libs.AL
 
+local CooldownViewerSettings = CooldownViewerSettings
 local hooksecurefunc = hooksecurefunc
 local issecretvalue = issecretvalue
 local CreateFrame = CreateFrame
@@ -18,6 +19,7 @@ local ipairs = ipairs
 local select = select
 local pairs = pairs
 local type = type
+local _G = _G
 
 local IsSpellOverlayed = C_SpellActivationOverlay.IsSpellOverlayed
 local GetSpellCooldownDuration = C_Spell.GetSpellCooldownDuration
@@ -33,7 +35,10 @@ local IsSpellKnown = C_SpellBook.IsSpellKnown
 local IsSpellUsable = C_Spell.IsSpellUsable
 
 local GLOBAL_RECOVERY_CATEGORY = Constants.SpellCooldownConsts.GLOBAL_RECOVERY_CATEGORY
+local VisibleHidden = Enum.CooldownViewerVisibleSetting.Hidden
+local Essential = Enum.CooldownViewerCategory.Essential
 local RealTime = Enum.DurationTimeModifier.RealTime
+local Utility = Enum.CooldownViewerCategory.Utility
 
 local inCooldownEvent = false
 local gcdEnds = 0               -- Steps each time a GCD ends
@@ -79,6 +84,7 @@ end
 -- Blizzard's viewer reads the secret currentCharges and leaves a plain wasSetFromCharges
 -- Shadow Dance needs it, in its buff a charge left and none read alike (CooldownViewer.lua)
 local CHARGE_VIEWERS = { 'EssentialCooldownViewer', 'UtilityCooldownViewer' }
+local VIEWER_OF = { [Essential] = CHARGE_VIEWERS[1], [Utility] = CHARGE_VIEWERS[2] }
 local hookedItems = {} ---@type table<CDMChargeItem, true>
 local chargeLayers = {} ---@type table<CDMLayer, true> layers reading a viewer item's verdict
 
@@ -130,18 +136,43 @@ local function ChargesLeft(layer)
     return fromCharges
 end
 
----Loaded charge spells whose Cooldown Manager entry is hidden, so they get no verdict
----@return table<number, number> untracked cooldownID to spellID
-function CDM:GetUntrackedChargeSpells()
+-- The viewer whose layout category shows the spell, as one spell can have several entries
+---@param layer CDMLayer
+---@param cooldownInfoByID table<number, CooldownViewerCooldown>
+---@return string? viewer nil when every entry is hidden
+local function LayoutViewer(layer, cooldownInfoByID)
+    for _, info in pairs(cooldownInfoByID) do
+        local spellID = info.spellID
+        local viewer = VIEWER_OF[info.category]
+        if viewer and (spellID == layer.baseSpellID or spellID == layer.spellID or info.overrideSpellID == layer.spellID) then
+            return viewer
+        end
+    end
+end
+
+---Loaded charge spells Blizzard gives no verdict for, read off the built layout
+---as the icons can come later and a rebuild from our code taints
+---@return table<number, number> untracked cooldownID to spellID, its entries all hidden
+---@return table<string, table<number, true>> hiddenViewers viewers set Hidden, to their spells
+function CDM:GetChargeTrackingGaps()
     local untracked = {} ---@type table<number, number>
+    local hiddenViewers = {} ---@type table<string, table<number, true>>
+    local cooldownInfoByID = CooldownViewerSettings:GetDataProvider():GetDisplayData().cooldownInfoByID
     for layer in pairs(chargeLayers) do
         local spellID = layer.spellID
         local cooldownID = ChargeCooldownID(layer)
-        if spellID and cooldownID and self:GetLoadState(layer.owner.id) == 'loaded' and not ChargeItem(layer) then
-            untracked[cooldownID] = spellID
+        if spellID and cooldownID and self:GetLoadState(layer.owner.id) == 'loaded' then
+            local viewer = LayoutViewer(layer, cooldownInfoByID)
+            if not viewer then
+                untracked[cooldownID] = spellID
+            elseif _G[viewer].visibleSetting == VisibleHidden then
+                -- A hidden viewer never builds its icons
+                hiddenViewers[viewer] = hiddenViewers[viewer] or {}
+                hiddenViewers[viewer][spellID] = true
+            end
         end
     end
-    return untracked
+    return untracked, hiddenViewers
 end
 
 -- A zero duration, as texts keep counting the last one they were given

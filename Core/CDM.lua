@@ -196,7 +196,10 @@ function CDM:OnEnable()
     -- Talents and spells settle by the first world entry
     NRSKNUI:RegisterEvent('PLAYER_ENTERING_WORLD', function()
         NRSKNUI:UnregisterEvent('PLAYER_ENTERING_WORLD')
-        NRSKNUI:RunWhenSafe(function() self:ApplySettings(Apply.All) end)
+        NRSKNUI:RunWhenSafe(function()
+            self:ApplySettings(Apply.All)
+            self:CheckChargeTrackingOnce()
+        end)
     end)
 end
 
