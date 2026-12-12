@@ -1,8 +1,8 @@
-# NorskenAuras v12.1.7.3 alpha
+# NorskenAuras v12.1.7.4 alpha
+
+## New
+- Add Devourer DH souls as power
+- Missing charge spells in CDM auto add + reload prompt popup
 
 ## Changes
-- Change the NorskenCDMAnchor to support ElvUI and EllesmereUI anchoring, e.g anchor player/targer unitframe to a class group
-- Texts moved into the global font and outline system
-
-## Fixes
-- Fix sparks on bars overflowing when they are wider than 1px
+- When EUI or SkironCooldownManager are loaded, NorskenAuras no longer hides blizzard CDM
