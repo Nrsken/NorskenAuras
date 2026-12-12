@@ -24,6 +24,7 @@ local pairs = pairs
 local next = next
 local _G = _G
 
+local IsAddOnLoaded = C_AddOns.IsAddOnLoaded
 local SaveLayouts = C_EditMode.SaveLayouts
 local GetSpellName = C_Spell.GetSpellName
 local GetLayouts = C_EditMode.GetLayouts
@@ -125,11 +126,21 @@ local function ApplyViewerVisibility(viewer)
     end
 end
 
+-- Their icons are Blizzard's, so fading the viewers would fade them too
+local function ViewersSkinned()
+    for _, addon in ipairs(NRSKNUI.VIEWER_SKIN_ADDONS) do
+        if IsAddOnLoaded(addon) then
+            return true
+        end
+    end
+    return false
+end
+
 ---Fade Blizzard's Cooldown Manager out while ours runs and back in when it stops
 ---It keeps running, as tracked bars and charge state are only readable off it
 ---@param hide boolean
 function CDM:SetBlizzardViewers(hide)
-    hideViewers = hide
+    hideViewers = hide and not ViewersSkinned()
 
     NRSKNUI:RunWhenSafe(function()
         SetCVar('cooldownViewerEnabled', '1')
