@@ -136,6 +136,8 @@ L['Keeps the bar as wide as the group you pick. Class Primary and Class Secondar
 L['Attach'] = true
 L['Sticks the bar to the group, and Y Offset sets the gap between them. Width Only leaves the bar where you put it.'] = true
 L['Width Only'] = true
+L['Minimum Width'] = true
+L['The bar never gets narrower than this, even when the group does. 0 turns it off.'] = true
 L['Class Primary'] = true
 L['Class Secondary'] = true
 L["No group has an Anchor Role yet. Pick one on a dynamic group's Group tab."] = true

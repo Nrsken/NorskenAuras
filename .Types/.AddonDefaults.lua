@@ -35,6 +35,7 @@
 -- One class for every type, the fields a type doesn't use stay nil (Data/Store.lua)
 ---@class CDMPosition : NorskenCore.Position
 ---@field MatchYOffset number a bar's distance from the group it's attached to
+---@field MatchMinWidth number the narrowest a bar matching a group gets, 0 for no minimum
 
 ---@class CDMDisplay : NorskenCore.AuraGroupSettings, NorskenCore.PositionedSettings
 ---@field type 'icon'|'bar'|'text'|'group'|'dynamicgroup'|'auragroup'

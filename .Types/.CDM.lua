@@ -9,6 +9,7 @@
 ---@class CDMPlaced : Frame
 ---@field conditionX number? added to Position.XOffset
 ---@field conditionY number? added to Position.YOffset
+---@field span CDMRowSpan? what a bar with a minimum width hangs off at a chained row
 
 ---@class CDMIcon : CDMPlaced
 ---@field id string?
@@ -217,6 +218,14 @@
 ---@field top number
 ---@field width number
 
+-- The wider of a chained row and one bar's minimum width
+---@class CDMRowSpan : Frame
+---@field group CDMChainGroup? the row it spans, nil while its bar uses none
+---@field minWidth number
+---@field topLeft Frame the row's corner
+---@field bottomRight Frame the row's other corner
+---@field block Frame as wide as the minimum and the row's trailing spacing
+
 ---@class CDMChainGroup : Frame
 ---@field isChain true
 ---@field chain Frame what the engine resizes; its only children are the slots
@@ -230,6 +239,7 @@
 ---@field config CDMLayout its display's Layout
 ---@field grow CDMChainGrow its Layout's grow
 ---@field spare Frame[]
+---@field spans table<CDMRowSpan, true>
 
 ---One grow of CDM.CHAIN_GROWS (Groups/ChainGroup.lua)
 ---@class CDMChainGrow

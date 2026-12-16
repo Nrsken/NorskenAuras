@@ -161,6 +161,7 @@ function CDM:Release(id)
     if frame then
         self:UnwatchIcon(frame)
         DetachFromGroup(frame)
+        self:DropSpan(frame)
         self:ReleaseIcon(frame)
         self.icons[id] = nil
         self.matchedBars[id] = nil

@@ -2,6 +2,7 @@
 local NRSKNUI = _G.NorskenAuras
 ---@class CDMModule
 local CDM = NRSKNUI:GetModule('CDM')
+local CenterOffset = NRSKNUI.Pixel.CenterOffset
 local ToTenths = NRSKNUI.Pixel.ToTenths
 local Apply = NRSKNUI.Enum.Apply
 local Anchors = NRSKNUI.Anchors
@@ -13,6 +14,7 @@ Also keeps a display in place on screen when it moves to another group
 ]]
 
 local scrubsecretvalues = scrubsecretvalues
+local strfind = string.find
 local UIParent = UIParent
 local sort = table.sort
 local wipe = table.wipe
@@ -141,7 +143,21 @@ end
 ---@return number? width nil for a bar at its own
 function CDM:GetMatchedWidth(display)
     local row = MatchedRow(display)
-    return row and row.width
+    return row and max(row.width, display.Position.MatchMinWidth)
+end
+
+---Where a bar wider than its row starts from the row's left edge, it grows as the row does
+---@param point string the group's resolved anchor
+---@param rowWidth number
+---@param width number
+---@return number
+function CDM.WideStart(point, rowWidth, width)
+    if strfind(point, 'LEFT') then
+        return 0
+    elseif strfind(point, 'RIGHT') then
+        return rowWidth - width
+    end
+    return CenterOffset(rowWidth, width)
 end
 
 ---Whether a bar sits on its group right now, not on a class where no group holds its role
@@ -176,6 +192,7 @@ function CDM:Place(frame, id, display, point)
     ---@cast frame CDMPlaced
     local extraX, extraY = frame.conditionX or 0, frame.conditionY or 0 -- Offset conditions, never saved
 
+    self:DropSpan(frame)
     self.matchedBars[id] = display.MatchWidth
     local groupId = display.MatchWidth and MatchedGroup(display)
     if groupId then
@@ -197,7 +214,8 @@ function CDM:Place(frame, id, display, point)
             frame:SetParent(parent and self.containers[display.parent] or UIParent)
             frame:ClearAllPoints()
 
-            if first and last then
+            local minWidth = position.MatchMinWidth
+            if first and last and (matched.isChain or not row or row.width >= minWidth) then
                 local padX, padY = 0, 0
                 if matched.isChain then
                     ---@cast matched CDMChainGroup
@@ -207,13 +225,24 @@ function CDM:Place(frame, id, display, point)
                     elseif not above then
                         padY = matched.config.Spacing
                     end
+                    if minWidth > 0 then
+                        first = matched:UseSpan(frame, minWidth)
+                        last = first
+                    end
                 end
                 -- Anchored to the group's end icons so the bar stretches with them
                 frame:NCSetPoint(edge .. 'LEFT', first, groupEdge .. 'LEFT', extraX, y + padY)
                 frame:NCSetPoint(edge .. 'RIGHT', last, groupEdge .. 'RIGHT', extraX - padX, y + padY)
             else
                 ---@cast row -nil
-                frame:NCSetGridPoint(edge .. 'LEFT', UIParent, 'BOTTOMLEFT', row.left + extraX, (above and row.top or row.bottom) + y)
+                local point = matched:GetResolvedAnchor(self:Get(groupId).Layout.Grow)
+                ---@cast point -nil
+                local x = extraX + CDM.WideStart(point, row.width, max(row.width, minWidth))
+                if first then
+                    frame:NCSetPoint(edge .. 'LEFT', first, groupEdge .. 'LEFT', x, y)
+                else
+                    frame:NCSetGridPoint(edge .. 'LEFT', UIParent, 'BOTTOMLEFT', row.left + x, (above and row.top or row.bottom) + y)
+                end
             end
 
             frame:SetFrameStrata(display.Strata or matched:GetFrameStrata())

@@ -6,6 +6,7 @@ local Pixel = NRSKNUI.Pixel
 
 local CreateFrame = CreateFrame
 local tremove = table.remove
+local strfind = string.find
 local UIParent = UIParent
 local floor = math.floor
 local sort = table.sort
@@ -75,6 +76,9 @@ local function OnUpdate(self)
         end
     end
     Measure(self.chain)
+    for span in pairs(self.spans) do
+        Measure(span)
+    end
 
     self.remeasureFrames = self.remeasureFrames - 1
     if self.remeasureFrames > 0 then return end
@@ -119,6 +123,35 @@ local function Padding(self)
     return 0, spacing
 end
 
+-- The spans around the row, without a width the engine measures them like the row
+---@param self CDMChainGroup
+---@param rowWidth number?
+---@param rowHeight number?
+local function PlaceSpans(self, rowWidth, rowHeight)
+    local point = self:GetResolvedAnchor(self.config.Grow)
+    local padX = Padding(self)
+    -- As tall as the group, so its bars stay put when the last icon in the row goes
+    local height = self.grow.horizontal and max(self.cross, 0.001) or 0.001
+
+    for span in pairs(self.spans) do
+        -- The row ends in its spacing, so the minimum does too
+        local minWidth = span.minWidth + padX
+        span:ClearAllPoints()
+        if rowWidth and rowHeight then
+            local width = max(rowWidth, minWidth)
+            local edge = strfind(point, 'TOP') and 'TOPLEFT' or strfind(point, 'BOTTOM') and 'BOTTOMLEFT' or 'LEFT'
+            span:SetSize(width, max(rowHeight, height))
+            span:SetPoint(edge, self.chain, edge, CDM.WideStart(point, rowWidth, width), 0)
+        else
+            -- Pinned at the spot the row grows from, so the wider of the two decides
+            span:SetPoint(point, self.chain, point)
+            span.block:SetSize(minWidth, height)
+            span.block:ClearAllPoints()
+            span.block:SetPoint(point, self.chain, point)
+        end
+    end
+end
+
 -- Lua sizes the row unless a slot sizes itself, then the engine measures it
 -- A frame never on screen measures empty, so the engine never measures what Lua knows
 ---@param self CDMChainGroup
@@ -128,6 +161,7 @@ local function SizeChain(self)
     local along, cross = 0, 0.001
     for _, record in ipairs(self.order) do
         if SizesItself(record) then
+            PlaceSpans(self)
             self:Remeasure()
             return
         end
@@ -141,8 +175,10 @@ local function SizeChain(self)
     along = max(along, 0.001)
     if horizontal then
         self.chain:SetSize(along, cross)
+        PlaceSpans(self, along, cross)
     else
         self.chain:SetSize(cross, along)
+        PlaceSpans(self, cross, along)
     end
 end
 
@@ -456,6 +492,44 @@ function ChainMixin:WatchAuraButton(key, button)
     SizeChain(self)
 end
 
+---What a bar with a minimum width hangs its ends off, the wider of the row and that minimum
+---@param bar CDMPlaced
+---@param minWidth number
+---@return CDMRowSpan
+function ChainMixin:UseSpan(bar, minWidth)
+    local span = bar.span
+    if not span then
+        -- A plain frame until its parts are on it below
+        span = CreateFrame('Frame', nil, self) --[[@as CDMRowSpan]]
+        span:SetSize(0.001, 0.001)
+        span.topLeft = CreateFrame('Frame', nil, span)
+        span.topLeft:SetSize(0.001, 0.001)
+        span.bottomRight = CreateFrame('Frame', nil, span)
+        span.bottomRight:SetSize(0.001, 0.001)
+        span.block = CreateFrame('Frame', nil, span)
+        bar.span = span
+    end
+
+    span.group, span.minWidth = self, minWidth
+    span:SetParent(self)
+    span.topLeft:ClearAllPoints()
+    span.topLeft:SetPoint('TOPLEFT', self.chain, 'TOPLEFT')
+    span.bottomRight:ClearAllPoints()
+    span.bottomRight:SetPoint('BOTTOMRIGHT', self.chain, 'BOTTOMRIGHT')
+    self.spans[span] = true
+    SizeChain(self)
+    return span
+end
+
+---Stop measuring a bar's span, which keeps it for its next row
+---@param bar CDMPlaced
+function CDM:DropSpan(bar)
+    local span = bar.span
+    if not (span and span.group) then return end
+    span.group.spans[span] = nil
+    span.group = nil
+end
+
 ---A chained dynamic group for every grow but Grid, laid out by its first SetConfig
 ---@return CDMChainGroup
 function CDM:CreateChainGroup()
@@ -468,6 +542,7 @@ function CDM:CreateChainGroup()
     group.records = {}
     group.order = {}
     group.spare = {}
+    group.spans = {}
     group.extent = 1
     group.cross = 0
     group.remeasureFrames = 0

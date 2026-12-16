@@ -135,6 +135,8 @@ L['Keeps the bar as wide as the group you pick. Class Primary and Class Secondar
 L['Attach'] = "Anheften"
 L['Sticks the bar to the group, and Y Offset sets the gap between them. Width Only leaves the bar where you put it.'] = "Heftet die Leiste an die Gruppe, der Y-Versatz bestimmt den Abstand dazwischen. Nur Breite lässt die Leiste dort, wo du sie platziert hast."
 L['Width Only'] = "Nur Breite"
+L['Minimum Width'] = "Mindestbreite"
+L['The bar never gets narrower than this, even when the group does. 0 turns it off.'] = "Die Leiste wird nie schmaler als dieser Wert, auch wenn die Gruppe schmaler wird. 0 schaltet es aus."
 L['Class Primary'] = "Klasse: Primär"
 L['Class Secondary'] = "Klasse: Sekundär"
 L["No group has an Anchor Role yet. Pick one on a dynamic group's Group tab."] = "Noch keine Gruppe hat eine Ankerrolle. Wähle eine im Gruppe-Tab einer dynamischen Gruppe."

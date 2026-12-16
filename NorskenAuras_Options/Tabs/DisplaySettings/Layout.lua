@@ -154,6 +154,22 @@ local function PositionAndSize(card, page, style, set, mixed, displays, apply, m
             mixed = matched({ 'MatchSide' }, 'BELOW'),
             callback = function(value) match('MatchSide', value) end,
         })
+        card:Row(rowH):Slider(L['Minimum Width'], {
+            width = 1,
+            conditions = { matchedGroup },
+            tooltip = L['The bar never gets narrower than this, even when the group does. 0 turns it off.'],
+            min = 0,
+            max = maxSize,
+            step = 1,
+            value = bars[1].Position.MatchMinWidth,
+            mixed = matched({ 'Position', 'MatchMinWidth' }),
+            callback = function(value)
+                for _, bar in ipairs(bars) do
+                    bar.Position.MatchMinWidth = value
+                end
+                apply(Apply.Layout)
+            end,
+        })
         card:Separator(nil, { inSection = true })
     end
 
