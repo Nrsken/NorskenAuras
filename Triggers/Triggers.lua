@@ -521,6 +521,18 @@ function CDM:ResolveTriggers(frame, display)
     end
 end
 
+---Whether the game points a trigger elsewhere now than its last resolve left it
+---@param frame CDMIcon
+---@param display CDMDisplay
+---@return boolean
+function CDM:IsDisplayStale(frame, display)
+    for i, trigger in ipairs(display.Triggers) do
+        local isStale = self.TriggerTypes[trigger.Type].IsStale
+        if isStale and isStale(frame.layers[i], trigger) then return true end
+    end
+    return false
+end
+
 ---Spell and timer triggers on a base spell or all, an override never changes what loads
 ---@param baseSpellID number?
 function CDM:ResolveOverrides(baseSpellID)
@@ -916,13 +928,8 @@ end
 
 -- Events --
 
-local resolveAllFrame, loadCheckFrame ---@type Frame, Frame
-local resolvePending = false
+local loadCheckFrame ---@type Frame
 local events = NRSKNUI:EmbedEvents({})
-
-local function ResolveAllScheduled()
-    CDM:ResolveAll()
-end
 
 local function CheckLoadScheduled()
     CDM:RefreshKnown(CDM.icons)
@@ -962,35 +969,27 @@ local handlers = {
     end,
 }
 
----The catalogue rebuilt (SPELLS_CHANGED and others), so every display re-resolves once
-function CDM:OnCatalogueChanged()
-    if NRSKNUI:InCombat() then
-        resolvePending = true
-        loadCheckFrame:NCScheduleUpdate()
-        self:RefreshSpellTextures()
-        return
-    end
+---The catalogue rebuilt (SPELLS_CHANGED and others), so displays re-resolve once
+---@param changedOnly boolean only those the game points elsewhere now
+function CDM:OnCatalogueChanged(changedOnly)
+    self:ResolveAll(changedOnly)
+    if not NRSKNUI:InCombat() then return end
 
-    resolveAllFrame:NCScheduleUpdate()
+    -- The pass waits for combat to end, what loads and the spell icons can't
+    loadCheckFrame:NCScheduleUpdate()
+    self:RefreshSpellTextures()
 end
 
 local function OnEvent(event, ...)
     handlers[event](...)
 end
 
----@param inCombat boolean
-local function OnCombatChanged(_, inCombat)
+local function OnCombatChanged()
     CDM:DeriveUsing(0, 'combat')
-    if not inCombat and resolvePending then
-        resolvePending = false
-        resolveAllFrame:NCScheduleUpdate()
-    end
 end
 
 function CDM:RegisterTriggerEvents()
-    if not resolveAllFrame then
-        resolveAllFrame = CreateFrame('Frame')
-        resolveAllFrame:NCSetScheduledUpdate(ResolveAllScheduled)
+    if not loadCheckFrame then
         loadCheckFrame = CreateFrame('Frame')
         loadCheckFrame:NCSetScheduledUpdate(CheckLoadScheduled)
     end

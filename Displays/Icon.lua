@@ -13,6 +13,7 @@ local QUESTION_MARK = NRSKNUI.QuestionMarkTexture
 ---@param layer CDMLayer
 ---@param texture (number|string)?
 function CDM:SetIconTexture(layer, texture)
+    layer.texture = texture
     local style = layer.owner.style
     if style.ManualIcon and (style.IconSource == 'manual' or not texture) then
         texture = style.ManualIcon

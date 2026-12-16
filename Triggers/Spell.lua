@@ -196,6 +196,29 @@ end
 
 -- Trigger --
 
+---@param trigger CDMTrigger
+---@return number? spellID nil for none or one this character doesn't know
+---@return number? texture
+---@return boolean? overridden
+local function ReadSpell(trigger)
+    local base = trigger.SpellID
+    if not base then return nil end
+
+    -- A spell this character doesn't know never reads, the game reports a shared category's
+    -- cooldown on every spell in it (probed, a Rogue's Sprint showed on Monk Roll)
+    if not TriggerTypes.spell.IsKnown(trigger) then
+        return nil, (GetSpellTexture(base))
+    end
+
+    -- Read even when the icon ignores the override, so an Overridden condition can follow it
+    local override = GetOverrideSpell(base)
+    local overridden = override ~= base
+    if trigger.IgnoreOverride then
+        return base, select(2, GetSpellTexture(base)), overridden
+    end
+    return override, (GetSpellTexture(override)), overridden
+end
+
 -- An empty trigger still previews, so a new display shows while it's set up
 ---@param layer CDMLayer
 local function UpdateWithoutSpell(layer)
@@ -415,43 +438,38 @@ TriggerTypes.spell = {
         layer.watchUsable = CDM:ConditionsUse(display, layer.index, 'usable') or CDM:ConditionsUse(display, layer.index, 'noPower')
         CDM:WatchSpell(base, layer.owner.id)
 
-        -- A spell this character doesn't know never reads, the game reports a shared category's
-        -- cooldown on every spell in it (probed, a Rogue's Sprint showed on Monk Roll)
-        if base and not TriggerTypes.spell.IsKnown(trigger) then
-            layer.spellID, layer.realCooldown, layer.heldGCD = nil, nil, nil
+        local before = layer.spellID
+        local spellID, texture, overridden = ReadSpell(trigger)
+        layer.spellID, layer.overridden = spellID, overridden
+        CDM:SetIconTexture(layer, texture)
+        if base and not spellID then
+            layer.realCooldown, layer.heldGCD = nil, nil
             lockouts[layer], layer.wasReady, layer.readyAt = nil, nil, nil
             layer.state = {}
             CDM:SetLayerTimer(layer, nil)
-            CDM:SetIconTexture(layer, GetSpellTexture(base))
             return
         end
 
-        -- Read even when the icon ignores the override, so an Overridden condition can follow it
-        local override = base and GetOverrideSpell(base)
-        layer.overridden = override ~= nil and override ~= base
-
-        if trigger.IgnoreOverride then
-            layer.spellID = base
-            CDM:SetIconTexture(layer, base and select(2, GetSpellTexture(base)))
-            WatchRange(layer)
-            return
-        end
-
-        local before = layer.spellID
-        layer.spellID = base and (GetOverrideSpell(base) or base)
-        if layer.spellID ~= before then
+        if spellID ~= before then
             -- The old spell's copy, GCD hold and flag (Rising Sun Kick into Rushing Wind Kick)
             layer.realCooldown, layer.heldGCD = nil, nil
             lockouts[layer], layer.wasReady, layer.readyAt = nil, nil, nil
-            local named = namedAt[layer.spellID]
+            local named = namedAt[spellID]
             local gcd = GetSpellCooldown(GCD_SPELL).isActive
             -- Cast this GCD before the swap, Flying Serpent Kick cancelled mid-GCD
             layer.state.onGCD = gcd and not (named and gcdPassTime and named >= gcdPassTime)
             layer.readInGCD = gcd
         end
-        CDM:WatchSpell(layer.spellID, layer.owner.id)
-        CDM:SetIconTexture(layer, layer.spellID and GetSpellTexture(layer.spellID))
+        CDM:WatchSpell(spellID, layer.owner.id)
         WatchRange(layer)
+    end,
+
+    ---@param layer CDMLayer
+    ---@param trigger CDMTrigger
+    ---@return boolean
+    IsStale = function(layer, trigger)
+        local spellID, texture, overridden = ReadSpell(trigger)
+        return spellID ~= layer.spellID or texture ~= layer.texture or overridden ~= layer.overridden
     end,
 
     ---@param layer CDMLayer

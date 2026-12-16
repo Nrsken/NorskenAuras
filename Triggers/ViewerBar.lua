@@ -151,6 +151,17 @@ end
 
 -- Trigger --
 
+---@param trigger CDMTrigger
+---@return number? spellID
+---@return number? texture
+local function ReadSpell(trigger)
+    local info = trigger.CooldownID and CDM.Catalogue:GetEntry(trigger.CooldownID)
+    local spellID = info and CDM.Catalogue:ResolveSpell(info) or trigger.SpellID
+    if not spellID then return nil end
+
+    return spellID, (GetSpellTexture(spellID))
+end
+
 -- For Cooldown Manager entries that aren't real auras
 TriggerTypes.viewerbar = {
     ---@param trigger CDMTrigger
@@ -163,10 +174,17 @@ TriggerTypes.viewerbar = {
         layer.spellID, layer.baseSpellID = nil, nil
         Follow(layer, trigger.CooldownID, trigger)
 
-        local info = trigger.CooldownID and CDM.Catalogue:GetEntry(trigger.CooldownID)
-        local spellID = info and CDM.Catalogue:ResolveSpell(info) or trigger.SpellID
+        local spellID, texture = ReadSpell(trigger)
         layer.viewerSpellID = spellID
-        CDM:SetIconTexture(layer, spellID and GetSpellTexture(spellID))
+        CDM:SetIconTexture(layer, texture)
+    end,
+
+    ---@param layer CDMLayer
+    ---@param trigger CDMTrigger
+    ---@return boolean
+    IsStale = function(layer, trigger)
+        local spellID, texture = ReadSpell(trigger)
+        return spellID ~= layer.viewerSpellID or texture ~= layer.texture
     end,
 
     ---@param layer CDMLayer

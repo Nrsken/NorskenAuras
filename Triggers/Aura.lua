@@ -112,22 +112,24 @@ function CDM:GetAuraSpellIDs(trigger, into)
     return ids
 end
 
+local keyIDs = {} ---@type number[] reused by every key
+
 -- What an aura slot is set up for, so an unchanged trigger skips the out of combat rebuild
 ---@param trigger CDMTrigger
 ---@param spellIDs table<number, true>
 ---@return string
 local function AuraKey(trigger, spellIDs)
-    local ids = {}
+    wipe(keyIDs)
     for spellID in pairs(spellIDs) do
-        ids[#ids + 1] = spellID
+        keyIDs[#keyIDs + 1] = spellID
     end
-    sort(ids)
-    return tconcat(ids, ',') .. '|' .. trigger.Unit .. '|' .. tostring(trigger.OwnOnly) .. '|' .. CDM:GetAuraBase(trigger)
+    sort(keyIDs)
+    return tconcat(keyIDs, ',') .. '|' .. trigger.Unit .. '|' .. tostring(trigger.OwnOnly) .. '|' .. CDM:GetAuraBase(trigger)
 end
 
 -- Trigger --
 
--- IsKnown runs for every aura icon on each load pass and only asks whether there are any
+-- IsKnown and IsStale run for every aura icon on a pass and keep none of these
 local knownIDs = {} ---@type table<number, true>
 
 -- Secret, as we never learn the aura is up, its slot shows itself while it is
@@ -152,6 +154,7 @@ TriggerTypes.aura = {
     ---@param layer CDMLayer
     ---@param trigger CDMTrigger
     Resolve = function(layer, trigger)
+        layer.auraName, layer.auraTexture = CDM:GetTriggerName(trigger), CDM:GetTriggerTexture(trigger)
         local spellIDs = CDM:GetAuraSpellIDs(trigger)
         if not spellIDs then
             CDM:ReleaseAuraLayer(layer)
@@ -180,6 +183,16 @@ TriggerTypes.aura = {
             end
         end
         NRSKNUI:RunWhenSafe(layer.runAura)
+    end,
+
+    ---@param layer CDMLayer
+    ---@param trigger CDMTrigger
+    ---@return boolean
+    IsStale = function(layer, trigger)
+        local spellIDs = CDM:GetAuraSpellIDs(trigger, knownIDs)
+        local key = spellIDs and AuraKey(trigger, spellIDs)
+        return key ~= layer.auraKey or CDM:GetTriggerName(trigger) ~= layer.auraName
+            or CDM:GetTriggerTexture(trigger) ~= layer.auraTexture
     end,
 
     -- The container only shows real auras, the preview fakes one with the layer's own parts

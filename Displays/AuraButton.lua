@@ -300,9 +300,9 @@ end
 ---Stop a layer's aura display, its trigger is no longer an aura or its icon is pooled
 ---@param layer CDMLayer
 function CDM:ReleaseAuraLayer(layer)
-    local aura = layer.aura
-    if not aura then return end
-
+    -- A slot still waiting for combat to end has a key but no button
     layer.auraKey, layer.auraConfigured = nil, nil
-    aura:Release()
+    if layer.aura then
+        layer.aura:Release()
+    end
 end

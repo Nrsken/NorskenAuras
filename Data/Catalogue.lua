@@ -5,6 +5,7 @@ local CDM = NRSKNUI:GetModule('CDM')
 
 local wipe = table.wipe
 local ipairs = ipairs
+local pairs = pairs
 
 local GetCooldownInfo = C_CooldownViewer.GetCooldownViewerCooldownInfo
 local GetCategorySet = C_CooldownViewer.GetCooldownViewerCategorySet
@@ -114,30 +115,32 @@ end
 -- Events --
 
 -- What Blizzard's own data provider rebuilds on (CooldownViewerSettingsDataProvider.lua)
+-- True where it fires often and mostly changes nothing, so each display is asked first
 local REBUILD_EVENTS = {
-    'COOLDOWN_VIEWER_DATA_LOADED',
-    'COOLDOWN_VIEWER_TABLE_HOTFIXED',
-    'COOLDOWN_VIEWER_SPELL_OVERRIDE_UPDATED',
-    'TRAIT_CONFIG_UPDATED',
-    'ACTIVE_PLAYER_SPECIALIZATION_CHANGED',
-    'ACTIVE_COMBAT_CONFIG_CHANGED',
-    'PLAYER_PVP_TALENT_UPDATE',
-    'SPELLS_CHANGED',
-    'PLAYER_EQUIPMENT_CHANGED',
+    COOLDOWN_VIEWER_DATA_LOADED = false,
+    COOLDOWN_VIEWER_TABLE_HOTFIXED = false,
+    COOLDOWN_VIEWER_SPELL_OVERRIDE_UPDATED = true,
+    TRAIT_CONFIG_UPDATED = false,
+    ACTIVE_PLAYER_SPECIALIZATION_CHANGED = false,
+    ACTIVE_COMBAT_CONFIG_CHANGED = false,
+    PLAYER_PVP_TALENT_UPDATE = false,
+    SPELLS_CHANGED = true,
+    PLAYER_EQUIPMENT_CHANGED = false,
 }
 
 local events = NRSKNUI:EmbedEvents({})
 
-local function OnRebuildEvent()
+---@param event string
+local function OnRebuildEvent(event)
     Catalogue.dirty = true
-    CDM:OnCatalogueChanged()
+    CDM:OnCatalogueChanged(REBUILD_EVENTS[event])
 end
 
 function Catalogue:RegisterEvents()
     -- Nothing watched the spellbook while the CDM was off
     self.dirty = true
 
-    for _, event in ipairs(REBUILD_EVENTS) do
+    for event in pairs(REBUILD_EVENTS) do
         events:RegisterEvent(event, OnRebuildEvent)
     end
 end

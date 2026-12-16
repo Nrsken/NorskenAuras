@@ -154,10 +154,15 @@ for _, entry in ipairs(CDM.POWER_TYPES) do
     POWER_NAMES[entry.value] = entry.text
 end
 
----@return number stacks, number max 10 with Raging Maelstrom, else 5
+---@return number stacks
 local function MaelstromWeapon()
     local aura = GetPlayerAuraBySpellID(MAELSTROM_WEAPON_AURA)
-    return aura and aura.applications or 0, IsSpellKnown(RAGING_MAELSTROM) and 10 or 5
+    return aura and aura.applications or 0
+end
+
+---@return number
+local function MaxMaelstromWeapon()
+    return IsSpellKnown(RAGING_MAELSTROM) and 10 or 5
 end
 
 -- The cost reads 0 outside Void Metamorphosis, so only meta returns one
@@ -258,11 +263,11 @@ local function UpdatePips(layer, trigger)
     end
 
     if powerType == MAELSTROM_WEAPON then
-        local stacks, max = MaelstromWeapon()
+        local stacks = MaelstromWeapon()
         for n = 1, count do
             CDM:SetLayerPipValue(layer, n, stacks, n, n - 1, false)
         end
-        layer.value, layer.max = stacks, max
+        layer.value = stacks
         return
     end
 
@@ -365,7 +370,7 @@ TriggerTypes.power = {
         -- Only a Supercharged check reads the charged points, so nothing else pays for the table
         layer.readsCharged = CDM.CHARGED_POWER[powerType] and CDM:ConditionsUse(layer.owner.display, layer.index, 'charged') or nil
         if powerType == MAELSTROM_WEAPON then
-            layer.max = select(2, MaelstromWeapon())
+            layer.max = MaxMaelstromWeapon()
         elseif powerType == SOULS then
             layer.max = select(2, Souls(trigger.Overflow))
         elseif powerType == STAGGER then
@@ -414,6 +419,13 @@ TriggerTypes.power = {
         end
     end,
 
+    -- No power event tells of Raging Maelstrom, every other max has one or is read by Update
+    ---@param layer CDMLayer
+    ---@return boolean
+    IsStale = function(layer)
+        return layer.powerType == MAELSTROM_WEAPON and layer.max ~= MaxMaelstromWeapon()
+    end,
+
     ---@param layer CDMLayer
     ---@param style NorskenCore.IconStyle|CDMBarStyle
     ---@param trigger CDMTrigger
@@ -448,7 +460,7 @@ TriggerTypes.power = {
             if powerType == SOULS then
                 stacks, max, cost = Souls(trigger.Overflow)
             else
-                stacks, max = MaelstromWeapon()
+                stacks, max = MaelstromWeapon(), layer.max
             end
             layer.value = stacks
             layer.max = max
@@ -534,17 +546,21 @@ local events = NRSKNUI:EmbedEvents({})
 local function OnPowerEvent(event)
     local powerTrigger = TriggerTypes.power
     local aura = event == 'UNIT_AURA'
+    local resolves = event == 'UNIT_MAXPOWER' or event == 'UNIT_DISPLAYPOWER'
 
     for layer, trigger in pairs(powerLayers) do
-        if layer.owner.shown and (AURA_POWER[layer.powerType] == true) == aura then
+        if (AURA_POWER[layer.powerType] == true) == aura then
             -- A new max or display power can change the pips, ticks and Power Color
-            if event ~= 'UNIT_POWER_FREQUENT' and event ~= 'RUNE_POWER_UPDATE' and event ~= 'UNIT_POWER_POINT_CHARGE' and not aura then
+            -- On a hidden bar too, as showing one again only updates it
+            if resolves then
                 powerTrigger.Resolve(layer, trigger)
             end
-            if layer.pipCount > 0 or PLAIN_POWER[layer.powerType] then
-                CDM:UpdateLayer(layer)
-            else
-                powerTrigger.Update(layer, layer.owner.style, trigger)
+            if layer.owner.shown then
+                if layer.pipCount > 0 or PLAIN_POWER[layer.powerType] then
+                    CDM:UpdateLayer(layer)
+                else
+                    powerTrigger.Update(layer, layer.owner.style, trigger)
+                end
             end
         end
     end

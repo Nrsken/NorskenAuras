@@ -13,7 +13,6 @@ An edit rebuilds only the displays and the part it changed
 local debugprofilestop = debugprofilestop
 local CreateFrame = CreateFrame
 local sort = table.sort
-local wipe = table.wipe
 local ipairs = ipairs
 local pairs = pairs
 local type = type
@@ -182,6 +181,7 @@ function CDM:Release(id)
 
     self:ReleaseAuraGroup(id)
     self.displayShown[id] = nil
+    self.loadStates[id] = nil
     Anchors:Unregister(id)
 end
 
@@ -189,7 +189,8 @@ end
 
 -- Milliseconds per frame, every display at once froze ~25 ms when combat ended
 local RESOLVE_BUDGET = 1
-local resolveQueue, resolveNext = {}, 1
+local resolvedAny = false
+local resolveQueue = {} ---@type table<string, boolean> icon ids, true resolves without asking first
 local resolveFrame ---@type Frame?
 
 ---@param self Frame
@@ -198,28 +199,33 @@ local function ResolveStep(self)
     if NRSKNUI:InCombat() then return end
 
     local start = debugprofilestop()
-    while resolveNext <= #resolveQueue do
-        local id = resolveQueue[resolveNext]
-        resolveNext = resolveNext + 1
+    for id, always in pairs(resolveQueue) do
+        resolveQueue[id] = nil
         local frame, display = CDM.icons[id], CDM:Get(id)
-        if frame and display then
+        if frame and display and (always or CDM:IsDisplayStale(frame, display)) then
             CDM:ResolveTriggers(frame, display)
             CDM:UpdateIcon(id)
+            resolvedAny = true
         end
         if debugprofilestop() - start >= RESOLVE_BUDGET then return end
     end
 
     self:Hide()
-    CDM:RefreshLoad(true)
+    CDM:RefreshKnown(CDM.icons)
+    -- The options tree shows each display's icon and warnings
+    if resolvedAny and CDM.onStateChanged then
+        CDM.onStateChanged()
+    end
+    resolvedAny = false
 end
 
 ---Re-resolve every display's triggers a few per frame, after a talent or override change
-function CDM:ResolveAll()
-    wipe(resolveQueue)
+---@param changedOnly boolean only the displays the game points elsewhere now
+function CDM:ResolveAll(changedOnly)
+    -- Added to a pass still running, as SPELLS_CHANGED can come faster than one finishes
     for id in pairs(self.icons) do
-        resolveQueue[#resolveQueue + 1] = id
+        resolveQueue[id] = resolveQueue[id] or not changedOnly
     end
-    resolveNext = 1
 
     if not resolveFrame then
         resolveFrame = CreateFrame('Frame')

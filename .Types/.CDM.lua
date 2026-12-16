@@ -42,6 +42,9 @@
 ---@field lastLayer CDMLayer? the own layer shown last, which a Finish keeps up
 ---@field finishLayer CDMLayer? the layer held up while a Finish plays
 
+---What CDM:GetLoadState answers
+---@alias CDMLoadState 'loaded'|'standby'|'unloaded'
+
 ---Blizzard's Essential or Utility viewer icon, whose charge verdict a spell trigger reads
 ---@alias CDMChargeItem CooldownViewerEssentialItemTemplate|CooldownViewerUtilityItemTemplate
 
@@ -64,6 +67,7 @@
 ---@field spellID number?
 ---@field baseSpellID number?
 ---@field overridden boolean? a spell trigger's spell is currently overridden, read even with Ignore Override
+---@field texture (number|string)? the trigger's own icon, before the style picks one by hand
 ---@field itemID number? item triggers: the item shown
 ---@field itemSlot number? item triggers: the equipment slot read
 ---@field itemFamily number[]? item triggers: the items counted together
@@ -95,6 +99,8 @@
 ---@field auraTrigger table? the trigger that slot shows
 ---@field auraKey string? what the slot was last resolved for
 ---@field auraConfigured string? the key ConfigureAuraLayer last ran with
+---@field auraName string? the spell name its button's %n was last written with
+---@field auraTexture (number|string)? the icon its button's %i was last written with
 ---@field applyAura fun()? the aura trigger's latest pending setup
 ---@field runAura fun()? runs applyAura once safe; one per layer so the combat queue holds it once
 ---@field isBar boolean? the layer belongs to a bar display
@@ -288,6 +294,7 @@
 ---@field IsKnown fun(trigger: CDMTrigger): boolean whether it can load for this character
 ---@field Conform fun(trigger: CDMTrigger)? at login and import, what its template can't fix, before the template fills
 ---@field Resolve fun(layer: CDMLayer, trigger: CDMTrigger) what the trigger points at, on a build or a spell change
+---@field IsStale (fun(layer: CDMLayer, trigger: CDMTrigger): boolean)? the game points it elsewhere now, none when its own events say so
 ---@field Update fun(layer: CDMLayer, style: NorskenCore.IconStyle|CDMBarStyle, trigger: CDMTrigger) the layer read from the game
 ---@field IsActive fun(layer: CDMLayer, trigger: CDMTrigger): boolean
 ---@field IsStandby (fun(layer: CDMLayer, trigger: CDMTrigger): boolean)? hidden but ready for a Show Display condition

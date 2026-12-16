@@ -12,6 +12,7 @@ Building is in Build.lua, what shows in Visibility.lua, Blizzard's frames in Bli
 ]]
 
 local format = string.format
+local wipe = table.wipe
 local ipairs = ipairs
 local pairs = pairs
 local next = next
@@ -157,6 +158,7 @@ function CDM:OnInitialize()
     self.icons = {} ---@type table<string, CDMIcon>
     self.containers = {} ---@type table<string, Frame|NorskenCore.DynamicGroup>
     self.displayShown = {} ---@type table<string, boolean>
+    self.loadStates = {} ---@type table<string, CDMLoadState>
     self.matchedBars = {} ---@type table<string, string>
     self.roleGroups = {} ---@type table<string, string>
     self.spareStatic = {} ---@type Frame[]
@@ -188,6 +190,8 @@ function CDM:OnEnable()
 
     self:RegisterMessage('NRSKNUI_CDM_LAYOUT_CHANGED', 'UpdateRoleGroups')
     self:ApplySettings(Apply.All)
+    -- Read too early to keep, the first world entry builds again
+    wipe(self.loadStates)
     NRSKNUI:SetCDMAnchorProvider(function() return self:GetAnchorGroups() end)
 
     -- Windows close in combat, so shared changes never pile up in the queue

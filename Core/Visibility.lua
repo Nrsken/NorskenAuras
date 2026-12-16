@@ -38,7 +38,7 @@ end
 ---Standby when only situational load conditions fail, unloaded when a hard one does
 ---A group takes the best state inside it
 ---@param id string
----@return 'loaded'|'standby'|'unloaded'
+---@return CDMLoadState
 ---@return string? reason why a single display is not loaded, for the debug report
 function CDM:GetLoadState(id)
     local display = self:Get(id)
@@ -270,13 +270,17 @@ end
 function CDM:RefreshLoad(changedOnly)
     local previewing = self.previewing
     local displayShown = self.displayShown
+    local loadStates = self.loadStates
     wipe(displayShown)
+    wipe(loadStates)
     for id, display in pairs(self.db.Displays) do
         if self.icons[id] or display.type == 'auragroup' then
+            -- Kept while previewing too, the anchor roles go by what's loaded
+            loadStates[id] = self:GetLoadState(id)
             if previewing then
                 displayShown[id] = self:IsPreviewed(id)
             else
-                displayShown[id] = self:GetLoadState(id) == 'loaded'
+                displayShown[id] = loadStates[id] == 'loaded'
             end
         end
     end
@@ -296,7 +300,8 @@ end
 -- Reused by the targeted passes, the displays whose load to check again
 local recheck = {} ---@type table<string, true>
 
--- Nothing else is redone and nothing is announced unless one of them loads or unloads
+-- Nothing else is redone and nothing is announced unless one of their load states changed
+-- Standby counts too, as an anchor role can move between groups that stay hidden
 ---@param self CDMModule
 local function RecheckLoad(self)
     if not next(recheck) then return end
@@ -308,12 +313,16 @@ local function RecheckLoad(self)
     end
 
     local displayShown = self.displayShown
-    local flipped, groupFlipped = false, false
+    local loadStates = self.loadStates
+    local changed, groupFlipped = false, false
     for id in pairs(recheck) do
-        local loaded = self:GetLoadState(id) == 'loaded'
+        local state = self:GetLoadState(id)
+        changed = changed or state ~= loadStates[id]
+        loadStates[id] = state
+
+        local loaded = state == 'loaded'
         if loaded ~= displayShown[id] then
             displayShown[id] = loaded
-            flipped = true
             local frame = self.icons[id]
             if frame then
                 ShowIcon(self, id, frame, loaded)
@@ -323,7 +332,7 @@ local function RecheckLoad(self)
         end
     end
     wipe(recheck)
-    if not flipped then return end
+    if not changed then return end
 
     ShowContainers(self)
     if groupFlipped then

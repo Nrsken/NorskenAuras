@@ -327,6 +327,7 @@ end
 local holders = {} ---@type string[]
 local loaded = {} ---@type table<string, string>
 local standby = {} ---@type table<string, string>
+local groupStates = {} ---@type table<string, CDMLoadState>
 
 -- The first loaded group with each role in tree order wins
 -- One hidden only by situational load conditions keeps its role, so its followers stay put
@@ -334,10 +335,23 @@ local standby = {} ---@type table<string, string>
 ---@return string? primary group ids
 ---@return string? secondary
 local function RoleHolders(self)
-    -- Only the few groups holding a role, never the whole tree
+    -- The best state inside each group, none for a group with nothing to load
+    wipe(groupStates)
+    for id in pairs(self.displayShown) do
+        local state = self.loadStates[id] or self:GetLoadState(id)
+        if state ~= 'unloaded' then
+            -- A parent already marked had its own parents marked with it
+            local parent = self:Get(id).parent
+            while parent and groupStates[parent] ~= 'loaded' and groupStates[parent] ~= state do
+                groupStates[parent] = state
+                parent = self:Get(parent).parent
+            end
+        end
+    end
+
     wipe(holders)
     for id in pairs(self.containers) do
-        if self:Get(id).UFAnchor then
+        if groupStates[id] and self:Get(id).UFAnchor then
             holders[#holders + 1] = id
         end
     end
@@ -347,12 +361,8 @@ local function RoleHolders(self)
     wipe(standby)
     for _, id in ipairs(holders) do
         local role = self:Get(id).UFAnchor
-        local state = self:GetLoadState(id)
-        if state == 'loaded' then
-            loaded[role] = loaded[role] or id
-        elseif state == 'standby' then
-            standby[role] = standby[role] or id
-        end
+        local byRole = groupStates[id] == 'loaded' and loaded or standby
+        byRole[role] = byRole[role] or id
     end
 
     local primary = loaded.primary or standby.primary

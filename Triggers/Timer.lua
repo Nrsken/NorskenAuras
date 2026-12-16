@@ -35,6 +35,17 @@ end
 
 -- Trigger --
 
+---@param trigger CDMTrigger
+---@return number? spellID the override unless the trigger ignores it
+---@return number? texture
+local function ReadSpell(trigger)
+    local base = trigger.SpellID
+    if not base then return nil end
+
+    local spellID = trigger.IgnoreOverride and base or GetOverrideSpell(base)
+    return spellID, (GetSpellTexture(spellID))
+end
+
 TriggerTypes.timer = {
     ---@param trigger CDMTrigger
     ---@return boolean
@@ -56,10 +67,10 @@ TriggerTypes.timer = {
         DropCasts(layer)
 
         -- Casting the base spell, its override or one of the extra spells starts the timer
-        local spellID = base
+        local spellID, texture = ReadSpell(trigger)
         local castIDs = {}
         if base then
-            spellID = trigger.IgnoreOverride and base or GetOverrideSpell(base)
+            ---@cast spellID -nil
             castIDs[1], castIDs[2] = base, spellID
             if trigger.AlsoSpellIDs then
                 for _, extraID in ipairs(trigger.AlsoSpellIDs) do
@@ -77,7 +88,15 @@ TriggerTypes.timer = {
 
         -- ResolveOverrides finds the displays to re-resolve through the spell index
         CDM:WatchSpell(base, layer.owner.id)
-        CDM:SetIconTexture(layer, spellID and GetSpellTexture(spellID))
+        CDM:SetIconTexture(layer, texture)
+    end,
+
+    ---@param layer CDMLayer
+    ---@param trigger CDMTrigger
+    ---@return boolean
+    IsStale = function(layer, trigger)
+        local spellID, texture = ReadSpell(trigger)
+        return spellID ~= layer.spellID or texture ~= layer.texture
     end,
 
     Update = CDM.UpdateCountdown,
