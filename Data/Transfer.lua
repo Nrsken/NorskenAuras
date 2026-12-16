@@ -425,7 +425,7 @@ function CDM:ConformDisplay(display, id)
         self:ConformActivation(display)
         ConformLook(display)
         NRSKNUI:ConformTable(display, { Load = NRSKNUI.LoadConditions:GetDefaults() })
-        NRSKNUI.LoadConditions:ConformCompares(display.Load)
+        NRSKNUI.LoadConditions:Conform(display.Load)
         self:ConformAnimation(display)
         ConformActions(display)
     elseif display.type == 'auragroup' then
@@ -441,7 +441,7 @@ function CDM:ConformDisplay(display, id)
         ConformGrow(display.Layout, CDM.AURA_GROUP_TEMPLATE.Layout.Grow)
         ConformLook(display)
         NRSKNUI:ConformTable(display, { Load = NRSKNUI.LoadConditions:GetDefaults() })
-        NRSKNUI.LoadConditions:ConformCompares(display.Load)
+        NRSKNUI.LoadConditions:Conform(display.Load)
         self:ConformAnimation(display)
         display.Actions = nil
     else
