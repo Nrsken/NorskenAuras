@@ -345,24 +345,14 @@ local function BarIconSettings(card, page, style, set, mixed, refreshTree)
         callback = function(r, g, b, a) set({ 'Color' }, { r, g, b, a }, Apply.Color) end,
     })
 
-    local lookRow = card:Row(rowH)
-    lookRow:Checkbox(L['Desaturate'], {
+    card:Row(rowH):Checkbox(L['Desaturate'], {
         width = 0.5,
         conditions = { 'cdm:barIcon' },
         value = style.Desaturate,
         mixed = mixed({ 'Desaturate' }),
         callback = function(checked) set({ 'Desaturate' }, checked, Apply.Color) end,
     })
-    lookRow:Slider(L['Zoom'], {
-        width = 0.5,
-        conditions = { 'cdm:barIcon' },
-        min = 0,
-        max = 1,
-        step = 0.01,
-        value = style.Zoom or NRSKNUI.GlobalZoom,
-        mixed = mixed({ 'Zoom' }, NRSKNUI.GlobalZoom),
-        callback = function(value) set({ 'Zoom' }, value, Apply.Look) end,
-    })
+    NRSKNUI.GUIAuraLook.ZoomRow(card, page, style, set, mixed, 'cdm:barIcon')
 end
 
 DisplayTab.BarColorSettings = BarColorSettings

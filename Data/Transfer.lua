@@ -210,6 +210,8 @@ local function ConformLook(display)
     if type(display.SubRegions) ~= 'table' then
         display.SubRegions = display.type == 'auragroup' and NRSKNUI:DefaultAuraGroupSubRegions({}) or {}
     end
+    -- Before the template fills in a toggle the save never had
+    NRSKNUI:UpgradeIconZoom(display)
     NRSKNUI:ConformTable(display, { Style = CDM.STYLE_TEMPLATES[display.type] })
     NRSKNUI:ConformSubRegions(display.SubRegions)
     -- A text still holding the Use Global Font checkbox (until 2026-12) moves to Global
