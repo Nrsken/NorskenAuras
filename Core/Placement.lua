@@ -2,9 +2,9 @@
 local NRSKNUI = _G.NorskenAuras
 ---@class CDMModule
 local CDM = NRSKNUI:GetModule('CDM')
-local Anchors = NRSKNUI.Anchors
-local Apply = NRSKNUI.Enum.Apply
 local ToTenths = NRSKNUI.Pixel.ToTenths
+local Apply = NRSKNUI.Enum.Apply
+local Anchors = NRSKNUI.Anchors
 local L = NRSKNUI.Libs.AL
 
 --[[
@@ -27,7 +27,7 @@ local pairs = pairs
 ---@param frame Frame
 ---@param id string
 ---@param locked boolean|string? something else places it, so it only selects; a string says what
----@param fixedX string? something else places it across, so only its Y moves; the string says what
+---@param fixedX string? a group places it across, so only its distance from it moves; the string says so
 function CDM:RegisterAnchor(frame, id, locked, fixedX)
     local display = self:Get(id)
     Anchors:Register(self, id, frame, 'cooldownManager', {
@@ -37,6 +37,7 @@ function CDM:RegisterAnchor(frame, id, locked, fixedX)
         bounds = display.type == 'group' and function() return CDM:GetGroupBounds(id) end or nil,
         locked = locked,
         fixedX = fixedX,
+        yKey = fixedX and 'MatchYOffset' or nil,
     })
 end
 
@@ -77,6 +78,93 @@ function CDM:GroupPoint(frame, display)
     return display.Position.SelfPoint or frame:GetResolvedAnchor(display.Layout.Grow)
 end
 
+-- The group a bar matches the width of, the picked one or the one holding its role right now
+---@param display CDMDisplay
+---@return string? groupId nil when no group holds the role or the picked one isn't built
+local function MatchedGroup(display)
+    local match = display.MatchWidth
+    local groupId = CDM.ANCHOR_ROLES[match] and CDM.roleGroups[match] or match
+    return CDM.containers[groupId] and groupId or nil
+end
+
+-- The frames at the row's two ends, the whole row for a chain and nil while nothing shows
+---@param group NorskenCore.DynamicGroup|CDMChainGroup
+---@return Frame? first
+---@return Frame? last
+local function RowEnds(group)
+    if group.isChain then
+        ---@cast group CDMChainGroup
+        if group.extent > 1 then
+            return group.chain, group.chain
+        end
+        return
+    end
+    ---@cast group NorskenCore.DynamicGroup
+    return group:GetHorizontalEnds()
+end
+
+-- Kept per character, so a bar holds its size while the group hides, through a reload too
+---@param uid string the group's
+---@param first Frame
+---@param last Frame
+local function SaveRow(uid, first, last)
+    local left, bottom, _, height = scrubsecretvalues(first:GetRect())
+    local lastLeft, _, lastWidth = scrubsecretvalues(last:GetRect())
+    if not (left and bottom and height and lastLeft and lastWidth) then return end
+
+    local saved = NRSKNUI:GetCharacterSettings()
+    if not saved.MatchedRows then
+        saved.MatchedRows = {}
+    end
+    local row = saved.MatchedRows[uid]
+    if not row then
+        row = {}
+        saved.MatchedRows[uid] = row
+    end
+    local scale = first:GetEffectiveScale() / UIParent:GetEffectiveScale()
+    row.left, row.width = left * scale, (lastLeft + lastWidth - left) * scale
+    row.bottom, row.top = bottom * scale, (bottom + height) * scale
+end
+
+-- The matched group's row as it last showed, nil for a bar at its own size
+---@param display CDMDisplay
+---@return CDMMatchedRow?
+local function MatchedRow(display)
+    local groupId = display.MatchWidth and MatchedGroup(display)
+    local rows = NRSKNUI:GetCharacterSettings().MatchedRows
+    if groupId and rows then
+        return rows[CDM:Get(groupId).uid]
+    end
+end
+
+---@param display CDMDisplay
+---@return number? width nil for a bar at its own
+function CDM:GetMatchedWidth(display)
+    local row = MatchedRow(display)
+    return row and row.width
+end
+
+---Whether a bar sits on its group right now, not on a class where no group holds its role
+---@param display CDMDisplay
+---@return boolean
+function CDM:IsAttached(display)
+    if not display.MatchWidth or display.MatchSide == 'NONE' then return false end
+    local groupId = MatchedGroup(display)
+    if not groupId then return false end
+
+    local group = self.containers[groupId]
+    ---@cast group NorskenCore.DynamicGroup|CDMChainGroup
+    return RowEnds(group) ~= nil or MatchedRow(display) ~= nil
+end
+
+---@param id string
+function CDM:PlaceMatchedBar(id)
+    local frame, display = self.icons[id], self:Get(id)
+    if frame and display and not self:IsDynamic(display.parent) then
+        self:Place(frame, id, display)
+    end
+end
+
 ---A top-level display sits on the screen with a mover, one in a group hangs off its frame
 ---@param frame Frame
 ---@param id string
@@ -88,39 +176,52 @@ function CDM:Place(frame, id, display, point)
     ---@cast frame CDMPlaced
     local extraX, extraY = frame.conditionX or 0, frame.conditionY or 0 -- Offset conditions, never saved
 
-    -- Anchored to the group's end icons so the bar stretches with them
-    -- A group holding auras can't tell us its width
-    local matched = display.MatchWidth and self.containers[display.MatchWidth]
-    if matched then
-        local above = display.MatchSide == 'ABOVE'
-        local left, right, padX, padY = matched, matched, 0, 0
-
-        if matched.isChain then
-            ---@cast matched CDMChainGroup
-            -- The visible row, whose slots each carry their spacing on the right or bottom
-            left, right = matched.chain, matched.chain
-            if matched.grow.horizontal then
-                padX = matched.config.Spacing
-            else
-                padY = matched.config.Spacing
-            end
-        elseif matched.GetHorizontalEnds then
-            ---@cast matched NorskenCore.DynamicGroup
-            local first, last = matched:GetHorizontalEnds()
-            if first and last then
-                left, right = first, last
-            end
+    self.matchedBars[id] = display.MatchWidth
+    local groupId = display.MatchWidth and MatchedGroup(display)
+    if groupId then
+        local matched = self.containers[groupId]
+        ---@cast matched NorskenCore.DynamicGroup|CDMChainGroup
+        local first, last = RowEnds(matched)
+        if first and last then
+            -- A chained row can have a secret size, its group never does
+            local chained = matched.isChain
+            SaveRow(self:Get(groupId).uid, chained and matched or first, chained and matched or last)
         end
+        local row = MatchedRow(display)
+        frame:NCSetSize(self:GetMatchedWidth(display) or display.Style.Width, display.Style.Height)
 
-        local y = (above and 0 or padY) + position.YOffset + extraY
-        local edge, groupEdge = above and 'BOTTOM' or 'TOP', above and 'TOP' or 'BOTTOM'
-        frame:SetParent(parent and self.containers[display.parent] or UIParent)
-        frame:ClearAllPoints()
-        frame:NCSetPoint(edge .. 'LEFT', left, groupEdge .. 'LEFT', extraX, y)
-        frame:NCSetPoint(edge .. 'RIGHT', right, groupEdge .. 'RIGHT', extraX - padX, y)
-        frame:SetFrameStrata(display.Strata or matched:GetFrameStrata())
-        self:RegisterAnchor(frame, id, nil, L["It matches a group's width, so only its Y Offset moves."])
-        return
+        if self:IsAttached(display) then
+            local above = display.MatchSide == 'ABOVE'
+            local edge, groupEdge = above and 'BOTTOM' or 'TOP', above and 'TOP' or 'BOTTOM'
+            local y = position.MatchYOffset + extraY
+            frame:SetParent(parent and self.containers[display.parent] or UIParent)
+            frame:ClearAllPoints()
+
+            if first and last then
+                local padX, padY = 0, 0
+                if matched.isChain then
+                    ---@cast matched CDMChainGroup
+                    -- Its slots each carry their spacing on the right or bottom
+                    if matched.grow.horizontal then
+                        padX = matched.config.Spacing
+                    elseif not above then
+                        padY = matched.config.Spacing
+                    end
+                end
+                -- Anchored to the group's end icons so the bar stretches with them
+                frame:NCSetPoint(edge .. 'LEFT', first, groupEdge .. 'LEFT', extraX, y + padY)
+                frame:NCSetPoint(edge .. 'RIGHT', last, groupEdge .. 'RIGHT', extraX - padX, y + padY)
+            else
+                ---@cast row -nil
+                frame:NCSetGridPoint(edge .. 'LEFT', UIParent, 'BOTTOMLEFT', row.left + extraX, (above and row.top or row.bottom) + y)
+            end
+
+            frame:SetFrameStrata(display.Strata or matched:GetFrameStrata())
+            self:RegisterAnchor(frame, id, nil, L["It matches a group's width, so only its Y Offset moves."])
+            return
+        end
+    elseif display.MatchWidth then
+        frame:NCSetSize(display.Style.Width, display.Style.Height)
     end
 
     -- Inside a group it hangs off the group's frame
@@ -175,6 +276,7 @@ function CDM:KeepPlace(id, parentId)
     local frame = self.containers[id] or self.icons[id] or self:GetAuraHost(id)
     if not (position and frame) then return end
     if display.anchorFrameType == 'SELECTFRAME' then return end -- Anchored to its frame, wherever its group goes
+    if self:IsAttached(display) then return end
 
     local host = not parentId and UIParent or self.containers[parentId]
     if not host then return end
@@ -194,13 +296,15 @@ end
 
 -- Reused on every call, at each combat end and layout change
 local holders = {} ---@type string[]
-local loaded = {} ---@type table<string, Frame>
-local standby = {} ---@type table<string, Frame>
+local loaded = {} ---@type table<string, string>
+local standby = {} ---@type table<string, string>
 
----The groups holding the unit frame anchor roles, the first loaded in tree order wins
----One hidden only by situational load conditions keeps its role, so the unit frames stay put
----@return Frame? primary, Frame? secondary, number minWidth
-function CDM:GetAnchorGroups()
+-- The first loaded group with each role in tree order wins
+-- One hidden only by situational load conditions keeps its role, so its followers stay put
+---@param self CDMModule
+---@return string? primary group ids
+---@return string? secondary
+local function RoleHolders(self)
     -- Only the few groups holding a role, never the whole tree
     wipe(holders)
     for id in pairs(self.containers) do
@@ -216,19 +320,48 @@ function CDM:GetAnchorGroups()
         local role = self:Get(id).UFAnchor
         local state = self:GetLoadState(id)
         if state == 'loaded' then
-            loaded[role] = loaded[role] or self.containers[id]
+            loaded[role] = loaded[role] or id
         elseif state == 'standby' then
-            standby[role] = standby[role] or self.containers[id]
+            standby[role] = standby[role] or id
         end
     end
 
     local primary = loaded.primary or standby.primary
     local secondary = loaded.secondary or standby.secondary
-    local minWidth = self.db.AnchorMinWidth
-
     if not primary then
-        return secondary, nil, minWidth -- A lone secondary takes the primary role
+        return secondary -- A lone secondary takes the primary role
     end
 
-    return primary, secondary, minWidth
+    return primary, secondary
+end
+
+---The groups the unit frame anchor follows
+---@return Frame? primary, Frame? secondary, number minWidth
+function CDM:GetAnchorGroups()
+    local primary, secondary = RoleHolders(self)
+    local containers = self.containers
+    return primary and containers[primary], secondary and containers[secondary], self.db.AnchorMinWidth
+end
+
+---Bars matching a role move to the group holding it now, after a load or role change
+function CDM:UpdateRoleGroups()
+    local followed = false
+    for _, match in pairs(self.matchedBars) do
+        followed = followed or self.ANCHOR_ROLES[match] == true
+    end
+    if not followed then return end
+
+    local roleGroups = self.roleGroups
+    local oldPrimary, oldSecondary = roleGroups.primary, roleGroups.secondary
+    local primary, secondary = RoleHolders(self)
+    -- A class with one group gives both roles that one
+    secondary = secondary or primary
+    if primary == oldPrimary and secondary == oldSecondary then return end
+
+    roleGroups.primary, roleGroups.secondary = primary, secondary
+    for id, match in pairs(self.matchedBars) do
+        if match == 'primary' and primary ~= oldPrimary or match == 'secondary' and secondary ~= oldSecondary then
+            self:PlaceMatchedBar(id)
+        end
+    end
 end

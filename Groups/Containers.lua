@@ -90,10 +90,8 @@ function CDM:BuildContainer(id)
 
     if dynamic then
         ---@cast frame NorskenCore.DynamicGroup
-        if not chained then
-            frame.onLayout = function()
-                self:PlaceMatchedBars(id)
-            end
+        frame.onLayout = function()
+            self:PlaceMatchedBars(id)
         end
 
         frame:SetConfig(display.Layout)
@@ -110,10 +108,9 @@ end
 ---Bars matching a group's width follow its frame, which a rebuild or release can swap
 ---@param groupId string
 function CDM:PlaceMatchedBars(groupId)
-    for id, display in pairs(self.db.Displays) do
-        local frame = self.icons[id]
-        if display.MatchWidth == groupId and frame and not self:IsDynamic(display.parent) then
-            self:Place(frame, id, display)
+    for id, match in pairs(self.matchedBars) do
+        if match == groupId or self.roleGroups[match] == groupId then
+            self:PlaceMatchedBar(id)
         end
     end
 end

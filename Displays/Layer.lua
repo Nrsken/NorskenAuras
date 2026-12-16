@@ -270,7 +270,7 @@ end
 ---@param display CDMDisplay
 ---@param style NorskenCore.IconStyle
 function CDM:StyleIcon(frame, display, style)
-    frame:NCSetSize(style.Width, style.Height)
+    frame:NCSetSize(self:GetMatchedWidth(display) or style.Width, style.Height)
     if frame.animator then
         frame.animator:SetRestSize(style.Width, style.Height)
     end

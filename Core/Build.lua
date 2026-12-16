@@ -163,6 +163,7 @@ function CDM:Release(id)
         DetachFromGroup(frame)
         self:ReleaseIcon(frame)
         self.icons[id] = nil
+        self.matchedBars[id] = nil
     end
 
     local container = self.containers[id]

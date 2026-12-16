@@ -224,7 +224,8 @@ local function Resize(self)
         total = total + (count - 1) * self.config.Spacing
     end
     total = max(1, total)
-    self.extent = total
+    local resized = total ~= self.extent or cross ~= self.cross
+    self.extent, self.cross = total, cross
     -- For the mover and the unit frame anchor, the row on screen is self.chain
     if grow.horizontal then
         self:NCSetSize(total, max(1, cross))
@@ -235,6 +236,9 @@ local function Resize(self)
     self:NCRefreshGridPoint()
     PlaceChain(self)
     SizeChain(self)
+    if resized and self.onLayout then
+        self.onLayout(self)
+    end
 end
 
 -- Sizes what Lua can know, an aura opens its own slot while it's up
@@ -465,6 +469,7 @@ function CDM:CreateChainGroup()
     group.order = {}
     group.spare = {}
     group.extent = 1
+    group.cross = 0
     group.remeasureFrames = 0
     Mixin(group, ChainMixin)
     return group

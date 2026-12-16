@@ -33,6 +33,9 @@
 ---@field Hide CDMAction
 
 -- One class for every type, the fields a type doesn't use stay nil (Data/Store.lua)
+---@class CDMPosition : NorskenCore.Position
+---@field MatchYOffset number a bar's distance from the group it's attached to
+
 ---@class CDMDisplay : NorskenCore.AuraGroupSettings, NorskenCore.PositionedSettings
 ---@field type 'icon'|'bar'|'text'|'group'|'dynamicgroup'|'auragroup'
 ---@field name string
@@ -41,7 +44,7 @@
 ---@field parent string? the group it sits in
 ---@field order number? its place among its siblings
 ---@field Conditions CDMCondition[]
----@field Position NorskenCore.Position
+---@field Position CDMPosition
 ---@field anchorFrameType string 'UIPARENT' or 'SELECTFRAME'
 ---@field ParentFrame string
 ---@field anchorFrameParent boolean on 'SELECTFRAME' it also takes ParentFrame as its parent
@@ -63,9 +66,9 @@
 ---@field previewLimit number? aura groups, the preview's dummies only
 ---@field sortMethod string? aura groups
 ---@field sortDirection string? aura groups
----@field MatchWidth string? the dynamic group a bar matches the width of
----@field MatchSide string? 'ABOVE' or below
----@field UFAnchor string? 'primary' or 'secondary', the unit frames' anchor role
+---@field MatchWidth string? the dynamic group a bar matches the width of, or the role of one (CDM.ANCHOR_ROLES)
+---@field MatchSide string? 'ABOVE', 'NONE' for the width alone, or below
+---@field UFAnchor string? 'primary' or 'secondary', what unit frames and bars matching that role follow
 ---@field builtin string? the built-in aura group it was made from
 ---@field preferToUpdate boolean? an import of this display updates it in place
 

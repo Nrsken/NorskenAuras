@@ -81,8 +81,11 @@ CDM.STYLE_TEMPLATES = {
     auragroup = CDM.AURA_GROUP_STYLE_TEMPLATE,
 }
 
--- The middle of the screen
-CDM.POSITION_TEMPLATE = { AnchorFrom = 'CENTER', AnchorTo = 'CENTER', XOffset = 0, YOffset = 0 }
+-- The middle of the screen, MatchYOffset is for a bar attached to a group
+CDM.POSITION_TEMPLATE = { AnchorFrom = 'CENTER', AnchorTo = 'CENTER', XOffset = 0, YOffset = 0, MatchYOffset = 0 }
+
+-- A group's UFAnchor, which a bar's Match Width can name instead of one group
+CDM.ANCHOR_ROLES = { primary = true, secondary = true }
 
 -- A new dynamic group's layout
 CDM.LAYOUT_TEMPLATE = { Grow = 'HORIZONTAL', Spacing = 2, UseLimit = false, Limit = 10 }

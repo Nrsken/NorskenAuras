@@ -83,12 +83,12 @@ local function BuildGroupTab(page, id)
             })
         end
 
-        if dynamic and Section(card, 'groupAnchor', L['Unit Frame Anchor']) then
+        if dynamic and Section(card, 'groupAnchor', L['Class Group']) then
             card:Row(rowH):Dropdown(L['Anchor Role'], {
                 width = 1,
                 options = ANCHOR_ROLES,
                 value = display.UFAnchor or 'none',
-                tooltip = L['The unit frame anchor follows the loaded group with this role. Give one group per class or spec the Primary role.'],
+                tooltip = L['Unit frames and bars set to Class Primary or Class Secondary follow the loaded group with this role. Give one group per class or spec the Primary role.'],
                 callback = function(value)
                     display.UFAnchor = value ~= 'none' and value or nil
                     ScheduleAnchorUpdate()

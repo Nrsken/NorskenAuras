@@ -158,7 +158,7 @@ function CDM:Export(id)
     d[id].parent = nil
     d[id].order = nil
     for _, copy in pairs(d) do
-        if copy.MatchWidth and not d[copy.MatchWidth] then
+        if copy.MatchWidth and not CDM.ANCHOR_ROLES[copy.MatchWidth] and not d[copy.MatchWidth] then
             copy.MatchWidth = nil
         end
     end
@@ -416,6 +416,10 @@ function CDM:ConformDisplay(display, id)
             condition.changes = {}
         end
     end
+    -- YOffset was the distance from the group until a bar kept its own spot too
+    if display.MatchWidth and type(display.Position) == 'table' and display.Position.MatchYOffset == nil then
+        display.Position.MatchYOffset = display.Position.YOffset
+    end
     NRSKNUI:ConformTable(display, { Position = CDM.POSITION_TEMPLATE })
 
     if CDM.LAYERED_TYPES[display.type] then
@@ -498,7 +502,8 @@ local function ValidateTree(d, root)
         end
 
         -- A Match Width group that didn't come along is dropped
-        if display.MatchWidth ~= nil and (type(display.MatchWidth) ~= 'string' or not d[display.MatchWidth]) then
+        local match = display.MatchWidth
+        if match ~= nil and (type(match) ~= 'string' or not (CDM.ANCHOR_ROLES[match] or d[match])) then
             display.MatchWidth = nil
         end
     end
@@ -677,6 +682,14 @@ local function Renumber(parentId)
     end
 end
 
+-- A role means the same everywhere, a group is named by the id its import key got here
+---@param match string?
+---@param ids table<string, string>
+---@return string?
+local function MatchHere(match, ids)
+    return CDM.ANCHOR_ROLES[match] and match or ids[match]
+end
+
 -- An import as new displays at the top level, uids already in use get fresh ones
 ---@param payload CDMImportPayload
 ---@return string rootId
@@ -702,7 +715,7 @@ local function ImportAsCopy(payload)
     for key, id in pairs(ids) do
         local display = store[id]
         display.parent = d[key].parent and ids[d[key].parent]
-        display.MatchWidth = display.MatchWidth and ids[display.MatchWidth]
+        display.MatchWidth = MatchHere(display.MatchWidth, ids)
     end
 
     store[ids[root]].order = nil
@@ -740,7 +753,7 @@ local function ImportAsUpdate(plan, picked)
         end
         for _, key in ipairs(plan.added) do
             local copy = store[ids[key]]
-            copy.MatchWidth = copy.MatchWidth and ids[copy.MatchWidth]
+            copy.MatchWidth = MatchHere(copy.MatchWidth, ids)
         end
     end
 
@@ -757,7 +770,7 @@ local function ImportAsUpdate(plan, picked)
             if not INTERNAL[field] and field ~= 'Style' and picked[FieldCategory(field, key == root)] then
                 -- MatchWidth holds an import key, so it needs the id that key got here
                 if field == 'MatchWidth' then
-                    old.MatchWidth = new.MatchWidth and ids[new.MatchWidth]
+                    old.MatchWidth = MatchHere(new.MatchWidth, ids)
                 else
                     old[field] = Copy(new[field])
                 end

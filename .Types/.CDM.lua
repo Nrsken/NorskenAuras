@@ -210,6 +210,13 @@
 
 -- Groups --
 
+---The row of a group a bar matches as it last showed on this character, in UIParent's units
+---@class CDMMatchedRow
+---@field left number
+---@field bottom number
+---@field top number
+---@field width number
+
 ---@class CDMChainGroup : Frame
 ---@field isChain true
 ---@field chain Frame what the engine resizes; its only children are the slots
@@ -217,6 +224,8 @@
 ---@field records table<string, CDMChainRecord>
 ---@field order CDMChainRecord[]
 ---@field extent number its own size along the grow, as Resize set it
+---@field cross number its widest icon across the grow
+---@field onLayout fun(group: CDMChainGroup)? runs after its size changed
 ---@field remeasureFrames number frames the engine still measures the row, 0 while off
 ---@field config CDMLayout its display's Layout
 ---@field grow CDMChainGrow its Layout's grow

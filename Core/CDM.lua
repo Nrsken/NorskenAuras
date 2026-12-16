@@ -157,6 +157,8 @@ function CDM:OnInitialize()
     self.icons = {} ---@type table<string, CDMIcon>
     self.containers = {} ---@type table<string, Frame|NorskenCore.DynamicGroup>
     self.displayShown = {} ---@type table<string, boolean>
+    self.matchedBars = {} ---@type table<string, string>
+    self.roleGroups = {} ---@type table<string, string>
     self.spareStatic = {} ---@type Frame[]
     self.spareDynamic = {} ---@type NorskenCore.DynamicGroup[]
     self.spareChain = {} ---@type CDMChainGroup[]
@@ -184,6 +186,7 @@ function CDM:OnEnable()
     end)
     NRSKNUI.AuraTriggers.RegisterCallback(self, 'Invalidated', function() self:ReapplyAuraTriggers() end)
 
+    self:RegisterMessage('NRSKNUI_CDM_LAYOUT_CHANGED', 'UpdateRoleGroups')
     self:ApplySettings(Apply.All)
     NRSKNUI:SetCDMAnchorProvider(function() return self:GetAnchorGroups() end)
 

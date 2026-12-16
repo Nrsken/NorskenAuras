@@ -39,13 +39,21 @@ local STRATA = {
 local MATCH_SIDES = {
     { value = 'BELOW', text = L['Below'] },
     { value = 'ABOVE', text = L['Above'] },
+    { value = 'NONE',  text = L['Width Only'] },
 }
 
--- Match Width marks the groups the unit frame anchor follows
+-- Match Width marks the groups holding a role
 local ANCHOR_ROLES = {
-    primary = { color = Theme.accent, tooltip = L['Primary unit frame anchor'] },
-    secondary = { color = Theme.textSecondary, tooltip = L['Secondary unit frame anchor'] },
+    primary = { indicator = 'P', name = L['Class Primary'] },
+    secondary = { indicator = 'S', name = L['Class Secondary'] },
 }
+
+-- An attached bar's Y Offset is its distance from the group, saved apart from its own spot
+---@param display CDMDisplay
+---@return string
+local function YOffsetKey(display)
+    return CDM:IsAttached(display) and 'MatchYOffset' or 'YOffset'
+end
 
 ---@param card table
 ---@param page table
@@ -67,10 +75,16 @@ local function PositionAndSize(card, page, style, set, mixed, displays, apply, m
     local first = displays[1]
 
     -- named per type: a mixed selection builds this once for each type on one page
-    local unmatchedGroup, matchedGroup, freeGroup = 'cdm:unmatched:' .. first.type, 'cdm:matched:' .. first.type, 'cdm:free:' .. first.type
-    local offsetGroup = 'cdm:offset:' .. first.type
-    page:SetCondition(unmatchedGroup, function() return any(function(d) return not d.MatchWidth end) end)
+    local ownWidthGroup, matchedGroup, freeGroup = 'cdm:ownWidth:' .. first.type, 'cdm:matched:' .. first.type, 'cdm:free:' .. first.type
+    local movableGroup = 'cdm:movable:' .. first.type
+    -- On a class no group holds its role on, a matched bar is at its own width and spot
+    page:SetCondition(ownWidthGroup, function() return any(function(d) return not CDM:GetMatchedWidth(d) end) end)
     page:SetCondition(matchedGroup, function() return any(function(d) return d.MatchWidth ~= nil end) end)
+    -- A dynamic group places its icons itself, an attached bar only moves up and down
+    page:SetCondition(movableGroup, function() return any(function(d) return not CDM:IsDynamic(d.parent) end) end)
+    page:SetCondition(freeGroup, function()
+        return any(function(d) return not CDM:IsDynamic(d.parent) and not CDM:IsAttached(d) end)
+    end)
 
     -- offsets, strata and Match Width live on the display itself, not its style
     local function itself(display) return display end
@@ -85,27 +99,26 @@ local function PositionAndSize(card, page, style, set, mixed, displays, apply, m
     end
     local matched = Differ(bars, itself)
     if bars[1] then
-        local groups = {}
+        local groups, hasRole = {}, false
         for groupId, other in pairs(CDM.db.Displays) do
             if other.type == 'dynamicgroup' then
                 local role = other.UFAnchor and ANCHOR_ROLES[other.UFAnchor]
+                hasRole = hasRole or role ~= nil
                 groups[#groups + 1] = {
                     value = groupId,
                     text = other.name or groupId,
-                    indicator = role and role.color,
-                    tooltip = role and role.tooltip,
+                    indicator = role and role.indicator,
+                    tooltip = role and role.name,
                 }
             end
         end
         table.sort(groups, function(x, y) return x.text < y.text end)
         tinsert(groups, 1, { value = 'none', text = L['None'] })
+        tinsert(groups, 2, { value = 'primary', text = ANCHOR_ROLES.primary.name, indicator = ANCHOR_ROLES.primary.indicator })
+        tinsert(groups, 3, { value = 'secondary', text = ANCHOR_ROLES.secondary.name, indicator = ANCHOR_ROLES.secondary.indicator })
 
         local function match(key, value)
             for _, bar in ipairs(bars) do
-                -- Y Offset was the bar's spot on screen, matched it's the distance from the group
-                if key == 'MatchWidth' and value and not bar.MatchWidth then
-                    bar.Position.YOffset = 0
-                end
                 bar[key] = value
                 -- A matched bar can't scale, so its scaling presets go
                 if key == 'MatchWidth' then
@@ -116,17 +129,16 @@ local function PositionAndSize(card, page, style, set, mixed, displays, apply, m
                 apply(Apply.Animation)
             end
             apply(Apply.Layout) -- A bar's Place reads its group, the group re-places its bars after each layout
-            -- A new group can reset Y Offset, which the slider has to show
-            if key == 'MatchWidth' then
-                card:Rebuild()
-            else
-                page:Refresh()
-            end
+            card:Rebuild() -- Y Offset shows another value once attached and a role no group holds gets a notice
         end
         local matchRow = card:Row(rowH)
         matchRow:Dropdown(L['Match Width'], {
             width = 0.5,
-            tooltip = L["Take a dynamic group's width and sit against it. The width follows the group as icons come and go."],
+            tooltip = L['Keeps the bar as wide as the group you pick. Class Primary and Class Secondary use the group of the class you are playing, so one bar works on all your characters.'],
+            notice = not hasRole and any(function(d) return CDM.ANCHOR_ROLES[d.MatchWidth] == true end) and {
+                level = 'warning',
+                text = L["No group has an Anchor Role yet. Pick one on a dynamic group's Group tab."],
+            } or nil,
             options = groups,
             searchable = true,
             value = bars[1].MatchWidth or 'none',
@@ -136,6 +148,7 @@ local function PositionAndSize(card, page, style, set, mixed, displays, apply, m
         matchRow:Dropdown(L['Attach'], {
             width = 0.5,
             conditions = { matchedGroup },
+            tooltip = L['Sticks the bar to the group, and Y Offset sets the gap between them. Width Only leaves the bar where you put it.'],
             options = MATCH_SIDES,
             value = bars[1].MatchSide or 'BELOW',
             mixed = matched({ 'MatchSide' }, 'BELOW'),
@@ -145,16 +158,8 @@ local function PositionAndSize(card, page, style, set, mixed, displays, apply, m
     end
 
     if not noSize then
-        SizeRows(card, style, set, mixed, maxSize, { unmatchedGroup })
+        SizeRows(card, style, set, mixed, maxSize, { ownWidthGroup })
     end
-    -- A dynamic group places its icons itself and a matched bar sits on its group
-    page:SetCondition(freeGroup, function()
-        return any(function(d) return not CDM:IsDynamic(d.parent) and not d.MatchWidth end)
-    end)
-    -- A matched bar's Y Offset moves it off its group
-    page:SetCondition(offsetGroup, function()
-        return any(function(d) return not CDM:IsDynamic(d.parent) end)
-    end)
 
     local function place(path, value)
         for _, display in ipairs(displays) do
@@ -252,25 +257,30 @@ local function PositionAndSize(card, page, style, set, mixed, displays, apply, m
     })
     local ySlider = offsetRow:Slider(L['Y Offset'], {
         width = 0.5,
-        conditions = { offsetGroup },
+        conditions = { movableGroup },
         min = -1000,
         max = 1000,
         step = 0.1,
         stepper = stepper,
         showMixedValue = true,
-        value = position.YOffset,
-        mixed = placed({ 'Position', 'YOffset' }),
-        callback = function(value) place({ 'Position', 'YOffset' }, ToTenths(value)) end,
+        value = position[YOffsetKey(display)],
+        mixed = Differ(displays, function(d) return d.Position[YOffsetKey(d)] end)({}),
+        callback = function(value)
+            for _, d in ipairs(displays) do
+                d.Position[YOffsetKey(d)] = ToTenths(value)
+            end
+            apply(Apply.Position)
+        end,
     })
-    -- a drag of its box on screen
+    -- A drag of its box on screen
     card:OnExternalRefresh(function()
         xSlider:SetValue(position.XOffset)
-        ySlider:SetValue(position.YOffset)
+        ySlider:SetValue(position[YOffsetKey(display)])
     end)
 
     card:Row(rowH):Dropdown(L['Frame Strata'], {
         width = 1,
-        conditions = { freeGroup },
+        conditions = { movableGroup },
         options = STRATA,
         value = display.Strata or 'INHERIT',
         mixed = placed({ 'Strata' }, 'INHERIT'),
