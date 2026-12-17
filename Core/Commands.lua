@@ -3,7 +3,7 @@ local NRSKNUI = _G.NorskenAuras
 
 -- Commands --
 
-NRSKNUI:RegisterCommands({ '/nauras' })
+NRSKNUI:RegisterCommands({ '/nauras', '/na', '/norskenauras' })
 
 NRSKNUI:RegisterBindings({
     NORSKENAURAS_TOGGLE = 'Toggle Options',
