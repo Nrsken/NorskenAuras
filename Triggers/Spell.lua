@@ -194,6 +194,12 @@ local function WatchRange(layer)
     rangeState[spellID] = IsSpellInRange(spellID) ~= false
 end
 
+---@param charges SpellChargeInfo?
+---@return boolean
+local function HasCharges(charges)
+    return charges ~= nil and charges.maxCharges > 1
+end
+
 -- Trigger --
 
 ---@param trigger CDMTrigger
@@ -205,7 +211,7 @@ local function ReadSpell(trigger)
     if not base then return nil end
 
     -- A spell this character doesn't know never reads, the game reports a shared category's
-    -- cooldown on every spell in it (probed, a Rogue's Sprint showed on Monk Roll)
+    -- cooldown on every spell in it
     if not TriggerTypes.spell.IsKnown(trigger) then
         return nil, (GetSpellTexture(base))
     end
@@ -484,7 +490,7 @@ TriggerTypes.spell = {
         local state = layer.state
         local cooldown = GetSpellCooldown(spellID)
         local charges = GetSpellCharges(spellID)
-        state.hasCharges = charges ~= nil and charges.maxCharges > 1
+        state.hasCharges = HasCharges(charges)
         state.recharging = state.hasCharges and charges.isActive
         local active, gcdRunning = SettleGCD(layer, cooldown, cooldown ~= nil and cooldown.isActive)
         local held = layer.heldGCD ~= nil
@@ -569,6 +575,37 @@ end
 
 -- Events --
 
+-- Asked live, as a spell can gain its second charge mid fight
+---@param frame CDMIcon
+---@return boolean
+local function ShowsChargeSpell(frame)
+    for i, trigger in ipairs(frame.display.Triggers) do
+        local layer = frame.layers[i]
+        if trigger.Type == 'spell' and layer.spellID then
+            -- One that just lost its charges still has to drop them
+            if layer.state.hasCharges or HasCharges(GetSpellCharges(layer.spellID)) then return true end
+        end
+    end
+    return false
+end
+
+-- The event names no spell, so every shown display is asked
+local function UpdateCharges()
+    for id, frame in pairs(CDM.icons) do
+        if frame.shown and ShowsChargeSpell(frame) then
+            CDM:UpdateTriggers(id, CDM.SPELL_TYPES)
+        elseif frame.shown then
+            -- Cast counts (Soul Fragments) change on it too and only texts show those
+            for i, trigger in ipairs(frame.display.Triggers) do
+                local layer = frame.layers[i]
+                if trigger.Type == 'spell' or layer.sourced or layer.auraSourced then
+                    CDM:UpdateTexts(layer)
+                end
+            end
+        end
+    end
+end
+
 -- isOnGCD is only trusted inside SPELL_UPDATE_COOLDOWN (SpellSharedDocumentation.lua)
 -- So cooldown updates run in the handler, never a frame later
 local handlers = {
@@ -603,6 +640,7 @@ local handlers = {
         inCooldownEvent = false
         changedSpell, changedBase = nil, nil
     end,
+    SPELL_UPDATE_CHARGES = UpdateCharges,
     SPELL_ACTIVATION_OVERLAY_GLOW_SHOW = function(spellID) CDM:UpdateWatchers(spellID) end,
     SPELL_ACTIVATION_OVERLAY_GLOW_HIDE = function(spellID) CDM:UpdateWatchers(spellID) end,
     SPELL_RANGE_CHECK_UPDATE = function(spellID, inRange, checksRange)

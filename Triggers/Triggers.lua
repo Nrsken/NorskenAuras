@@ -937,10 +937,6 @@ end
 
 -- What every trigger reacts to, each trigger type registers its own events besides
 local handlers = {
-    SPELL_UPDATE_CHARGES = function()
-        -- No payload, so every spell trigger re-reads
-        CDM:UpdateAllTriggers(SPELL_TYPES)
-    end,
     SPELL_UPDATE_USES = function(spellID, baseSpellID)
         CDM:UpdateWatchers(spellID)
         if baseSpellID ~= spellID then

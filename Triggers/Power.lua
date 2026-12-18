@@ -277,7 +277,7 @@ local function UpdatePips(layer, trigger)
         mod = 1
     end
     local value = UnitPower('player', powerType, progress)
-    -- The player's charged points read plain in combat, as UnitPower does (probed)
+    -- The player's charged points read plain in combat, as UnitPower does
     local charged = layer.readsCharged and GetUnitChargedPowerPoints('player')
     for n = 1, count do
         CDM:SetLayerPipValue(layer, n, value, n * mod, (n - 1) * mod, false)
