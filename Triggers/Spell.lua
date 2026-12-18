@@ -619,17 +619,20 @@ local handlers = {
             namedAt[spellID] = now
         end
         -- One press fires a burst of GCD events in a frame, the first one's pass read every spell
-        if not spellID or (gcd and now ~= gcdPassTime) then
-            if gcd then
-                gcdPassTime = now
-                -- A new GCD ended the last one, maybe this frame before OnGCDEnd ran
-                local start = GetSpellCooldown(GCD_SPELL).startTime
-                ---@diagnostic disable-next-line: secret-comparison
-                if start ~= gcdStart then
-                    gcdStart = start
-                    gcdEnds = gcdEnds + 1
-                end
+        local fullPass = not spellID or (gcd and now ~= gcdPassTime)
+        if fullPass and gcd then
+            gcdPassTime = now
+            -- A new GCD ended the last one, maybe this frame before OnGCDEnd ran
+            local start = GetSpellCooldown(GCD_SPELL).startTime
+            ---@diagnostic disable-next-line: secret-comparison
+            if start ~= gcdStart then
+                gcdStart = start
+                gcdEnds = gcdEnds + 1
             end
+        end
+        -- Swaps queued this frame are read in here, outside an event their GCD is only a guess
+        CDM:ResolvePendingOverrides()
+        if fullPass then
             CDM:UpdateAllTriggers(CDM.SPELL_TYPES)
         else
             CDM:UpdateWatchers(spellID)

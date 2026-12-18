@@ -931,8 +931,44 @@ end
 local loadCheckFrame ---@type Frame
 local events = NRSKNUI:EmbedEvents({})
 
+-- Override swaps waiting for the next cooldown event or frame
+local pendingAllOverrides = false
+local pendingOverrides = {} ---@type table<number, true> base spells
+local overrideFrame ---@type Frame
+
 local function CheckLoadScheduled()
     CDM:RefreshKnown(CDM.icons)
+end
+
+---Apply the override swaps queued since the last cooldown event, before its reads
+function CDM:ResolvePendingOverrides()
+    if not pendingAllOverrides and not next(pendingOverrides) then return end
+
+    if pendingAllOverrides then
+        self:ResolveOverrides()
+    else
+        for baseSpellID in pairs(pendingOverrides) do
+            self:ResolveOverrides(baseSpellID)
+        end
+    end
+    pendingAllOverrides = false
+    wipe(pendingOverrides)
+end
+
+local function ResolveOverridesScheduled()
+    CDM:ResolvePendingOverrides()
+end
+
+-- Void Metamorphosis takes Cull off Reap and puts it back with no cooldown event between
+-- Waiting for one keeps Cull's state, a real swap still lands before the event's reads
+---@param baseSpellID number? nil for every spell
+local function QueueOverrides(baseSpellID)
+    if baseSpellID then
+        pendingOverrides[baseSpellID] = true
+    else
+        pendingAllOverrides = true
+    end
+    overrideFrame:NCScheduleUpdate()
 end
 
 -- What every trigger reacts to, each trigger type registers its own events besides
@@ -957,12 +993,8 @@ local handlers = {
     GROUP_ROSTER_UPDATE = function()
         CDM:DeriveUsing(-1, 'classInGroup')
     end,
-    SPELL_UPDATE_ICON = function(spellID)
-        CDM:ResolveOverrides(spellID)
-    end,
-    COOLDOWN_VIEWER_SPELL_OVERRIDE_UPDATED = function(baseSpellID)
-        CDM:ResolveOverrides(baseSpellID)
-    end,
+    SPELL_UPDATE_ICON = QueueOverrides,
+    COOLDOWN_VIEWER_SPELL_OVERRIDE_UPDATED = QueueOverrides,
 }
 
 ---The catalogue rebuilt (SPELLS_CHANGED and others), so displays re-resolve once
@@ -988,6 +1020,8 @@ function CDM:RegisterTriggerEvents()
     if not loadCheckFrame then
         loadCheckFrame = CreateFrame('Frame')
         loadCheckFrame:NCSetScheduledUpdate(CheckLoadScheduled)
+        overrideFrame = CreateFrame('Frame')
+        overrideFrame:NCSetScheduledUpdate(ResolveOverridesScheduled)
     end
 
     for event in pairs(handlers) do
