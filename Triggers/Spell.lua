@@ -256,8 +256,8 @@ local function SettleGCD(layer, cooldown, active)
     if inCooldownEvent then
         local onGCD = active and cooldown.isOnGCD == true
         -- A GCD outlasting a short cooldown (Berserk Thrash) reads on GCD, so the real one is held
-        -- An event naming the spell (Sharp Reflexes) makes that copy stale
-        local changed = changedSpell ~= nil and (spellID == changedSpell or layer.baseSpellID == changedSpell or spellID == changedBase)
+        -- An event naming the spell (Sharp Reflexes) or none (Devour on Cull) makes that copy stale
+        local changed = changedSpell == nil or spellID == changedSpell or layer.baseSpellID == changedSpell or spellID == changedBase
         if changed then
             layer.realCooldown = nil
         end
