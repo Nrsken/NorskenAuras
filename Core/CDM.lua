@@ -168,6 +168,11 @@ function CDM:OnInitialize()
     self.selectionPreview = {} ---@type string[]
 end
 
+-- One function, so scale changes queued through combat apply once
+local function ApplyAll()
+    CDM:ApplySettings(Apply.All)
+end
+
 function CDM:OnEnable()
     self:SetBlizzardViewers(true)
     if self.db.HidePlayerCastBar then
@@ -197,6 +202,10 @@ function CDM:OnEnable()
     -- Windows close in combat, so shared changes never pile up in the queue
     self:RegisterMessage('NRSKNUI_SHARED_SETTINGS_CHANGED', function(_, part)
         NRSKNUI:RunWhenSafe(function() self:ApplySettings(part) end)
+    end)
+    -- What was built is snapped to the old pixel grid, as the scale often changes late in login
+    self:RegisterMessage('NRSKNUI_PIXEL_SCALE_CHANGED', function()
+        NRSKNUI:RunWhenSafe(ApplyAll)
     end)
 
     -- On the addon, as the triggers own this event on the module
