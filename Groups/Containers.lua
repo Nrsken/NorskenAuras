@@ -80,7 +80,6 @@ function CDM:BuildContainer(id)
             frame = tremove(self.spareDynamic) or NRSKNUI:CreateDynamicGroup(nil, UIParent)
         else
             frame = tremove(self.spareStatic) or CreateFrame('Frame', nil, UIParent)
-            frame:NCSetSize(STATIC_GROUP_SIZE, STATIC_GROUP_SIZE)
         end
         self.containers[id] = frame
     end
@@ -99,6 +98,8 @@ function CDM:BuildContainer(id)
         self:Place(frame, id, display, self:GroupPoint(frame, display))
     else
         ---@cast frame Frame
+        -- Every build, as a size snapped before the UI scale settled is off the grid after
+        frame:NCSetSize(STATIC_GROUP_SIZE, STATIC_GROUP_SIZE)
         self:Place(frame, id, display)
     end
 
