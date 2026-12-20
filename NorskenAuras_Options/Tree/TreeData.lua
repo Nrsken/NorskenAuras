@@ -12,7 +12,7 @@ local tconcat = table.concat
 local ipairs = ipairs
 
 local AURA_GROUP_BADGE = {
-    texture = NRSKNUI.Media.GUITextures .. 'box_fat.png',
+    texture = NRSKNUI.MediaPath .. 'GUITextures\\box_fat.png',
     tipTitle = L['Aura Group'],
     tipText = L['Shows every aura its triggers match, the game decides which and how many.'],
 }

@@ -335,7 +335,7 @@ end
 local function DrawTextureSample(canvas, height)
     local texture = canvas.nuiTextureSample or canvas:CreateTexture(nil, 'ARTWORK')
     canvas.nuiTextureSample = texture
-    texture:SetTexture('Interface\\AddOns\\NorskenCore\\Media\\CursorCircles\\nauraThick.png')
+    texture:SetTexture(NRSKNUI.Media.Ring)
     texture:SetVertexColor(Theme.accent[1], Theme.accent[2], Theme.accent[3], 1)
     texture:ClearAllPoints()
     texture:NCSetSize(height, height)
