@@ -163,13 +163,13 @@ local function ReadTiming(duration)
 end
 
 local function Start()
-    local name, _, texture, _, _, _, _, _, spellID, castBarID = UnitCastingInfo('player')
+    local name, _, texture, _, _, _, _, notInterruptible, spellID, castBarID = UnitCastingInfo('player')
     local kind, duration
     if castBarID then
         kind, duration = 'cast', UnitCastingDuration('player')
     else
         local isEmpowered
-        name, _, texture, _, _, _, _, spellID, isEmpowered, _, castBarID = UnitChannelInfo('player')
+        name, _, texture, _, _, _, notInterruptible, spellID, isEmpowered, _, castBarID = UnitChannelInfo('player')
         if castBarID then
             kind = isEmpowered and 'empower' or 'channel'
             duration = isEmpowered and UnitEmpoweredChannelDuration('player') or UnitChannelDuration('player')
@@ -185,6 +185,7 @@ local function Start()
     end
 
     cast.spellID, cast.name, cast.texture = spellID, name, texture
+    cast.notInterruptible = notInterruptible == true
     cast.result, cast.endedAt = nil, nil
     local now = GetTime()
     local latency = sentAt and now - sentAt
@@ -294,6 +295,14 @@ local handlers = {
         if IsCurrent(castBarID) then
             Finish('interrupted')
         end
+    end,
+    UNIT_SPELLCAST_INTERRUPTIBLE = function()
+        cast.notInterruptible = false
+        Refresh()
+    end,
+    UNIT_SPELLCAST_NOT_INTERRUPTIBLE = function()
+        cast.notInterruptible = true
+        Refresh()
     end,
 }
 
@@ -451,6 +460,10 @@ CDM.ConditionChecks.cast = {
     active       = { type = 'bool', get = TriggerTypes.cast.IsActive },
     casting      = { type = 'bool', get = function(layer, trigger) return CastStatus(layer, trigger) == 'cast' end },
     channeling   = { type = 'bool', get = function(layer, trigger) return CastStatus(layer, trigger) == 'channel' end },
+    notInterruptible = {
+        type = 'bool',
+        get = function(_, trigger) return cast.castBarID ~= nil and Matches(trigger) and cast.notInterruptible == true end,
+    },
     empowering   = { type = 'bool', get = function(layer, trigger) return CastStatus(layer, trigger) == 'empower' end },
     empowerStage = { type = 'number', get = function(layer, trigger) return (select(2, CastStatus(layer, trigger))) end },
     succeeded    = { type = 'bool', get = function(layer, trigger) return select(3, CastStatus(layer, trigger)) == 'success' end },

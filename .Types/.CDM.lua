@@ -398,6 +398,7 @@
 ---@field spellID number?
 ---@field name string?
 ---@field texture number?
+---@field notInterruptible boolean?
 ---@field total number? seconds, for placing marks; nil when the game kept it secret
 ---@field latency number? seconds between the cast's request and its start
 ---@field ticks number[]? channel: where each tick falls, as a fraction of the bar

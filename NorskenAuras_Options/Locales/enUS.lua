@@ -203,6 +203,7 @@ L['Remove from Group'] = true
 L['Text Settings'] = true
 L['Casting'] = true
 L['Channeling'] = true
+L['Non-Interruptible'] = true
 L["Put '%s' back to how it shipped, spells, layout and position included?"] = true
 L['Reset Everything to Default'] = true
 L['Reset Spells to Default'] = true
