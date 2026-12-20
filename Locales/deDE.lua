@@ -77,6 +77,9 @@ L['Durability'] = "Haltbarkeit"
 -- CDM factions
 L['Faction'] = "Fraktion"
 
+-- CDM currencies
+L['Currency'] = "Währung"
+
 -- CDM events
 L['Enter Combat'] = "Kampfbeginn"
 L['Leave Combat'] = "Kampfende"

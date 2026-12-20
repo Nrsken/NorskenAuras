@@ -78,6 +78,9 @@ L['Durability'] = true
 -- CDM factions
 L['Faction'] = true
 
+-- CDM currencies
+L['Currency'] = true
+
 -- CDM events
 L['Enter Combat'] = true
 L['Leave Combat'] = true

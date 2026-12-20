@@ -35,6 +35,7 @@ local TRIGGER_NAMES = {
     prey        = L['Prey Hunt'],
     durability  = L['Durability'],
     faction     = L['Faction Reputation'],
+    currency    = L['Currency'],
     pet         = L['Pet'],
     conditions  = L['Conditions'],
 }
@@ -48,6 +49,7 @@ local GROUP_OF = {
     prey = 'unit',
     durability = 'unit',
     faction = 'unit',
+    currency = 'unit',
     pet = 'unit',
     conditions = 'unit',
 }

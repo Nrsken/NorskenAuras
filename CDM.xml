@@ -33,6 +33,7 @@
     <Script file="Triggers\Durability.lua" />
     <Script file="Triggers\Pet.lua" />
     <Script file="Triggers\Faction.lua" />
+    <Script file="Triggers\Currency.lua" />
     <Script file="Triggers\Event.lua" />
     <Script file="Triggers\Conditions.lua" />
     <Script file="Triggers\ViewerBar.lua" />

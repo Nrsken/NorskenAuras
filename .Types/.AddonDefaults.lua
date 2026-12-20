@@ -138,6 +138,7 @@
 ---@field Threshold number? durability triggers, the percent Operator compares to
 ---@field FactionID number? faction triggers, nil until one is picked
 ---@field UseWatched boolean? faction triggers follow the watched faction
+---@field CurrencyID number? currency triggers, nil until one is picked
 ---@field Event string? event triggers, a CDM.EVENTS value
 ---@field EncounterCombat boolean? event triggers, a boss fight counts as combat to its end
 ---@field EndOnOpposite boolean? Enter and Leave Combat end early on the other edge

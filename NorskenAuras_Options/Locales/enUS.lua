@@ -403,6 +403,16 @@ L['Bonus Reputation Gain'] = true
 L['Is Paragon Reputation'] = true
 L['Paragon Reward Pending'] = true
 
+-- Currency trigger
+L['Currencies this character has never seen are left out.'] = true
+L['Quantity'] = true
+L['Max Quantity'] = true
+L['Earned This Week'] = true
+L['Weekly Max'] = true
+L['Earned This Season'] = true
+L['Capped This Week'] = true
+L['Capped This Season'] = true
+
 -- Events trigger
 L['Events'] = true
 L['Event'] = true
@@ -458,6 +468,13 @@ L['Faction icon'] = true
 L['Standing, e.g. Honored'] = true
 L['Level, rank or renown'] = true
 L['Highest level'] = true
+L['Quantity, the amount you have'] = true
+L['Max quantity, 0 without a cap'] = true
+L['Currency name'] = true
+L['Currency icon'] = true
+L['Earned this week'] = true
+L['Weekly max'] = true
+L['Earned this season'] = true
 L['Event name'] = true
 L['Loot specialization'] = true
 L['Its icon'] = true

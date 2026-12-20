@@ -129,6 +129,7 @@ CDM.TRIGGER_TEMPLATES = {
     prey        = { Type = 'prey', Text = 'title' },
     durability  = { Type = 'durability', ShowOn = 'always', Operator = '<=', Threshold = 30 },
     faction     = { Type = 'faction', UseWatched = false },
+    currency    = { Type = 'currency' },
     pet         = { Type = 'pet', State = 'dead', Inverse = false, PetSpec = 0 },
     event       = {
         Type = 'event', Event = 'enterCombat', Duration = 2.5, EncounterCombat = false, EndOnOpposite = true,
@@ -141,15 +142,15 @@ CDM.TRIGGER_TEMPLATES = {
 CDM.DISPLAY_TRIGGERS = {
     icon = {
         'spell', 'aura', 'auraoverlay', 'item', 'timer', 'event',
-        'stat', 'lootSpec', 'prey', 'durability', 'faction', 'pet', 'conditions',
+        'stat', 'lootSpec', 'prey', 'durability', 'faction', 'currency', 'pet', 'conditions',
     },
     bar = {
-        'cast', 'power', 'aura', 'stat', 'prey', 'durability', 'faction', 'pet', 'conditions',
+        'cast', 'power', 'aura', 'stat', 'prey', 'durability', 'faction', 'currency', 'pet', 'conditions',
         'viewerbar', 'spell', 'item', 'timer', 'event', 'auraoverlay',
     },
     text = {
         'spell', 'power', 'stat', 'cast', 'item', 'timer', 'event',
-        'lootSpec', 'prey', 'durability', 'faction', 'pet', 'conditions',
+        'lootSpec', 'prey', 'durability', 'faction', 'currency', 'pet', 'conditions',
     },
 }
 
