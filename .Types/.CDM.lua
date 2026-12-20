@@ -201,6 +201,7 @@
 ---@field timerLength number?
 ---@field slot number? the place it fills on the bar; runes move between places as they sort
 ---@field color number[]? a condition's Bar Color for this pip
+---@field background number[]? a condition's Background Color for this pip
 ---@field progressFill Texture?
 ---@field texts table<number, CDMIconText> Each Rune text copies, by text ordinal
 ---@field borders table<number, CDMBorder> Each Rune border copies, by border ordinal

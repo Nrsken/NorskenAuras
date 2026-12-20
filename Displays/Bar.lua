@@ -490,7 +490,7 @@ function CDM:SetLayerPips(layer, count)
             pip:SetOrientation(vertical and 'VERTICAL' or 'HORIZONTAL')
             pip:SetReverseFill(reverse)
             pip.bg:SetTexture(background)
-            pip.bg:SetVertexColor(unpack(style.BackgroundColor))
+            pip.bg:SetVertexColor(unpack(pip.background or style.BackgroundColor))
             pip:Show()
         end
     end
@@ -576,6 +576,17 @@ function CDM:SetLayerPipColor(layer, index, color)
     if pip.color == color then return end
     pip.color = color
     PaintPip(layer, pip)
+end
+
+---A condition's Background Color on one pip, nil gives it the style's back
+---@param layer CDMLayer
+---@param index number
+---@param color number[]?
+function CDM:SetLayerPipBackground(layer, index, color)
+    local pip = layer.pips[index]
+    if pip.background == color then return end
+    pip.background = color
+    pip.bg:SetVertexColor(unpack(color or layer.owner.style.BackgroundColor))
 end
 
 -- Pip texts and borders --

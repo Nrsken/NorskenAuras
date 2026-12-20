@@ -287,7 +287,7 @@ function CDM:EvaluateConditions(id, frame, display)
     local pipCount = layer and layer.isBar and layer.pipCount or 0
     if pipCount > 0 then
         ---@cast layer CDMLayer
-        overrides.barColor = nil
+        overrides.barColor, overrides.backgroundColor = nil, nil
         wipe(pipKeys)
         for _, condition in ipairs(conditions) do
             for _, change in ipairs(condition.changes) do
@@ -367,6 +367,7 @@ function CDM:EvaluateConditions(id, frame, display)
             wipe(pipOverrides)
             Collect(conditions, display, frame, pip, pipOverrides, pipMatches)
             self:SetLayerPipColor(layer, i, pipOverrides.barColor)
+            self:SetLayerPipBackground(layer, i, pipOverrides.backgroundColor)
             for key in pairs(pipKeys) do
                 local element, ordinal, name = PipRegionChange(display, layer, key)
                 ---@cast element table

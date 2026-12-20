@@ -162,10 +162,8 @@ local PROPERTIES = {
         apply = function(_, layer, value)
             if not layer.isBar then return end
 
+            -- A split bar's pips take theirs in the engine's pip pass
             layer.Bar.bg:SetVertexColor(unpack(value))
-            for i = 1, layer.pipCount do
-                layer.pips[i].bg:SetVertexColor(unpack(value))
-            end
         end,
         base = function(frame)
             return frame.style.BackgroundColor
