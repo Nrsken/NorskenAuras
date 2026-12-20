@@ -185,6 +185,7 @@ function CDM:StyleAuraButton(layer, trigger, preview)
     look.timeColor, look.countFormatter, look.sourced = TimeColor, CountFormatter, SourcedText
     look.display, look.layer, look.sourcedCount = display, layer, 0
     local levelOf = NRSKNUI:ApplyAuraLook(refs, look)
+    self:StyleIconDividers(refs.borders, refs.icon, style, subRegions, isBar and style.IconShow)
 
     local sourcedCount = look.sourcedCount
     for i = sourcedCount + 1, #refs.sourced do

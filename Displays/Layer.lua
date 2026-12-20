@@ -366,6 +366,7 @@ function CDM:StyleIcon(frame, display, style)
         self:StyleTicks(layer, subRegions)
         StyleLayer(layer, style, subRegions, self:GetTriggerName(trigger) or '', triggers)
         NRSKNUI:StyleBorders(layer.borders, layer.borderHost, layer, subRegions)
+        self:StyleIconDividers(layer.borders, layer.Icon, style, subRegions, layer.isBar and style.IconShow)
         -- An aura layer's own glows are only the preview's, as the aura button draws the real ones
         local secret = self.TriggerTypes[trigger.Type].Secret
         self:StyleGlows(layer.glows, layer, PlaceLayerGlow, subRegions, style.Width, style.Height, secret and Never or ElementEnabled)

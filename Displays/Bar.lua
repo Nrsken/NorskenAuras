@@ -33,12 +33,30 @@ local FILL_EDGE = {
 }
 
 -- Per icon side, the bar corner meeting the icon, the icon corner and the bar's far corner
+-- The last two on the icon are the ends of the edge it shares with the bar
 local ICON_SIDES = {
     LEFT = { 'TOPLEFT', 'TOPRIGHT', 'BOTTOMRIGHT' },
     RIGHT = { 'TOPRIGHT', 'TOPLEFT', 'BOTTOMLEFT' },
     TOP = { 'TOPLEFT', 'BOTTOMLEFT', 'BOTTOMRIGHT' },
     BOTTOM = { 'BOTTOMLEFT', 'TOPLEFT', 'TOPRIGHT' },
 }
+
+-- Each border's line between the icon and the bar, by border frame
+local iconDividers = {} ---@type table<Frame, Texture>
+
+-- On a vertical bar Left and Right mean its top and bottom, the other way round too
+---@param style NorskenCore.IconStyle|CDMBarStyle
+---@return string
+local function IconSide(style)
+    local side, vertical = style.IconSide, style.Orientation == 'VERTICAL'
+    if vertical and (side == 'LEFT' or side == 'RIGHT') then
+        return side == 'LEFT' and 'TOP' or 'BOTTOM'
+    end
+    if not vertical and (side == 'TOP' or side == 'BOTTOM') then
+        return side == 'TOP' and 'LEFT' or 'RIGHT'
+    end
+    return side
+end
 
 -- A status bar with its background and spark, for a bar layer or an aura button's bar
 ---@param parent Frame
@@ -88,14 +106,7 @@ local function ShapeBar(bar, icon, area, style)
     icon:ClearAllPoints()
     FitBar(bar, icon, style, thickness, 1, 1)
     if style.IconShow then
-        -- On a vertical bar Left and Right mean its top and bottom, the other way round too
-        local side = style.IconSide
-        if vertical and (side == 'LEFT' or side == 'RIGHT') then
-            side = side == 'LEFT' and 'TOP' or 'BOTTOM'
-        end
-        if not vertical and (side == 'TOP' or side == 'BOTTOM') then
-            side = side == 'TOP' and 'LEFT' or 'RIGHT'
-        end
+        local side = IconSide(style)
         icon:NCSetPoint(side, area, side, 0, 0)
         local corners = ICON_SIDES[side]
         bar:NCSetPoint(corners[1], icon, corners[2], 0, 0)
@@ -213,6 +224,47 @@ function CDM:StyleBarLayer(layer, style, kind, level)
     layer.Cooldown:SetDrawEdge(false)
     layer.Cooldown:SetHideCountdownNumbers(true)
     bar:Show()
+end
+
+---Each border's line where a bar meets its icon, drawn over the icon's edge
+---@param borders NorskenCore.AuraBorder[] the borders StyleBorders drew for subRegions
+---@param icon Texture
+---@param style NorskenCore.IconStyle|CDMBarStyle
+---@param subRegions NorskenCore.SubElement[]
+---@param shown boolean a bar with its icon showing
+function CDM:StyleIconDividers(borders, icon, style, subRegions, shown)
+    local corners = shown and ICON_SIDES[IconSide(style)]
+    local vertical = style.Orientation == 'VERTICAL'
+    local ordinal = 0
+    for _, element in ipairs(subRegions) do
+        if element.type == 'border' then
+            ordinal = ordinal + 1
+            local border = borders[ordinal]
+            local divider = iconDividers[border]
+            if corners then
+                if not divider then
+                    divider = border:CreateTexture(nil, 'OVERLAY')
+                    divider:NCDisablePixelSnap()
+                    iconDividers[border] = divider
+                end
+                -- Reaches out as far as the border does, so it meets the outer edges
+                local offset = element.Offset
+                local x, y = vertical and offset or 0, vertical and 0 or offset
+                divider:ClearAllPoints()
+                divider:NCSetPoint(corners[2], icon, corners[2], -x, y)
+                divider:NCSetPoint(corners[3], icon, corners[3], x, -y)
+                if vertical then
+                    divider:NCSetHeight(element.Size)
+                else
+                    divider:NCSetWidth(element.Size)
+                end
+                divider:SetColorTexture(unpack(element.Color))
+                divider:Show()
+            elseif divider then
+                divider:Hide()
+            end
+        end
+    end
 end
 
 -- Aura bar --
@@ -975,3 +1027,4 @@ end
 -- Exports --
 
 CDM.FitBar = FitBar
+CDM.IconDividers = iconDividers

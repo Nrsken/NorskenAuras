@@ -2,6 +2,7 @@
 local NRSKNUI = _G.NorskenAuras
 ---@class CDMModule
 local CDM = NRSKNUI:GetModule('CDM')
+local ICON_DIVIDERS = CDM.IconDividers
 
 --[[
 Everything a condition can change on a display and how to put it back
@@ -81,6 +82,10 @@ local function PaintRegion(element, region, name, value)
     else
         for _, edge in ipairs(region.edges) do
             edge:SetColorTexture(unpack(value))
+        end
+        local divider = ICON_DIVIDERS[region]
+        if divider then
+            divider:SetColorTexture(unpack(value))
         end
     end
 end
