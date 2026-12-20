@@ -437,7 +437,7 @@ function CDM:ConformDisplay(display, id)
             display.Trigger = NRSKNUI.AuraTriggers:New()
         end
         local unit = display.Trigger.Unit
-        if not NRSKNUI:IsValidUnitToken(unit) then
+        if not NRSKNUI.AuraTriggers:OffersUnit(unit) then
             NRSKNUI:Print(format(L['Aura group "%s" had an unusable unit (%s), so it now watches the player.'], display.name, tostring(unit)))
             display.Trigger.Unit = 'player'
         end
