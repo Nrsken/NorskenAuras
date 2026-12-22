@@ -335,7 +335,11 @@ local function ConformCheck(display, check, fill)
 
     if type(check.trigger) ~= 'number' then return false end
     if check.entries ~= nil then
-        return type(check.entries) == 'table'
+        -- Talent checks from before PvP talents
+        if fill and check.pvp == nil then
+            check.pvp = {}
+        end
+        return type(check.entries) == 'table' and (check.pvp == nil or type(check.pvp) == 'table')
     end
     local trigger = CDM:GetCheckTrigger(display, check.trigger)
     -- A power trigger counted stacks in their own check until Value took any property
@@ -345,7 +349,7 @@ local function ConformCheck(display, check, fill)
     local checks = trigger and CDM:GetTriggerChecks(trigger)
     local def = checks and checks[check.variable]
     if fill and def and def.talents then
-        check.entries = {}
+        check.entries, check.pvp = {}, {}
     end
     return true
 end

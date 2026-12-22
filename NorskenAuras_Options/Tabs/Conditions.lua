@@ -239,7 +239,9 @@ local CHECK_RANGES = {
     percent   = { min = 0, max = 100, step = 1 },
 }
 local SUB_NAMES = { text = L['Text'], border = L['Border'], glow = L['Glow'], tick = L['Tick'] }
-local TALENT_SECTIONS = { main = L['Class & Spec Talents'], apex = L['Apex Talents'], hero = L['Hero Talents'] }
+local TALENT_SECTIONS = {
+    main = L['Class & Spec Talents'], apex = L['Apex Talents'], hero = L['Hero Talents'], pvp = L['PvP Talents'],
+}
 local REMOVE = 'remove'
 local RULE_CHECKS = { active = true } -- All a Custom activation rule reads
 local MAX_DEPTH = 3
@@ -494,6 +496,9 @@ local function Title(index, condition, byKey, display, triggerChip)
                 for _ in pairs(check.entries) do
                     picks = picks + 1
                 end
+                for _ in pairs(check.pvp) do
+                    picks = picks + 1
+                end
                 name = format(L['%s (%d picked)'], name, picks)
             end
         end
@@ -604,9 +609,12 @@ local function SetCheck(display, check, value)
             local _, def = CheckDef(display, check)
             check.checks = {}
             if def and not def.secret and not (def.curve and value ~= 'AND') then
-                check.checks[1] = { trigger = check.trigger, variable = check.variable, op = check.op, value = check.value, entries = check.entries }
+                check.checks[1] = {
+                    trigger = check.trigger, variable = check.variable, op = check.op, value = check.value,
+                    entries = check.entries, pvp = check.pvp,
+                }
             end
-            check.trigger, check.op, check.value, check.entries = nil, nil, nil, nil
+            check.trigger, check.op, check.value, check.entries, check.pvp = nil, nil, nil, nil, nil
         end
         check.variable = value
         return
@@ -616,6 +624,7 @@ local function SetCheck(display, check, value)
     check.trigger, check.variable, check.checks = tonumber(triggerIndex), variable, nil
     local _, def = CheckDef(display, check)
     check.entries = def and def.talents and {} or nil
+    check.pvp = def and def.talents and {} or nil
     if def and def.type == 'number' then
         check.op, check.value = '<', 3
     elseif def and def.type == 'select' then
@@ -733,7 +742,7 @@ local function IfLine(builder, check, onChange, depth, label, parent, subIndex)
     })
     if def and not def.secret then
         -- A talent tree is per spec, so a new spec starts a new pick
-        ValueControls(row, check, def, def.talents and function() Edit(function() check.entries = {} end) end or onChange)
+        ValueControls(row, check, def, def.talents and function() Edit(function() check.entries, check.pvp = {}, {} end) end or onChange)
     end
     if def and def.talents then
         local width = card.real and card.real.content and card.real.content:GetWidth() or 0
@@ -748,7 +757,7 @@ local function IfLine(builder, check, onChange, depth, label, parent, subIndex)
                 width = 1,
                 specID = check.value,
                 section = section,
-                entries = check.entries,
+                entries = section == 'pvp' and check.pvp or check.entries,
                 onChange = onChange,
             })
         end

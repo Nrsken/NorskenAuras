@@ -196,6 +196,7 @@
 ---@field value any? nil on a combination
 ---@field checks CDMCheck[]? a combination's parts
 ---@field entries table<number, boolean>? talent checks: an entry ID must be had or not
+---@field pvp table<number, boolean>? talent checks: a PvP talent ID must be selected or not
 
 -- A check a trigger type offers, each trigger file adds its own to CDM.ConditionChecks
 ---@class CDMCheckDef

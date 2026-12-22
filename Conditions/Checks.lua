@@ -39,7 +39,7 @@ CDM.ConditionChecks.group = {
     -- Negatable takes = or ~= in check.op, to ask for a missing class too
     classInGroup = { type = 'select', options = 'class', negatable = true, match = function(class) return NRSKNUI:IsClassInGroup(class) end },
     spec = { type = 'select', options = 'spec', match = function(specID) return NRSKNUI.MySpec.id == specID end },
-    -- check.entries maps entryID to true for must have, false for must not
+    -- check.entries by entryID and check.pvp by PvP talent ID, true must have and false must not
     talent = {
         type = 'select',
         options = 'spec',
@@ -48,6 +48,9 @@ CDM.ConditionChecks.group = {
             if NRSKNUI.MySpec.id ~= specID then return false end
             for entryID, wanted in pairs(check.entries) do
                 if LoadConditions:HasTalent(entryID) ~= wanted then return false end
+            end
+            for talentID, wanted in pairs(check.pvp) do
+                if LoadConditions:HasPvpTalent(talentID) ~= wanted then return false end
             end
             return true
         end,
