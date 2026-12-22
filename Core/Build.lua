@@ -149,6 +149,7 @@ function CDM:BuildIcon(id, part)
     self:StyleIcon(frame, display, frame.style)
     ApplyAnimation(frame, display)
     PlaceIcon(frame, id, display)
+    self:CountSoundUsers(id, display)
 
     -- After joining its group, as the client locks an aura button soon after making it
     self:ResolveTriggers(frame, display)
@@ -288,6 +289,7 @@ local function BuildEverything()
             CDM:BuildAuraGroup(key, Apply.All)
         end
     end
+    CDM:PruneAuraSounds()
     CDM:RefreshLoad()
 end
 

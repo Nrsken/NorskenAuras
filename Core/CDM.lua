@@ -193,6 +193,7 @@ function CDM:OnEnable()
     NRSKNUI.AuraTriggers.RegisterCallback(self, 'Invalidated', function() self:ReapplyAuraTriggers() end)
 
     self:RegisterMessage('NRSKNUI_CDM_LAYOUT_CHANGED', 'UpdateRoleGroups')
+    self:EnableAuraSounds()
     self:ApplySettings(Apply.All)
     -- Read too early to keep, the first world entry builds again
     wipe(self.loadStates)
@@ -226,6 +227,7 @@ function CDM:OnDisable()
     self.Catalogue:UnregisterEvents()
     LoadConditions.UnregisterCallback(self, 'Changed')
     NRSKNUI.AuraTriggers.UnregisterCallback(self, 'Invalidated')
+    self:DisableAuraSounds()
 
     for id in pairs(self.icons) do
         self:Release(id)

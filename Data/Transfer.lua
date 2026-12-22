@@ -13,6 +13,8 @@ local tostring = tostring
 local sort = table.sort
 local ipairs = ipairs
 local abs = math.abs
+local max = math.max
+local min = math.min
 local pairs = pairs
 local error = error
 local next = next
@@ -142,6 +144,28 @@ end
 
 -- Export --
 
+-- The saved sounds of every spell the triggers list, laid out as AuraSounds
+---@param triggers CDMTrigger[]
+---@param into table<number, table<string, CDMAuraSound>>
+local function CollectSounds(triggers, into)
+    for _, trigger in ipairs(triggers) do
+        if CDM.ListsSounds(trigger) then
+            local unit = trigger.Unit
+            for _, spellID in ipairs(trigger.SpellIDs) do
+                local entry = CDM:GetAuraSound(spellID, unit)
+                if entry then
+                    local units = into[spellID]
+                    if not units then
+                        units = {}
+                        into[spellID] = units
+                    end
+                    units[unit] = CopyTable(entry)
+                end
+            end
+        end
+    end
+end
+
 ---A display and everything inside it as an import string
 ---@param id string
 ---@return string? text
@@ -162,7 +186,16 @@ function CDM:Export(id)
         end
     end
 
+    -- The sounds its spells play go with it
+    local sounds = {}
+    for _, copy in pairs(d) do
+        if copy.Triggers then
+            CollectSounds(copy.Triggers, sounds)
+        end
+    end
+
     local payload = { _v = FORMAT_VERSION, _s = self.SCHEMA_VERSION, _a = NRSKNUI.Version, _t = time(), root = id, d = d }
+    payload.sounds = next(sounds) and sounds or nil
     local encoded = NRSKNUI:EncodeTable(payload)
     if not encoded then return nil end
 
@@ -512,6 +545,39 @@ local function ValidateTree(d, root)
     end
 end
 
+-- Imported sounds keep what makes sense, the rest is dropped
+---@param sounds any
+---@return table<number, table<string, CDMAuraSound>>?
+local function ConformSounds(sounds)
+    if type(sounds) ~= 'table' then return nil end
+
+    for spellID, units in pairs(sounds) do
+        if type(spellID) ~= 'number' or type(units) ~= 'table' then
+            sounds[spellID] = nil
+        else
+            for unit, entry in pairs(units) do
+                if type(entry) ~= 'table' or not NRSKNUI.AuraTriggers:OffersUnit(unit) then
+                    units[unit] = nil
+                else
+                    NRSKNUI:ConformTable(entry, CDM.AURA_SOUND_TEMPLATE)
+                    for _, event in ipairs(NRSKNUI.AURA_SOUND_EVENTS) do
+                        local sound = entry[event.key]
+                        if not CDM.IsChoice(NRSKNUI.SOUND_CHANNELS, sound.Channel) then
+                            sound.Channel = CDM.AURA_SOUND_TEMPLATE[event.key].Channel
+                        end
+                    end
+                    -- The game refuses a sound throttled outside 0 to 5
+                    entry.Throttle = min(max(entry.Throttle, 0), 5)
+                end
+            end
+            if not next(units) then
+                sounds[spellID] = nil
+            end
+        end
+    end
+    return next(sounds) and sounds or nil
+end
+
 ---Read an import string, nil with an error the page can show when it isn't one
 ---@param text string
 ---@return CDMImportPayload?
@@ -540,6 +606,7 @@ function CDM:DecodeImport(text)
     if treeError then
         return nil, treeError
     end
+    payload.sounds = ConformSounds(payload.sounds)
 
     return payload
 end
@@ -849,6 +916,17 @@ end
 ---@param picked table<string, boolean> the update categories that were ticked
 ---@return string rootId
 function CDM:ApplyImport(plan, mode, picked)
+    -- A sound already set here for the spell stays
+    if plan.payload.sounds then
+        for spellID, units in pairs(plan.payload.sounds) do
+            for unit, entry in pairs(units) do
+                if not self:GetAuraSound(spellID, unit) then
+                    self:SetAuraSound(spellID, unit, CopyTable(entry))
+                end
+            end
+        end
+    end
+
     local target = plan.target
     if mode == 'update' and target and not plan.blocked then
         ImportAsUpdate(plan, picked)

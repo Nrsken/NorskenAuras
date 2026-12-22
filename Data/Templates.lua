@@ -95,6 +95,15 @@ CDM.ACTIONS_TEMPLATE = {
     Hide = { Sound = 'None', Channel = NRSKNUI.SOUND_CHANNELS[1] },
 }
 
+-- A spell's sounds on a unit, which the game plays itself as its aura changes
+---@type CDMAuraSound
+CDM.AURA_SOUND_TEMPLATE = {
+    Apply = { Sound = 'None', Channel = NRSKNUI.SOUND_CHANNELS[1] },
+    Stack = { Sound = 'None', Channel = NRSKNUI.SOUND_CHANNELS[1] },
+    Remove = { Sound = 'None', Channel = NRSKNUI.SOUND_CHANNELS[1] },
+    Throttle = 0,
+}
+
 -- Triggers --
 
 -- What a display's triggers need for it to show, Custom reads its ActivationCheck

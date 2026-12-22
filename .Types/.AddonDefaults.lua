@@ -13,6 +13,7 @@
 ---@field OutlinesFollowGlobal boolean
 ---@field Displays table<string, CDMDisplay> by 'cdm:N' key
 ---@field BrokenDisplays CDMSetAside[] set aside at login, see CDM.lua's SetAsideBroken
+---@field AuraSounds table<number, table<string, CDMAuraSound>> by spell ID, then unit
 ---@field SidebarCollapsed table<string, table<string, true>> by page, then section key
 ---@field Theme table
 ---@field Minimap table LibDBIcon's saved state
@@ -21,6 +22,12 @@
 ---@class CDMSetAside
 ---@field key string its key in Displays
 ---@field display any
+
+-- Every event saved, as AURA_SOUND_TEMPLATE makes it
+---@class CDMAuraSound : NorskenCore.AuraSoundEntry
+---@field Apply NorskenCore.AuraSoundEvent
+---@field Stack NorskenCore.AuraSoundEvent
+---@field Remove NorskenCore.AuraSoundEvent
 
 -- Displays --
 
@@ -170,6 +177,7 @@
 ---@field _t number when
 ---@field root string
 ---@field d table<string, CDMDisplay> by the key each had where it was made
+---@field sounds table<number, table<string, CDMAuraSound>>? its spells' sounds, as AuraSounds
 
 ---@class CDMImportPlan
 ---@field payload CDMImportPayload

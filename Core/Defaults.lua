@@ -11,6 +11,7 @@ NRSKNUI.Defaults = {
         OutlinesFollowGlobal = false, -- Set once the texts' outlines moved onto Global
         Displays = {}, -- 'cdm:N' keys, user data only
         BrokenDisplays = {}, -- Saved displays no repair could save, kept for a bug report
+        AuraSounds = {}, -- [spellID][unit] = the sounds every Custom aura trigger listing it plays
         SidebarCollapsed = { ['*'] = {} }, -- [page][section key] = true
         Theme = NRSKNUI.GUI:NewThemeStore(),
         Minimap = { hide = false },

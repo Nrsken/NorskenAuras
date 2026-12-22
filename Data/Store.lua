@@ -715,6 +715,7 @@ function CDM:Delete(id, keepChildren)
     end
 
     self:Release(id)
+    self:ForgetSoundUsers(id)
     Store()[id] = nil
     -- Ids are reused, so a new display would start pinned
     self.preview[id] = nil
