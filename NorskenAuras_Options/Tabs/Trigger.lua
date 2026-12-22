@@ -52,7 +52,7 @@ local function BuildTriggerTab(page, id)
         -- a lone aura is the whole display, so it still stands as its one trigger
         local combined, hasAura = {}, false
         for i, trigger in ipairs(triggers) do
-            hasAura = hasAura or trigger.Type == 'aura' or trigger.Type == 'auraoverlay'
+            hasAura = hasAura or CDM.AURA_TRIGGERS[trigger.Type] == true
             if trigger.Type ~= 'auraoverlay' then
                 combined[#combined + 1] = i
             end
@@ -214,6 +214,16 @@ local function BuildTriggerTab(page, id)
                         local new = (value == 'aura' or value == 'auraoverlay') and LinkedAuraTrigger(display) or CDM:NewTrigger(value)
                         new.Type = value
                         triggers[index] = new
+                        -- A Specials bar shows its earlier casts as ticks, so it starts with one
+                        if value == 'special' then
+                            local hasCasts = false
+                            for _, element in ipairs(display.SubRegions) do
+                                hasCasts = hasCasts or element.type == 'tick' and element.Placement == 'casts'
+                            end
+                            if not hasCasts then
+                                tinsert(display.SubRegions, NRSKNUI:NewSubRegion('tick', { Placement = 'casts' }))
+                            end
+                        end
                     end)
                 end
 

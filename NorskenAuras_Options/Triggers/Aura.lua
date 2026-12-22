@@ -291,3 +291,7 @@ function TriggerRows.aura(card, typeRow, display, trigger, id, apply)
 end
 
 TriggerRows.auraoverlay = TriggerRows.aura
+
+-- Exports --
+
+Shared.PlaceholderCheckbox = PlaceholderCheckbox

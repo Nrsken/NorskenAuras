@@ -890,7 +890,8 @@ function ConditionsTab:Build(page, id, apply, triggerTitle, triggerChip)
         triggerTitle, triggerChip = AuraGroupTriggerTitle, AuraGroupTriggerTitle
     end
     -- only ever alone: beside other triggers it's an overlay (NormalizeAuraTypes)
-    local loneAura = display.Triggers ~= nil and display.Triggers[1] ~= nil and display.Triggers[1].Type == 'aura'
+    local first = display.Triggers and display.Triggers[1]
+    local loneAura = first ~= nil and (first.Type == 'aura' or first.Type == 'special')
     condOpen[display.uid] = condOpen[display.uid] or {}
     local opened = condOpen[display.uid]
 

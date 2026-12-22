@@ -38,6 +38,7 @@ local TRIGGER_NAMES = {
     currency    = L['Currency'],
     pet         = L['Pet'],
     conditions  = L['Conditions'],
+    special     = L['Specials'],
 }
 -- The Type dropdown shows a group once, a second dropdown picks the type inside it
 local TRIGGER_GROUPS = {

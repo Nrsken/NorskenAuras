@@ -7,9 +7,10 @@ local L = NRSKNUI.Libs.AL
 local Theme = NRSKNUI.Theme
 local rowH = Theme.rowHeight
 
+local CopyTable = CopyTable
+local sort = table.sort
 local ipairs = ipairs
 local min = math.min
-local tsort = table.sort
 
 ---@class NRSKNUI.CDMDisplayTab
 local DisplayTab = NRSKNUI.CDMDisplayTab
@@ -22,6 +23,9 @@ local TICK_PLACEMENTS = {
     { value = 'value',   text = L['At Value'] },
     { value = 'percent', text = L['At Percent'] },
 }
+-- Offered on a bar whose Specials trigger keeps its casts
+local CAST_TICK_PLACEMENTS = CopyTable(TICK_PLACEMENTS)
+CAST_TICK_PLACEMENTS[#CAST_TICK_PLACEMENTS + 1] = { value = 'casts', text = L['Earlier Casts'] }
 
 -- Sections --
 
@@ -31,11 +35,14 @@ local TICK_PLACEMENTS = {
 ---@param set fun(path: string[], value: any, part: NorskenCore.Apply)
 ---@param mixed fun(path: (string|number)[], default: any?): KajiGUIMixedEntry[]? where the displays edited together disagree (AuraLook.Differ)
 ---@param key string
-local function TickRows(card, page, element, set, mixed, key)
+---@param casts boolean every display edited has a Specials trigger, so Earlier Casts can draw
+local function TickRows(card, page, element, set, mixed, key, casts)
     local shown, placed, manualLength = key .. ':shown', key .. ':placed', key .. ':length'
     local function on() return element.Enabled == true or mixed({ 'Enabled' }) end
     page:SetCondition(shown, on)
-    page:SetCondition(placed, function() return on() and (element.Placement ~= 'auto' or mixed({ 'Placement' })) end)
+    page:SetCondition(placed, function()
+        return on() and (element.Placement == 'value' or element.Placement == 'percent' or mixed({ 'Placement' }))
+    end)
     page:SetCondition(manualLength, function() return on() and (not element.AutoLength or mixed({ 'AutoLength' })) end)
 
     local showRow = card:Row(rowH)
@@ -61,7 +68,7 @@ local function TickRows(card, page, element, set, mixed, key)
         width = 0.5,
         conditions = { shown },
         tooltip = L['Automatic splits combo points, chi and other point resources into segments, and marks channel ticks and empower stages. At Value counts power, or seconds into a cast.'],
-        options = TICK_PLACEMENTS,
+        options = casts and CAST_TICK_PLACEMENTS or TICK_PLACEMENTS,
         value = element.Placement,
         mixed = mixed({ 'Placement' }),
         callback = function(value)
@@ -157,7 +164,7 @@ local function SubElements(card, page, icons, apply, triggerChip)
         end
     end
     local function SlotOf(i) return min(first.Triggers[i].Slot, count) end
-    tsort(overlays, function(a, b)
+    sort(overlays, function(a, b)
         if SlotOf(a) ~= SlotOf(b) then return SlotOf(a) < SlotOf(b) end
         return a > b -- an earlier trigger draws on top, so it lists after
     end)
@@ -165,6 +172,17 @@ local function SubElements(card, page, icons, apply, triggerChip)
         first.Triggers[i].Slot = SlotOf(i) + by
         apply(Apply.Look)
         card:Rebuild()
+    end
+
+    local casts = first.type == 'bar'
+    if casts then
+        for _, display in ipairs(icons) do
+            local special = false
+            for _, trigger in ipairs(display.Triggers) do
+                special = special or trigger.Type == 'special'
+            end
+            casts = casts and special
+        end
     end
 
     local adds = { { 'text', L['Add Text'] }, { 'border', L['Add Border'] }, { 'glow', L['Add Glow'] } }
@@ -184,7 +202,7 @@ local function SubElements(card, page, icons, apply, triggerChip)
             if element.type == 'glow' then
                 GlowRows(card, element, set, mixed)
             elseif element.type == 'tick' then
-                TickRows(card, page, element, set, mixed, key)
+                TickRows(card, page, element, set, mixed, key, casts)
             end
         end,
         remap = function(display, remap, index, by)
