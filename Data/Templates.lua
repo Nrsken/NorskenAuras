@@ -120,6 +120,7 @@ CDM.CURRENT_SPEC = { 'any', 'current', 'other' }   -- Loot spec triggers
 CDM.HUNT_TEXTS = { 'title', 'state', 'hint' }      -- What a prey trigger's %n reads
 CDM.PET_STATES = { 'dead', 'passive', 'defensive', 'assist' }
 CDM.PET_SPECS = { 0, 74, 81, 79 }                  -- Any, then Ferocity, Tenacity and Cunning
+CDM.SPECIAL_TRACKERS = { 'ironfur' }               -- Each a CDM.SpecialTrackers entry
 -- A new trigger of each type is a copy, a type without one doesn't exist
 ---@type table<string, CDMTrigger>
 CDM.TRIGGER_TEMPLATES = {
@@ -144,7 +145,10 @@ CDM.TRIGGER_TEMPLATES = {
         Unit = 'group', DeathLimit = 4, DeathWindow = 10,
     },
     conditions  = { Type = 'conditions', Conditions = { State = { Always = true } } },
+    special     = { Type = 'special', Tracker = 'ironfur' },
 }
+-- The trigger types an aura button draws, which show and hide by the game alone
+CDM.AURA_TRIGGERS = { aura = true, auraoverlay = true, special = true }
 -- The trigger types each display type takes, in its Type dropdown's order
 -- A text has no aura button to draw an aura through
 CDM.DISPLAY_TRIGGERS = {
@@ -154,7 +158,7 @@ CDM.DISPLAY_TRIGGERS = {
     },
     bar = {
         'cast', 'power', 'aura', 'stat', 'prey', 'durability', 'faction', 'currency', 'pet', 'conditions',
-        'viewerbar', 'spell', 'item', 'timer', 'event', 'auraoverlay',
+        'viewerbar', 'spell', 'item', 'timer', 'event', 'auraoverlay', 'special',
     },
     text = {
         'spell', 'power', 'stat', 'cast', 'item', 'timer', 'event',

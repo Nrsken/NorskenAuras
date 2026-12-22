@@ -16,4 +16,7 @@ NRSKNUI.Defaults = {
         Theme = NRSKNUI.GUI:NewThemeStore(),
         Minimap = { hide = false },
     },
+    char = {
+        SpecialLengths = {}, -- [tracker key] = its base length as the aura last read outside combat
+    },
 }

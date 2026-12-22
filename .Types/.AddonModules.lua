@@ -6,7 +6,7 @@
 ---@field db NorskenAuras.DBObject
 ---@field GUIFrame KajiGUIWindow its settings window, from NorskenAuras_Options/Window.lua
 ---@field CDMOptions CDMOptions
----@field Defaults { global: CDMSettings }
+---@field Defaults { global: CDMSettings, char: CDMCharSettings }
 
 ---@class NorskenAuras.Libraries
 ---@field AL table<string, string> the strings in the picked language

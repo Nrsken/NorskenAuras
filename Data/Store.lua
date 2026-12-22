@@ -735,7 +735,7 @@ function CDM.HasAura(display)
     if display.type == 'auragroup' then return true end
 
     for _, trigger in ipairs(display.Triggers) do
-        if trigger.Type == 'aura' or trigger.Type == 'auraoverlay' then return true end
+        if CDM.AURA_TRIGGERS[trigger.Type] then return true end
     end
     return false
 end

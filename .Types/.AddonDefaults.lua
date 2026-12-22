@@ -4,6 +4,10 @@
 
 ---@class NorskenAuras.DBObject : AceDBObject-3.0
 ---@field global CDMSettings
+---@field char CDMCharSettings
+
+---@class CDMCharSettings
+---@field SpecialLengths table<string, number> a tracker's base length as its aura last read outside combat
 
 ---@class CDMSettings
 ---@field HidePlayerCastBar boolean
@@ -154,6 +158,7 @@
 ---@field Inverse boolean? pet triggers, active while the pet isn't in State
 ---@field PetSpec number? pet triggers, a Hunter pet's spec ID, 0 for any
 ---@field Duration number? cast timers
+---@field Tracker string? specials: a CDM.SPECIAL_TRACKERS key
 ---@field Casts string? cast triggers, 'all' or 'specific'
 ---@field HoldTime number?
 ---@field ShowLatency boolean?

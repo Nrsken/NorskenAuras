@@ -28,7 +28,7 @@ function CDM:WantsChain(id)
             return true, iconId
         end
         for _, trigger in ipairs(child.Triggers) do
-            if trigger.Type == 'aura' or trigger.Type == 'auraoverlay' then
+            if self.AURA_TRIGGERS[trigger.Type] then
                 return true, iconId
             end
         end

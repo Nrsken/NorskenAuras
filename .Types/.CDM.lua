@@ -84,6 +84,9 @@
 ---@field timerLength number? cast timers: the configured duration
 ---@field timerEnd number? cast timers: when the running timer ends
 ---@field castIDs number[]? cast timers: every spell that starts it
+---@field tracker string? specials: its tracker key
+---@field casts CDMSpecialCast[]? specials: its tracker's running casts, the list the tracker keeps
+---@field castTickHost Frame? specials: over the aura button, where the Earlier Casts ticks draw
 ---@field timerDuration LuaDurationObject? cast timers: built from the cast time
 ---@field timerTicker table? cast timers and Show On items: wakes the icon when the timer or cooldown ends
 ---@field previewEnd number? options preview: when the looping fake timer ends
@@ -209,12 +212,18 @@
 ---@class CDMTickHost : StatusBar
 ---@field mark Texture
 
+---@class CDMSpecialCast
+---@field start number
+---@field ends number
+---@field duration LuaDurationObject what its tick's hidden bar runs on
+
 ---@class CDMTickSet : NorskenCore.AuraTickSet
 ---@field element table? the tick sub element, nil while unused
 ---@field hosts CDMTickHost[] one invisible fill per tick, whose edge the mark rides, so a matched bar's unknown width still places it
 ---@field hidden boolean? hidden by its Enabled or a condition
 ---@field color number[]? a condition's colour over the element's
 ---@field level number? its frame level, from its place in the sub element list
+---@field castHosts CDMTickHost[]? Earlier Casts, one per earlier cast over the aura button
 
 -- Groups --
 

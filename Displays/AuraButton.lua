@@ -36,7 +36,7 @@ function CDM:DroppedAuraTexts(display)
 
     local dropped = {}
     for index, trigger in ipairs(display.Triggers) do
-        if trigger.Type == 'aura' or trigger.Type == 'auraoverlay' then
+        if self.AURA_TRIGGERS[trigger.Type] then
             for element, slot in pairs(NRSKNUI:DroppedAuraTexts(display.SubRegions, index)) do
                 dropped[element] = slot
             end

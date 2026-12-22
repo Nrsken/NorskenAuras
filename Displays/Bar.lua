@@ -714,12 +714,20 @@ end
 -- Ticks --
 
 local NO_TICKS = {}
+-- Where an Earlier Casts preview puts its two sample casts
+local PREVIEW_CASTS = { 2 / 3, 1 / 3 }
+-- Over the aura button's fill, which sits a few levels into its host
+local CAST_TICK_LEVEL = 20
 
 -- A tick element's places as fractions of the bar, At Value reads the trigger's max
 ---@param layer CDMLayer
 ---@param element NorskenCore.SubElement
 ---@return number[]
 local function TickFractions(layer, element)
+    -- Drawn from the casts by DrawCastTicks, over the aura button
+    if element.Placement == 'casts' then
+        return NO_TICKS
+    end
     if element.Placement == 'auto' then
         return layer.autoTicks or NO_TICKS
     end
@@ -745,11 +753,13 @@ end
 
 ---@param layer CDMLayer
 ---@param set CDMTickSet
+---@param hosts CDMTickHost[] the set's own or its Earlier Casts ones
 ---@param index number
----@param fraction number
----@param bar StatusBar the layer's own bar or the real aura button's
-local function PlaceTick(layer, set, index, fraction, bar)
-    local host = set.hosts[index]
+---@param fraction number where it sits, unless a duration moves it
+---@param bar Frame the layer's own bar, the real aura button's or the Earlier Casts host
+---@param duration LuaDurationObject? a cast's, which the game runs the tick along
+local function PlaceTick(layer, set, hosts, index, fraction, bar, duration)
+    local host = hosts[index]
     if not host then
         host = CreateFrame('StatusBar', nil, bar) --[[@as CDMTickHost]]
         host:SetAllPoints()
@@ -759,17 +769,23 @@ local function PlaceTick(layer, set, index, fraction, bar)
         host.mark = host:CreateTexture(nil, 'OVERLAY')
         host.mark:SetTexture(NRSKNUI.WhiteTexture)
         host.mark:NCDisablePixelSnap()
-        set.hosts[index] = host
+        hosts[index] = host
     end
 
     local element = set.element
     local style = layer.owner.style
     local vertical = style.Orientation == 'VERTICAL'
     local reverse = style.ReverseFill
-    host:SetFrameLevel(set.level or bar:GetFrameLevel() + 1)
+    -- Earlier Casts sit on their own host above the aura button, not at the element's place
+    local level = hosts == set.hosts and set.level or bar:GetFrameLevel() + 1
+    host:SetFrameLevel(level)
     host:SetOrientation(vertical and 'VERTICAL' or 'HORIZONTAL')
     host:SetReverseFill(reverse)
-    host:SetValue(fraction)
+    if duration then
+        host:SetTimerDuration(duration, IMMEDIATE, style.Inverse and ELAPSED or REMAINING)
+    else
+        host:SetValue(fraction)
+    end
 
     local mark = host.mark
     local length = element.AutoLength and layer.barThickness or element.Length
@@ -784,17 +800,62 @@ local function PlaceTick(layer, set, index, fraction, bar)
     host:Show()
 end
 
+-- A tick per running cast but the one ending last, which the aura's own fill is
+---@param layer CDMLayer
+---@param set CDMTickSet
+local function DrawCastTicks(layer, set)
+    local hosts = set.castHosts or {}
+    set.castHosts = hosts
+    local used = 0
+    local casts = layer.casts
+    local element = set.element
+    if casts and layer.isBar and not set.hidden and element and element.Placement == 'casts' then
+        local host = layer.castTickHost
+        if not host then
+            host = CreateFrame('Frame', nil, layer)
+            layer.castTickHost = host
+        end
+        host:SetAllPoints(layer.Bar)
+        host:SetFrameLevel((layer.aura and layer.aura.host or layer):GetFrameLevel() + CAST_TICK_LEVEL)
+
+        if CDM.IsPreviewingLayer(layer) then
+            for _, fraction in ipairs(PREVIEW_CASTS) do
+                used = used + 1
+                PlaceTick(layer, set, hosts, used, fraction, host)
+            end
+        else
+            local last
+            for _, cast in ipairs(casts) do
+                if not last or cast.ends > last.ends then
+                    last = cast
+                end
+            end
+            for _, cast in ipairs(casts) do
+                if cast ~= last then
+                    used = used + 1
+                    PlaceTick(layer, set, hosts, used, 0, host, cast.duration)
+                end
+            end
+        end
+    end
+    for i = used + 1, #hosts do
+        hosts[i]:Hide()
+    end
+end
+
 ---Draw every tick element of a bar layer where its placement says
 ---@param layer CDMLayer
 function CDM:DrawTicks(layer)
     for _, set in ipairs(layer.tickSets) do
         local used = 0
         local element = set.element
+        -- Also when the element went, so its cast ticks go with it
+        DrawCastTicks(layer, set)
         if element and layer.isBar and not set.hidden then
             for _, fraction in ipairs(TickFractions(layer, element)) do
                 if fraction > 0 and fraction < 1 then
                     used = used + 1
-                    PlaceTick(layer, set, used, fraction, layer.Bar --[[@as CDMBar]])
+                    PlaceTick(layer, set, set.hosts, used, fraction, layer.Bar)
                 end
             end
         end
@@ -871,7 +932,7 @@ function CDM:StyleAuraTicks(layer, refs, subRegions)
                 for _, fraction in ipairs(TickFractions(layer, element)) do
                     if fraction > 0 and fraction < 1 then
                         used = used + 1
-                        PlaceTick(layer, set, used, fraction, refs.bar)
+                        PlaceTick(layer, set, set.hosts, used, fraction, refs.bar)
                     end
                 end
             end

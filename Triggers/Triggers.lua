@@ -686,7 +686,7 @@ function CDM:SelectLayer(frame, display)
         if secret and show then
             maybeAura = true
         end
-        if secret and show and trigger.Placeholder and trigger.Type == 'aura' then
+        if secret and show and trigger.Placeholder and (trigger.Type == 'aura' or trigger.Type == 'special') then
             placeholder = true
         end
         frame.layers[i]:SetShown(show)
