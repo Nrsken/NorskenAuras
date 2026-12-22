@@ -69,6 +69,8 @@ local TYPE_NAMES = {
 local expandedGroups = {}
 -- [id] = the row's own warnings as the tree last drew them, joined
 local drawnWarnings = {}
+-- [id] = whether the tree last drew the row's sound mark
+local drawnSounds = {}
 
 ---@return table? tree
 local function Tree()
@@ -206,13 +208,16 @@ local function Holder(groupId, id)
     return CDM:IsDynamic(groupId) and groupId --[[@as string]] or id
 end
 
+-- Besides its name, an edit can change a row's warnings and its sound mark
 ---@param id string
 ---@return boolean
-local function WarningsMoved(id)
-    return drawnWarnings[id] ~= tconcat(CDM:GetWarnings(id), '\n')
+local function RowMoved(id)
+    if drawnWarnings[id] ~= tconcat(CDM:GetWarnings(id), '\n') then return true end
+
+    return CDM:Get(id) ~= nil and drawnSounds[id] ~= CDM:DisplayPlaysSounds(id)
 end
 
--- A text or sub element edit can add or clear a row's warning, so the tree draws only then
+-- The tree draws again only when an edit changed what a row shows
 ---@param scope string|string[]|nil
 ---@return fun(part: NorskenCore.Apply)
 local function Applier(scope)
@@ -220,12 +225,12 @@ local function Applier(scope)
         CDM:ApplySettings(part, scope)
         if type(scope) == 'table' then
             for _, id in ipairs(scope) do
-                if WarningsMoved(id) then
+                if RowMoved(id) then
                     RefreshTree()
                     return
                 end
             end
-        elseif scope and WarningsMoved(scope) then
+        elseif scope and RowMoved(scope) then
             RefreshTree()
         end
     end
@@ -242,6 +247,7 @@ Shared.MULTI_TABS = MULTI_TABS
 Shared.EditTargets = EditTargets
 Shared.Applier = Applier
 Shared.drawnWarnings = drawnWarnings
+Shared.drawnSounds = drawnSounds
 Shared.GENERAL = GENERAL
 Shared.Holder = Holder
 Shared.IMPORT = IMPORT

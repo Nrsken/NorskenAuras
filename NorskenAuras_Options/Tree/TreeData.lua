@@ -17,6 +17,22 @@ local AURA_GROUP_BADGE = {
     tipText = L['Shows every aura its triggers match, the game decides which and how many.'],
 }
 
+---@type KajiGUIItemTreeMark
+local SOUND_MARK = {
+    texture = NRSKNUI.Media.SoundIcon,
+    color = 'textSecondary',
+    tipTitle = L['Sounds'],
+    tipText = L['A spell it lists plays a sound.'],
+}
+
+---@type KajiGUIItemTreeMark
+local GROUP_SOUND_MARK = {
+    texture = NRSKNUI.Media.SoundIcon,
+    color = 'textSecondary',
+    tipTitle = L['Sounds'],
+    tipText = L['A display inside plays a sound.'],
+}
+
 local Shared = NRSKNUI.CDMOptions
 local GENERAL = Shared.GENERAL
 local IMPORT = Shared.IMPORT
@@ -28,6 +44,7 @@ local TRINKETS = Shared.TRINKETS
 local TYPE_NAMES = Shared.TYPE_NAMES
 local expandedGroups = Shared.expandedGroups
 local drawnWarnings = Shared.drawnWarnings
+local drawnSounds = Shared.drawnSounds
 
 -- Tree data --
 
@@ -64,12 +81,14 @@ local function RowData(id, depth, childIndex, index, count)
     if isGroup then
         local rank = CDM.STATE_RANK
         local best
+        local sounds = false
         local leaves, pinned, hidden = 0, 0, 0
         data.children = {}
         for i, child in ipairs(children) do
             local row = RowData(child.key, depth + 1, childIndex, i, #children)
             data.children[i] = row
             data.warned = data.warned + row.warned
+            sounds = sounds or row.mark ~= nil
             if row.leaves > 0 then -- an empty group inside adds nothing, as it has no leaves
                 if not best or rank[row.loadState] > rank[best] then
                     best = row.loadState
@@ -82,6 +101,7 @@ local function RowData(id, depth, childIndex, index, count)
         end
         data.loadState = display.Enabled and (best or 'loaded') or 'unloaded'
         data.icon = CDM:GetDisplayIcon(id, childIndex)
+        data.mark = sounds and GROUP_SOUND_MARK or nil
         data.preview = (leaves == 0 or hidden == leaves) and 0 or (pinned == leaves and 2 or 1)
         data.leaves, data.pinned, data.hidden = leaves, pinned, hidden
     else
@@ -90,11 +110,13 @@ local function RowData(id, depth, childIndex, index, count)
         data.icon = CDM:GetDisplayIcon(id, childIndex)
         data.preview = level
         data.badge = display.type == 'auragroup' and AURA_GROUP_BADGE or nil
+        data.mark = CDM:DisplayPlaysSounds(id) and SOUND_MARK or nil
         data.leaves = 1
         data.pinned, data.hidden = level == 2 and 1 or 0, level == 0 and 1 or 0
     end
 
     data.warnings = warnings[1] and warnings or nil
+    drawnSounds[id] = data.mark ~= nil
 
     local icon = data.icon
     data.draw = function(canvas, size) return Thumbnail:Draw(canvas, display, size, icon) end

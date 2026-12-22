@@ -6,20 +6,31 @@ local AuraTriggers = NRSKNUI.AuraTriggers
 local Apply = NRSKNUI.Enum.Apply
 local Theme = NRSKNUI.Theme
 local L = NRSKNUI.Libs.AL
+local rowHL = Theme.rowHeightLast
 local rowH = Theme.rowHeight
 
 local issecretvalue = issecretvalue
+local format = string.format
+local tconcat = table.concat
+local tostring = tostring
+local sort = table.sort
+local ipairs = ipairs
+local error = error
+local pairs = pairs
 
 local GetMaxStacks = C_Spell.GetSpellMaxCumulativeAuraApplications
+local GetSpellName = C_Spell.GetSpellName
 
 local Shared = NRSKNUI.CDMOptions
 local AURA_BAR_MODES = Shared.AURA_BAR_MODES
 local AURA_SOURCES = Shared.AURA_SOURCES
 local CatalogueOptions = Shared.CatalogueOptions
 local CataloguePicker = Shared.CataloguePicker
-local SpellList = NRSKNUI.GUISpellList
+local RefreshTree = Shared.RefreshTree
 local TriggerRows = Shared.TriggerRows
 local TextCodes = Shared.TextCodes
+local SpellList = NRSKNUI.GUISpellList
+local GUISounds = NRSKNUI.GUISounds
 
 TextCodes.aura = {
     p = L['Time left'],
@@ -46,6 +57,118 @@ local function PlaceholderCheckbox(display, trigger, apply)
         callback = function(checked)
             trigger.Placeholder = checked or nil
             apply(Apply.All)
+        end,
+    }
+end
+
+-- Sounds --
+
+local SOUND_FLYOUT_WIDTH = 460
+
+local EVENT_LABELS = {
+    Apply = L['On Apply'],
+    Stack = L['On Stack'],
+    Remove = L['On Remove'],
+}
+
+---@param unit string
+---@return string
+local function UnitLabel(unit)
+    for _, option in ipairs(AuraTriggers.UnitOptions) do
+        if option.value == unit then
+            return option.text
+        end
+    end
+    error(format('no unit option for %s', tostring(unit)), 2)
+end
+
+---@param page KajiGUIPage
+---@param spellID number
+---@param trigger CDMTrigger
+---@param id string the display being edited, which Also On leaves out
+---@param paint fun() lights the speaker or puts it out
+local function BuildSounds(page, spellID, trigger, id, paint)
+    local unit = trigger.Unit
+    local card = page:Card(format(L['%s on %s'], GetSpellName(spellID) or tostring(spellID), UnitLabel(unit)), 'all')
+    card:Rebuild(function(fluent)
+        if trigger.OwnOnly then
+            fluent:SetNotice({ level = 'info', text = L["Plays for anyone's aura, the game can't check Cast by Me."] })
+        end
+
+        local others = {}
+        local users = CDM:GetSoundUsers(spellID, unit)
+        if users then
+            for user in pairs(users) do
+                if user ~= id then
+                    others[#others + 1] = CDM:GetName(user)
+                end
+            end
+        end
+        if others[1] then
+            sort(others)
+            fluent:Row(rowH):Text(nil, {
+                width = 1,
+                height = rowH,
+                text = NRSKNUI:ColorText(format(L['Also on %s'], tconcat(others, ', ')), Theme.textMuted),
+                bgMode = 'hide',
+            })
+        end
+
+        -- Nothing is saved until a change, an unset spell shows the template
+        local shown = CDM:GetAuraSound(spellID, unit) or CDM.AURA_SOUND_TEMPLATE
+        local function Edit(change)
+            local played = CDM:PlaysAuraSound(spellID, unit)
+            change(CDM:EditAuraSound(spellID, unit))
+            CDM:ApplyAuraSound(spellID, unit)
+            paint()
+            -- Every display listing the spell carries the tree's sound mark
+            if CDM:PlaysAuraSound(spellID, unit) ~= played then
+                RefreshTree()
+            end
+        end
+
+        for _, event in ipairs(NRSKNUI.AURA_SOUND_EVENTS) do
+            local key = event.key
+            GUISounds.SoundRow(fluent, {
+                label = EVENT_LABELS[key],
+                db = shown[key],
+                soundKey = 'Sound',
+                channelKey = 'Channel',
+                set = function(field, value)
+                    Edit(function(saved) saved[key][field] = value end)
+                end,
+            })
+        end
+        fluent:Row(rowHL, 0):Slider(L['Throttle'], {
+            width = 1,
+            min = 0,
+            max = 5,
+            step = 0.5,
+            value = shown.Throttle,
+            tooltip = L['Seconds before this sound can play again.'],
+            callbackOnRelease = true,
+            callback = function(value)
+                Edit(function(saved) saved.Throttle = value end)
+            end,
+        })
+    end)
+end
+
+-- Each Custom list spell's speaker, opening its sounds on the trigger's unit
+---@param trigger CDMTrigger
+---@param id string
+---@return NorskenCore.SpellListRowButton
+local function SpeakerButton(trigger, id)
+    return {
+        image = NRSKNUI.Media.SoundIcon,
+        title = L['Sounds'],
+        tooltip = L['Played as this aura lands, stacks or goes.'],
+        lit = function(spellID) return CDM:PlaysAuraSound(spellID, trigger.Unit) end,
+        onClick = function(spellID, speaker, paint)
+            speaker.gui:ToggleFlyout(speaker, {
+                width = SOUND_FLYOUT_WIDTH,
+                build = function(page) BuildSounds(page, spellID, trigger, id, paint) end,
+            })
         end,
     }
 end
@@ -83,6 +206,7 @@ function TriggerRows.aura(card, typeRow, display, trigger, id, apply)
             apply(Apply.All)
             card:Rebuild()
         end)
+        source.rowButton = SpeakerButton(trigger, id)
         SpellList:BuildAdd(card, source)
         SpellList:BuildList(card, source)
         -- the list ends flush, so the rule brings its own gap; inSection keeps it in the trigger's section

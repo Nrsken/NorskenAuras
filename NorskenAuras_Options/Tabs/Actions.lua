@@ -43,7 +43,7 @@ local function BuildActionsTab(page, id)
             db = displays[1].Actions[edge.key],
             soundKey = 'Sound',
             channelKey = 'Channel',
-            notice = aura and { level = 'info', text = L["Aura triggers don't play these, the game keeps them secret."] } or nil,
+            notice = aura and { level = 'info', text = L["Aura triggers don't play these, set sounds on each spell's speaker instead."] } or nil,
             set = function(key, value)
                 for _, display in ipairs(displays) do
                     display.Actions[edge.key][key] = value
