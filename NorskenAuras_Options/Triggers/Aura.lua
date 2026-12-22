@@ -8,8 +8,6 @@ local Theme = NRSKNUI.Theme
 local L = NRSKNUI.Libs.AL
 local rowH = Theme.rowHeight
 
-local tinsert = table.insert
-local ipairs = ipairs
 local issecretvalue = issecretvalue
 
 local GetMaxStacks = C_Spell.GetSpellMaxCumulativeAuraApplications
@@ -33,6 +31,24 @@ TextCodes.aura = {
     tips = { casterName = L['Only works as a text of its own.'] },
 }
 TextCodes.auraoverlay = TextCodes.aura
+
+-- The Placeholder checkbox, an aura trigger's and a Specials tracker's
+---@param display CDMDisplay
+---@param trigger CDMTrigger
+---@param apply fun(part: NorskenCore.Apply)
+---@return table
+local function PlaceholderCheckbox(display, trigger, apply)
+    return {
+        width = 0.5,
+        tooltip = display.type == 'bar' and L['Keep the empty bar and its border up while the aura is missing. Its look is the While Missing condition.']
+            or L['Keep the icon up while the aura is missing. Its look is the While Missing condition.'],
+        value = trigger.Placeholder,
+        callback = function(checked)
+            trigger.Placeholder = checked or nil
+            apply(Apply.All)
+        end,
+    }
+end
 
 ---@param card KajiGUIFluentCard
 ---@param typeRow KajiGUIFluentRow
@@ -111,30 +127,7 @@ function TriggerRows.aura(card, typeRow, display, trigger, id, apply)
     if not custom then
         mineRow = card:Row(rowH) -- Cast by Me already shares its row with Aura Type
     end
-    local placeholder = {
-        width = 0.5,
-        tooltip = display.type == 'bar' and L['Keep the empty bar and its border up while the aura is missing. Its look is the While Missing condition.']
-            or L['Keep the icon up while the aura is missing. Its look is the While Missing condition.'],
-        value = trigger.Placeholder,
-        callback = function(checked)
-            trigger.Placeholder = checked or nil
-            -- Its look is a While Missing condition, so it stays editable; a new one starts dimmed and grey.
-            local index = tIndexOf(display.Triggers, trigger)
-            local seeded = false
-            for _, condition in ipairs(display.Conditions) do
-                if condition.check.trigger == index and condition.check.variable == 'missing' then
-                    seeded = true
-                end
-            end
-            if checked and index and not seeded then
-                tinsert(display.Conditions, {
-                    check = { trigger = index, variable = 'missing', value = true },
-                    changes = { { property = 'desaturate', value = true }, { property = 'alpha', value = 0.5 } },
-                })
-            end
-            apply(Apply.All)
-        end,
-    }
+    local placeholder = PlaceholderCheckbox(display, trigger, apply)
     if display.type ~= 'bar' then
         mineRow:Checkbox(L['Placeholder'], placeholder)
         return
