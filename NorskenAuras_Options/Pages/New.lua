@@ -2,33 +2,32 @@
 local NRSKNUI = _G.NorskenAuras
 ---@class CDMModule
 local CDM = NRSKNUI:GetModule('CDM')
-local Apply = NRSKNUI.Enum.Apply
+local Shared = NRSKNUI.CDMOptions
+local Theme = NRSKNUI.Theme
 local L = NRSKNUI.Libs.AL
 local GUI = NRSKNUI.GUI
-local Theme = NRSKNUI.Theme
-
-local CreateFrame = CreateFrame
-local GetTime = GetTime
-local ipairs = ipairs
-local floor = math.floor
-
-local GetSpellTexture = C_Spell.GetSpellTexture
-
-local Shared = NRSKNUI.CDMOptions
-local NEW_TILE_HEIGHT = Shared.NEW_TILE_HEIGHT
-local NEW_TILE_ICON = Shared.NEW_TILE_ICON
-local NEW_TILE_PREVIEW = Shared.NEW_TILE_PREVIEW
+local NewProgressBar = Shared.NewProgressBar
 local NewAuraGroup = Shared.NewAuraGroup
 local NewGroup = Shared.NewGroup
 local NewIcon = Shared.NewIcon
-local NewProgressBar = Shared.NewProgressBar
-local NewResourceBar = Shared.NewResourceBar
 local NewText = Shared.NewText
-local Reopen = Shared.Reopen
 
--- New page pictures: small versions of each type, drawn from the player's own spec --
+local CreateFrame = CreateFrame
+local floor = math.floor
+local GetTime = GetTime
+local ipairs = ipairs
+local unpack = unpack
+local max = math.max
+local min = math.min
 
-local SAMPLE_ICONS = { -- when the Cooldown Manager has fewer spells than a picture needs
+local GetSpellTexture = C_Spell.GetSpellTexture
+
+local CooldownViewerCategory = Enum.CooldownViewerCategory
+
+-- Pictures --
+
+-- For when the Cooldown Manager has fewer spells than a picture needs
+local SAMPLE_ICONS = {
     'Interface\\Icons\\Spell_Holy_SealOfSalvation',
     'Interface\\Icons\\INV_Sword_62',
     'Interface\\Icons\\Spell_Holy_WordFortitude',
@@ -39,10 +38,12 @@ local SAMPLE_ICONS = { -- when the Cooldown Manager has fewer spells than a pict
 local SAMPLE_STACKS = { 3, nil, 2 }
 local SAMPLE_COOLDOWN = 10
 local SAMPLE_SLOTS = 6
-local DYNAMIC_CYCLE = 8  -- seconds for the Dynamic Group picture: an icon leaves the row and comes back
-local DYNAMIC_STEP = 0.5 -- each fade and slide in it
+-- Seconds for an icon to leave the Dynamic Group picture and come back
+local DYNAMIC_CYCLE = 8
+-- Seconds each fade and slide in it takes
+local DYNAMIC_STEP = 0.5
 
----The textures of the spec's first known Cooldown Manager spells in some categories, stock icons after them.
+-- The spec's first known Cooldown Manager spells, stock icons after them
 ---@param categories number[] Enum.CooldownViewerCategory values
 ---@param count number
 ---@return (string|number)[]
@@ -52,10 +53,14 @@ local function SampleIcons(categories, count)
         for _, cooldownID in ipairs(CDM.Catalogue:GetList(category)) do
             local info = CDM.Catalogue:GetEntry(cooldownID)
             local texture = info and info.isKnown and info.spellID and GetSpellTexture(info.spellID)
-            if texture and #icons < count then icons[#icons + 1] = texture end
+            if texture and #icons < count then
+                icons[#icons + 1] = texture
+            end
         end
     end
-    for i = #icons + 1, count do icons[i] = SAMPLE_ICONS[i] end
+    for i = #icons + 1, count do
+        icons[i] = SAMPLE_ICONS[i]
+    end
     return icons
 end
 
@@ -68,22 +73,25 @@ local function SampleTexture(canvas, layer)
     return texture
 end
 
----The regions a New tile's picture is drawn with, kept on its canvas; the Icon widget hides them before each draw.
+-- Kept on the canvas, the Icon widget hides them before each draw
 ---@param canvas Frame
 ---@return table
 local function SampleParts(canvas)
     local parts = canvas.nuiSample
-    if parts then return parts end
-    parts = { icons = {}, edges = {}, stacks = {}, pips = {} }
+    if parts then
+        return parts
+    end
+
+    parts = { icons = {}, edges = {}, stacks = {} }
     for i = 1, SAMPLE_SLOTS do
         parts.edges[i] = SampleTexture(canvas, 'BORDER')
         parts.edges[i]:SetColorTexture(0, 0, 0, 1)
         parts.icons[i] = SampleTexture(canvas, 'ARTWORK')
         parts.icons[i]:NCSetZoom()
         parts.stacks[i] = canvas:CreateFontString(nil, 'OVERLAY')
-        parts.pips[i] = SampleTexture(canvas, 'ARTWORK')
     end
-    parts.frame = SampleTexture(canvas, 'BACKGROUND') -- a bar's black edge
+    -- A bar's black edge
+    parts.frame = SampleTexture(canvas, 'BACKGROUND')
     parts.frame:SetColorTexture(0, 0, 0, 1)
     parts.barBg = SampleTexture(canvas, 'BORDER')
     parts.barFill = SampleTexture(canvas, 'ARTWORK')
@@ -91,13 +99,16 @@ local function SampleParts(canvas)
     parts.cooldown = CreateFrame('Cooldown', nil, canvas, 'CooldownFrameTemplate')
     parts.cooldown:SetDrawEdge(false)
     parts.cooldown:SetDrawBling(false)
-    parts.cooldown:SetScript('OnCooldownDone', function(cooldown) cooldown:SetCooldown(GetTime(), SAMPLE_COOLDOWN) end)
-    parts.driver = CreateFrame('Frame', nil, canvas) --[[@as CDMSampleDriver]] -- runs an animated picture; hidden with the canvas, which stops it
+    parts.cooldown:SetScript('OnCooldownDone', function(cooldown)
+        cooldown:SetCooldown(GetTime(), SAMPLE_COOLDOWN)
+    end)
+    -- A plain frame until a draw sets its fields, hidden with the canvas so the picture stops
+    parts.driver = CreateFrame('Frame', nil, canvas) --[[@as CDMSampleDriver]]
     canvas.nuiSample = parts
     return parts
 end
 
----Place a texture at `x`, `y` from the canvas's top left.
+-- From the canvas's top left
 ---@param region Texture
 ---@param x number
 ---@param y number
@@ -110,7 +121,7 @@ local function Place(region, x, y, width, height)
     region:Show()
 end
 
----The `n`th icon of a picture, with its black edge, `size` square at `x`, `y`.
+-- The nth icon with its black edge
 ---@param parts table
 ---@param n number
 ---@param texture string|number
@@ -128,7 +139,7 @@ local function SampleIcon(parts, n, texture, size, x, y)
     return icon
 end
 
----A row of `count` icons `size` square with 1px between them, centred in the picture.
+-- Centered, 1px between the icons
 ---@param parts table
 ---@param icons (string|number)[]
 ---@param count number
@@ -139,30 +150,34 @@ end
 local function SampleRow(parts, icons, count, size, width, height)
     local x, y = floor((width - (count * size + count - 1)) / 2), floor((height - size) / 2)
     local placed = {}
-    for i = 1, count do placed[i] = SampleIcon(parts, i, icons[i], size, x + (i - 1) * (size + 1), y) end
+    for i = 1, count do
+        placed[i] = SampleIcon(parts, i, icons[i], size, x + (i - 1) * (size + 1), y)
+    end
     return placed
 end
 
----Icon: the spec's first cooldown with a swipe running round.
+-- The spec's first cooldown with its swipe running
 ---@param canvas Frame
 ---@param height number
 ---@param width number
 ---@return boolean
 local function DrawIconSample(canvas, height, width)
     local parts = SampleParts(canvas)
-    local icon = SampleIcon(parts, 1, SampleIcons({ Enum.CooldownViewerCategory.Essential }, 1)[1], height, floor((width - height) / 2), 0)
+    local icon = SampleIcon(parts, 1, SampleIcons({ CooldownViewerCategory.Essential }, 1)[1], height, floor((width - height) / 2), 0)
     local cooldown = parts.cooldown
     cooldown:ClearAllPoints()
     cooldown:NCSetInside(icon, 0, 0)
     cooldown:Show()
     cooldown:SetCooldown(GetTime(), SAMPLE_COOLDOWN)
-    -- Blizzard's countdown carries its own shadowed font; the GUI's texts are outlined without a shadow.
+    -- Blizzard's countdown has its own shadowed font, the GUI's are outlined without one
     local countdown = cooldown:GetCountdownFontString()
-    if countdown then GUI:ApplyFont(countdown, 'large') end
+    if countdown then
+        GUI:ApplyFont(countdown, 'large')
+    end
     return true
 end
 
----Progress Bar: the default bar texture in the class colour, a cooldown as its icon and a timer at its end.
+-- The default bar texture in the class color, a cooldown icon and a timer
 ---@param canvas Frame
 ---@param height number
 ---@param width number
@@ -173,7 +188,7 @@ local function DrawProgressSample(canvas, height, width)
     local barHeight = floor(height * 0.45)
     local y = floor((height - barHeight) / 2)
     Place(parts.frame, 0, y, width, barHeight)
-    SampleIcon(parts, 1, SampleIcons({ Enum.CooldownViewerCategory.Essential }, 1)[1], barHeight, 0, y)
+    SampleIcon(parts, 1, SampleIcons({ CooldownViewerCategory.Essential }, 1)[1], barHeight, 0, y)
     local inner = width - barHeight - 1
     Place(parts.barBg, barHeight, y + 1, inner, barHeight - 2)
     parts.barBg:SetColorTexture(unpack(style.BackgroundColor))
@@ -189,54 +204,14 @@ local function DrawProgressSample(canvas, height, width)
     return true
 end
 
----Resource Bar: the spec's own points or main bar, a little over half full, in their power colour.
----@param canvas Frame
----@param height number
----@param width number
----@return boolean
-local function DrawResourceSample(canvas, height, width)
-    local parts = SampleParts(canvas)
-    local resource = CDM:GetSpecResource()
-    local powerType = resource == 'primary' and UnitPowerType('player') or resource
-    local color = NRSKNUI.Colors.power[powerType]
-    local r, g, b = 1, 0.96, 0.41
-    if color then r, g, b = color:GetRGB() end
-    local barHeight = floor(height * 0.35)
-    local y = floor((height - barHeight) / 2)
-
-    if not CDM.SEGMENTED_POWER[resource] then
-        Place(parts.frame, 0, y, width, barHeight)
-        parts.barBg:SetColorTexture(0.15, 0.15, 0.17, 1)
-        Place(parts.barBg, 1, y + 1, width - 2, barHeight - 2)
-        parts.barFill:SetColorTexture(r, g, b, 1)
-        Place(parts.barFill, 1, y + 1, floor((width - 2) * 0.6), barHeight - 2)
-        return true
-    end
-
-    -- Maelstrom Weapon is a buff's stacks, not a power type UnitPowerMax can read
-    local max = type(powerType) == 'number' and UnitPowerMax('player', powerType) or 5
-    local count = math.max(3, math.min(max, SAMPLE_SLOTS))
-    local pipWidth = floor((width - 1) / count) - 1
-    local barWidth = count * (pipWidth + 1) + 1
-    local x = floor((width - barWidth) / 2)
-    Place(parts.frame, x, y, barWidth, barHeight)
-    for i = 1, count do
-        local pip = parts.pips[i]
-        local filled = i <= math.ceil(count * 0.6)
-        pip:SetColorTexture(filled and r or 0.15, filled and g or 0.15, filled and b or 0.17, 1)
-        Place(pip, x + 1 + (i - 1) * (pipWidth + 1), y + 1, pipWidth, barHeight - 2)
-    end
-    return true
-end
-
----Group: six of the spec's cooldowns in two rows.
+-- Six of the spec's cooldowns in two rows
 ---@param canvas Frame
 ---@param height number
 ---@param width number
 ---@return boolean
 local function DrawGroupSample(canvas, height, width)
     local parts = SampleParts(canvas)
-    local icons = SampleIcons({ Enum.CooldownViewerCategory.Essential, Enum.CooldownViewerCategory.Utility }, 6)
+    local icons = SampleIcons({ CooldownViewerCategory.Essential, CooldownViewerCategory.Utility }, 6)
     local size = floor((height - 1) / 2)
     local x = floor((width - (3 * size + 2)) / 2)
     for i = 1, 6 do
@@ -248,18 +223,17 @@ end
 ---@param p number
 ---@return number
 local function Ease(p)
-    p = math.max(0, math.min(p, 1))
+    p = max(0, min(p, 1))
     return p * p * (3 - 2 * p)
 end
 
----One frame of the Dynamic Group picture: the middle icon fades out and the other two close up, centred, then
----they part and it fades back in.
+-- The middle icon fades out and the others close up, then they part and it comes back
 ---@param driver CDMSampleDriver
 ---@param elapsed number
 local function StepDynamic(driver, elapsed)
     driver.t = (driver.t + elapsed) % DYNAMIC_CYCLE
     local t = driver.t
-    -- Full row 2.5s, middle fades out, the others close up, hold 2.5s, they part, it fades back in.
+    -- Full for 2.5s, fade and close, hold for 2.5s, then part and fade back in
     local step = DYNAMIC_STEP
     local gone = Ease((t - 2.5) / step) * (1 - Ease((t - 6.5) / step))
     local closed = Ease((t - 3) / step) * (1 - Ease((t - 6) / step))
@@ -274,7 +248,7 @@ local function StepDynamic(driver, elapsed)
     parts.edges[2]:SetAlpha(1 - gone)
 end
 
----Dynamic Group: a row of cooldowns that stays centred as one leaves it and comes back.
+-- A centered row of cooldowns that one leaves and rejoins
 ---@param canvas Frame
 ---@param height number
 ---@param width number
@@ -283,23 +257,23 @@ local function DrawDynamicSample(canvas, height, width)
     local parts = SampleParts(canvas)
     local driver = parts.driver
     driver.parts, driver.t = parts, 0
-    driver.icons = SampleIcons({ Enum.CooldownViewerCategory.Essential, Enum.CooldownViewerCategory.Utility }, 3)
-    driver.size, driver.width, driver.height = math.min(height, floor((width - 2) / 3)), width, height
+    driver.icons = SampleIcons({ CooldownViewerCategory.Essential, CooldownViewerCategory.Utility }, 3)
+    driver.size, driver.width, driver.height = min(height, floor((width - 2) / 3)), width, height
     StepDynamic(driver, 0)
     driver:SetScript('OnUpdate', StepDynamic)
     driver:Show()
     return true
 end
 
----Aura Group: three of the spec's tracked buffs, two with stacks.
+-- Three of the spec's tracked buffs, two with stacks
 ---@param canvas Frame
 ---@param height number
 ---@param width number
 ---@return boolean
 local function DrawAuraSample(canvas, height, width)
     local parts = SampleParts(canvas)
-    local icons = SampleIcons({ Enum.CooldownViewerCategory.TrackedBuff, Enum.CooldownViewerCategory.TrackedBar }, 3)
-    local placed = SampleRow(parts, icons, 3, math.min(height, floor((width - 2) / 3)), width, height)
+    local icons = SampleIcons({ CooldownViewerCategory.TrackedBuff, CooldownViewerCategory.TrackedBar }, 3)
+    local placed = SampleRow(parts, icons, 3, min(height, floor((width - 2) / 3)), width, height)
     for i, icon in ipairs(placed) do
         local stack = parts.stacks[i]
         if SAMPLE_STACKS[i] then
@@ -313,7 +287,7 @@ local function DrawAuraSample(canvas, height, width)
     return true
 end
 
----The Text type's picture: a word in the accent.
+-- A word in the accent
 ---@param canvas Frame
 ---@return boolean
 local function DrawTextSample(canvas)
@@ -328,7 +302,7 @@ local function DrawTextSample(canvas)
     return true
 end
 
----The Texture type's picture, until it exists: a ring tinted in the accent.
+-- A ring in the accent until Texture exists
 ---@param canvas Frame
 ---@param height number
 ---@return boolean
@@ -345,104 +319,86 @@ local function DrawTextureSample(canvas, height)
     return true
 end
 
--- Four to a row; a type that isn't built yet shows greyed out.
-local NEW_SECTIONS = {
+-- Page --
+
+local ROW_HEIGHT = 48
+local ROW_PICTURE_HEIGHT = 40
+local ROW_PICTURE_WIDTH = 84
+
+-- A type that isn't built yet shows grayed out
+local NEW_TYPES = {
     {
-        title = L['Displays'],
-        types = {
-            {
-                text = L['Icon'],
-                description = L['Spell or aura'],
-                draw = DrawIconSample,
-                create = function() NewIcon() end,
-            },
-            {
-                text = L['Progress Bar'],
-                description = L['Timer bar'],
-                draw = DrawProgressSample,
-                create = function() NewProgressBar() end,
-            },
-            {
-                text = L['Text'],
-                description = L['Words or timers'],
-                draw = DrawTextSample,
-                create = function() NewText() end,
-            },
-            { text = L['Texture'], description = L['Any image'], draw = DrawTextureSample, disabled = true },
-        },
+        text = L['Icon'],
+        description = L['Shows a spell, aura or item icon with its cooldown and charges'],
+        draw = DrawIconSample,
+        create = function() NewIcon() end,
     },
     {
-        title = L['Groups & Premade Trackers'],
-        types = {
-            {
-                text = L['Resource Bar'],
-                description = L["Your spec's resource"],
-                draw = DrawResourceSample,
-                create = function() NewResourceBar() end,
-            },
-            {
-                text = L['Aura Group'],
-                description = L['Multiple auras'],
-                draw = DrawAuraSample,
-                create = function() NewAuraGroup() end,
-            },
-            {
-                text = L['Group'],
-                description = L['Move together'],
-                draw = DrawGroupSample,
-                create = function() NewGroup(false) end,
-            },
-            {
-                text = L['Dynamic Group'],
-                description = L['Auto layout'],
-                draw = DrawDynamicSample,
-                create = function() NewGroup(true) end,
-            },
-        },
+        text = L['Progress Bar'],
+        description = L['Shows a bar that fills or drains, with an icon, name and timer'],
+        draw = DrawProgressSample,
+        create = function() NewProgressBar() end,
+    },
+    {
+        text = L['Text'],
+        description = L['Shows text with timers, stacks and names'],
+        draw = DrawTextSample,
+        create = function() NewText() end,
+    },
+    {
+        text = L['Group'],
+        description = L['Moves and sets up several displays at the same time'],
+        draw = DrawGroupSample,
+        create = function() NewGroup(false) end,
+    },
+    {
+        text = L['Dynamic Group'],
+        description = L['A group that automatically positions its displays'],
+        draw = DrawDynamicSample,
+        create = function() NewGroup(true) end,
+    },
+    {
+        text = L['Aura Group'],
+        description = L['Shows every buff or debuff that matches its filters, one icon each'],
+        draw = DrawAuraSample,
+        create = function() NewAuraGroup() end,
+    },
+    {
+        text = L['Texture'],
+        description = L['Shows an image of your choice'],
+        draw = DrawTextureSample,
+        disabled = true,
     },
 }
 
--- the built-in trackers a new profile starts with, to bring one back or add another
-local builtins = { title = L['Built-in Trackers'], types = {} }
-for i, builtin in ipairs(CDM.BUILTIN_AURA_GROUPS) do
-    builtins.types[i] = {
-        text = L[builtin.display.name],
-        description = L['Built-in aura group'],
-        icon = builtin.display.Icon,
-        create = function()
-            local id = CDM:AddBuiltinAuraGroup(builtin.key)
-            CDM:ApplySettings(Apply.All, id)
-            Reopen(id)
-        end,
-    }
-end
-NEW_SECTIONS[#NEW_SECTIONS + 1] = builtins
-
 ---@param page table
 local function BuildNewPage(page)
-    -- The card's side padding is the gap between the tiles and below the last row too.
-    local gap, edge = Theme.paddingMedium, Theme.paddingMedium - Theme.paddingSmall
+    -- The last row's spacing and the card's padding match its side padding
+    local gap, edge = Theme.paddingSmall, Theme.paddingMedium - Theme.paddingSmall
     local card = page:Card(L['New Display'], 'all')
-    for s, section in ipairs(NEW_SECTIONS) do
-        NRSKNUI.GUIAuraLook.Heading(card, section.title)
-        local row = card:Row(NEW_TILE_HEIGHT, s == #NEW_SECTIONS and edge or gap):Even()
-        for _, entry in ipairs(section.types) do
-            row:Icon({
-                width = 1 / #section.types,
-                spacing = gap,
-                size = NEW_TILE_ICON,
-                previewWidth = entry.draw and NEW_TILE_PREVIEW or nil, -- a plain icon stays square
-                showBorder = false,
-                tile = true,
-                tileHeight = NEW_TILE_HEIGHT,
-                disabled = entry.disabled,
-                texture = entry.icon,
-                draw = entry.draw,
-                text = { text = entry.text, description = entry.description, color = Theme.textPrimary },
-                onClick = entry.create and function(button) if button == 'LeftButton' then entry.create() end end or nil,
-            })
-        end
+    for i, entry in ipairs(NEW_TYPES) do
+        local create = entry.create
+        card:Row(ROW_HEIGHT, i == #NEW_TYPES and edge or gap):Icon({
+            width = 1,
+            row = true,
+            rowHeight = ROW_HEIGHT,
+            size = ROW_PICTURE_HEIGHT,
+            previewWidth = ROW_PICTURE_WIDTH,
+            showBorder = false,
+            disabled = entry.disabled,
+            draw = entry.draw,
+            text = { text = entry.text, description = entry.description, color = Theme.accent, size = 'large' },
+            tooltipTitle = entry.text,
+            tooltip = entry.description,
+            onClick = create and function(button)
+                if button == 'LeftButton' then
+                    create()
+                end
+            end,
+        })
     end
 end
+
+-- Exports --
 
 Shared.BuildNewPage = BuildNewPage

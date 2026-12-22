@@ -26,9 +26,6 @@ local IMPORT = 'cdm:import'
 local SECTION_LOADED = 'cdm:section:loaded'
 local SECTION_UNLOADED = 'cdm:section:unloaded'
 local QUESTION_MARK = NRSKNUI.QuestionMarkTexture
-local NEW_TILE_HEIGHT = 104
-local NEW_TILE_ICON = 44
-local NEW_TILE_PREVIEW = 74 -- a picture's width: fills a tile at the narrowest window
 
 local TABS = {
     { id = 'group',       text = L['Group'] },
@@ -252,9 +249,6 @@ Shared.Holder = Holder
 Shared.IMPORT = IMPORT
 Shared.NEW = NEW
 Shared.IsCollapsed = IsCollapsed
-Shared.NEW_TILE_HEIGHT = NEW_TILE_HEIGHT
-Shared.NEW_TILE_ICON = NEW_TILE_ICON
-Shared.NEW_TILE_PREVIEW = NEW_TILE_PREVIEW
 Shared.PAGE = PAGE
 Shared.QUESTION_MARK = QUESTION_MARK
 Shared.RedrawTree = RedrawTree
