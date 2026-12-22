@@ -20,7 +20,6 @@ NRSKNUI.CDMOptions = Shared
 local PAGE = 'cooldownManager'
 local GENERAL = 'cdm:general'
 local NEW = 'cdm:new'
-local GLOBAL = 'cdm:global'
 local TRINKETS = 'cdm:trinkets'
 local IMPORT = 'cdm:import'
 local SECTION_LOADED = 'cdm:section:loaded'
@@ -195,7 +194,7 @@ NRSKNUI:RegisterMessage('NRSKNUI_CDM_LAYOUT_CHANGED', UpdateBox)
 
 ---@param itemKey string? the Global Settings item to open on
 local function ShowGlobalSettings(itemKey)
-    NRSKNUI.GUIFrame:ShowPage(PAGE, { itemKey = GLOBAL, subItemKey = itemKey })
+    NRSKNUI.GUIFrame:ShowPage(NRSKNUI.GUISharedPages.GLOBAL_PAGE, itemKey and { itemKey = itemKey } or nil)
 end
 
 ---What rebuilds when a display joins or leaves a group: a dynamic group lays out its
@@ -244,7 +243,6 @@ Shared.EditTargets = EditTargets
 Shared.Applier = Applier
 Shared.drawnWarnings = drawnWarnings
 Shared.GENERAL = GENERAL
-Shared.GLOBAL = GLOBAL
 Shared.Holder = Holder
 Shared.IMPORT = IMPORT
 Shared.NEW = NEW

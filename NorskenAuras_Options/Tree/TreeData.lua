@@ -19,7 +19,6 @@ local AURA_GROUP_BADGE = {
 
 local Shared = NRSKNUI.CDMOptions
 local GENERAL = Shared.GENERAL
-local GLOBAL = Shared.GLOBAL
 local IMPORT = Shared.IMPORT
 local IsCollapsed = Shared.IsCollapsed
 local NEW = Shared.NEW
@@ -183,7 +182,6 @@ local function TreeContent()
             { key = NEW,             text = L['New'] },
             { key = IMPORT,          text = L['Import'] },
             { key = TRINKETS,        text = L['Trinket Blacklist'] },
-            { key = GLOBAL,          text = L['Global Settings'], page = NRSKNUI.GUISharedPages.GLOBAL_PAGE },
             { key = IconPicker.PAGE, text = L['Choose an Icon'] },
         },
         sections = { loaded, unloaded },
