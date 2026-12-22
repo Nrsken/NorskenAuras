@@ -9,12 +9,9 @@ local tconcat = table.concat
 local CopyTable = CopyTable
 local random = math.random
 local sort = table.sort
-local wipe = table.wipe
 local ipairs = ipairs
 local pairs = pairs
 local type = type
-
-local PowerType = Enum.PowerType
 
 -- Bumped when saved displays change shape, so an older string knows it needs converting
 CDM.SCHEMA_VERSION = 1
@@ -42,8 +39,6 @@ CDM.DISPLAY_TYPES = {
 
 local UID_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789()'
 local ID_PREFIX = 'cdm:'
-local RESOURCE_WIDTH = 240
-local RESOURCE_HEIGHT = 12
 
 -- What a Display paste leaves alone, its identity, tree place and the other parts
 local NOT_DISPLAY = {
@@ -52,7 +47,6 @@ local NOT_DISPLAY = {
     parent = true,
     order = true,
     Enabled = true,
-    builtin = true,
     uid = true,
     preferToUpdate = true,
     Description = true,
@@ -614,35 +608,7 @@ function CDM:CreateText(name, trigger, parentId)
     return id
 end
 
----The spec's resource, points as one split bar and anything else a plain bar
----@param parentId string?
----@return string? id
-function CDM:CreateResourceBar(parentId)
-    local powerType = self:GetSpecResource()
-    local split = CDM.SEGMENTED_POWER[powerType] == true
-    local recharges = powerType == PowerType.Runes or powerType == PowerType.Essence
-
-    local trigger = self:NewTrigger('power')
-    trigger.PowerType = powerType
-    if split then
-        trigger.Mode = recharges and 'progress' or 'static'
-    end
-
-    local id = self:CreateBar(CDM.POWER_NAMES[powerType], trigger, parentId)
-    local bar = id and self:Get(id)
-    if not bar then return nil end
-
-    bar.Style.Width, bar.Style.Height = RESOURCE_WIDTH, RESOURCE_HEIGHT
-    bar.Style.BarColorMode = 'power'
-    bar.Style.IconShow = false
-    bar.SubRegions = {
-        NRSKNUI:NewSubRegion('border', { EachPip = split }),
-        NRSKNUI:NewSubRegion('text', { Text = '%p', FontSize = 10, EachPip = split, Enabled = recharges or not split }),
-    }
-    return id
-end
-
----A tracker of many auras, starting from the shipped Defensives tracker's look
+---A tracker of many auras
 ---@param name string
 ---@param presetKey string? start from this aura preset instead of an empty trigger
 ---@param parentId string?
@@ -650,13 +616,14 @@ end
 function CDM:CreateAuraGroup(name, presetKey, parentId)
     if not name or name == '' then return nil end
 
-    local display = self:NewBuiltinAuraGroup('builtin:defensives') --[[@as CDMDisplay]]
-    display.name, display.builtin = name, nil
-    -- Not Defensives' caster text, which reads its second trigger
+    local display = CopyTable(CDM.AURA_GROUP_TEMPLATE)
+    display.type, display.name = 'auragroup', name
     display.SubRegions = NRSKNUI:DefaultAuraGroupSubRegions({})
     display.Trigger = presetKey
         and NRSKNUI.AuraTriggers:ToAuraFilter({ Type = NRSKNUI.AuraTriggers.Types.Preset, Preset = presetKey, Unit = 'player' })
         or NRSKNUI.AuraTriggers:New()
+    display.Load = NRSKNUI.LoadConditions:GetDefaults()
+    display.Animation = CopyTable(NRSKNUI.ANIMATION_TEMPLATE)
     StartDisplay(display)
 
     local id = NextId()
@@ -666,49 +633,6 @@ function CDM:CreateAuraGroup(name, presetKey, parentId)
         self:SetParent(id, parentId)
     end
     return id
-end
-
----A built-in aura group added again as it shipped, so its Reset works as on a new profile's
----@param key string
----@return string? id
-function CDM:AddBuiltinAuraGroup(key)
-    local display = self:NewBuiltinAuraGroup(key)
-    if not display then return nil end
-
-    local position = display.Position
-    StartDisplay(display)
-    -- Where it ships, as Reset puts it
-    display.Position = position
-    local id = NextId()
-    Store()[id] = display
-    return id
-end
-
----Put a built-in aura group back as it shipped, keeping its place in the tree
----@param id string
-function CDM:ResetBuiltin(id)
-    local display = self:Get(id)
-    local reset = display and display.builtin and self:NewBuiltinAuraGroup(display.builtin)
-    if not reset then return end
-
-    reset.parent, reset.order, reset.Load, reset.uid = display.parent, display.order, display.Load, display.uid
-    wipe(display)
-    for key, value in pairs(reset) do
-        display[key] = value
-    end
-end
-
----A new profile's General Trackers group with the built-in aura groups inside
-function CDM:SeedBuiltins()
-    local folderId = self:CreateGroup(CDM.BUILTIN_FOLDER.name, false) --[[@as string]]
-    local folder = self:Get(folderId) --[[@as CDMDisplay]]
-    folder.Icon, folder.Strata = CDM.BUILTIN_FOLDER.Icon, CDM.BUILTIN_FOLDER.Strata
-
-    for order, builtin in ipairs(CDM.BUILTIN_AURA_GROUPS) do
-        local display = self:Get(self:AddBuiltinAuraGroup(builtin.key)) --[[@as CDMDisplay]]
-        -- SetParent would place it by a frame, which doesn't exist yet
-        display.parent, display.order = folderId, order
-    end
 end
 
 -- Copying, renaming and deleting --
@@ -722,8 +646,6 @@ local function CopySubtree(id, parentId)
     copy.parent = parentId or copy.parent
     copy.uid = CDM:NewUid()
     copy.preferToUpdate = nil
-    -- A copy of a built-in is the user's own, at any depth
-    copy.builtin = nil
     Store()[newId] = copy
 
     for _, child in ipairs(CDM:GetChildren(id)) do

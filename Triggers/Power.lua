@@ -74,26 +74,26 @@ local PLAIN_POWER = CDM.PLAIN_POWER
 
 -- What a power trigger can follow, 'primary' is whatever the current form or spec uses
 CDM.POWER_TYPES = {
-    { value = 'primary',               text = L['Primary Power'] },
-    { value = PowerType.Mana,          text = L['Mana'] },
-    { value = PowerType.Rage,          text = L['Rage'] },
-    { value = PowerType.Focus,         text = L['Focus'] },
-    { value = PowerType.Energy,        text = L['Energy'] },
-    { value = PowerType.RunicPower,    text = L['Runic Power'] },
-    { value = PowerType.LunarPower,    text = L['Astral Power'] },
-    { value = PowerType.Maelstrom,     text = L['Maelstrom'] },
-    { value = MAELSTROM_WEAPON,        text = L['Maelstrom Weapon'] },
-    { value = PowerType.Insanity,      text = L['Insanity'] },
-    { value = PowerType.Fury,          text = L['Fury'] },
-    { value = SOULS,                   text = L['Souls'] },
-    { value = PowerType.ComboPoints,   text = L['Combo Points'] },
-    { value = PowerType.HolyPower,     text = L['Holy Power'] },
-    { value = PowerType.SoulShards,    text = L['Soul Shards'] },
-    { value = PowerType.Chi,           text = L['Chi'] },
+    { value = 'primary', text = L['Primary Power'] },
+    { value = PowerType.Mana, text = L['Mana'] },
+    { value = PowerType.Rage, text = L['Rage'] },
+    { value = PowerType.Focus, text = L['Focus'] },
+    { value = PowerType.Energy, text = L['Energy'] },
+    { value = PowerType.RunicPower, text = L['Runic Power'] },
+    { value = PowerType.LunarPower, text = L['Astral Power'] },
+    { value = PowerType.Maelstrom, text = L['Maelstrom'] },
+    { value = MAELSTROM_WEAPON, text = L['Maelstrom Weapon'] },
+    { value = PowerType.Insanity, text = L['Insanity'] },
+    { value = PowerType.Fury, text = L['Fury'] },
+    { value = SOULS, text = L['Souls'] },
+    { value = PowerType.ComboPoints, text = L['Combo Points'] },
+    { value = PowerType.HolyPower, text = L['Holy Power'] },
+    { value = PowerType.SoulShards, text = L['Soul Shards'] },
+    { value = PowerType.Chi, text = L['Chi'] },
     { value = PowerType.ArcaneCharges, text = L['Arcane Charges'] },
-    { value = PowerType.Essence,       text = L['Essence'] },
-    { value = PowerType.Runes,         text = L['Runes'] },
-    { value = STAGGER,                 text = L['Stagger'] },
+    { value = PowerType.Essence, text = L['Essence'] },
+    { value = PowerType.Runes, text = L['Runes'] },
+    { value = STAGGER, text = L['Stagger'] },
 }
 
 -- Counted in whole points, split by Automatic ticks, a pip each in Static or Progress
@@ -108,28 +108,6 @@ CDM.SEGMENTED_POWER = {
     [MAELSTROM_WEAPON] = true,
 }
 local SEGMENTED_POWER = CDM.SEGMENTED_POWER
-
--- What a Resource Bar follows, every spec of these classes shares one, the rest go by spec
-local CLASS_RESOURCES = {
-    DEATHKNIGHT = PowerType.Runes,
-    PALADIN = PowerType.HolyPower,
-    ROGUE = PowerType.ComboPoints,
-    WARLOCK = PowerType.SoulShards,
-    EVOKER = PowerType.Essence,
-}
-local SPEC_RESOURCES = {
-    [62] = PowerType.ArcaneCharges, -- Arcane
-    [103] = PowerType.ComboPoints, -- Feral
-    [263] = MAELSTROM_WEAPON, -- Enhancement
-    [268] = STAGGER, -- Brewmaster
-    [269] = PowerType.Chi, -- Windwalker
-    [1480] = SOULS, -- Devourer
-}
-
----@return number|string resource a power type or a named one, 'primary' when there's nothing else
-function CDM:GetSpecResource()
-    return SPEC_RESOURCES[NRSKNUI.MySpec.id] or CLASS_RESOURCES[NRSKNUI.MyClass] or 'primary'
-end
 
 -- Points that can be supercharged, as Blizzard's combo point and Essence bars draw them
 CDM.CHARGED_POWER = {
@@ -619,12 +597,12 @@ local WAITING = {
 
 -- A real power's value can be secret, so only a %p text's curve compares it
 CDM.ConditionChecks.power = {
-    active     = ACTIVE,
-    percent    = { type = 'number', curve = true },
-    value      = { type = 'number', curve = true }, -- A percent of the max, so it waits for a plain max
+    active = ACTIVE,
+    percent = { type = 'number', curve = true },
+    value = { type = 'number', curve = true },      -- A percent of the max, so it waits for a plain max
     recharging = RECHARGING,
-    waiting    = WAITING,
-    charged    = {
+    waiting = WAITING,
+    charged = {
         type = 'bool',
         get = function(layer, _, pip)
             if pip then
@@ -637,12 +615,12 @@ CDM.ConditionChecks.power = {
 
 -- A plain resource compares in Lua, so its Value and Percent take any property
 CDM.ConditionChecks.plainPower = {
-    active     = ACTIVE,
-    percent    = { type = 'number', get = PlainPercent },
-    value      = { type = 'number', get = function(layer) return layer.value or 0 end },
+    active = ACTIVE,
+    percent = { type = 'number', get = PlainPercent },
+    value = { type = 'number', get = function(layer) return layer.value or 0 end },
     recharging = RECHARGING,
-    waiting    = WAITING,
-    voidMeta   = { type = 'bool', get = function(layer) return layer.state.voidMeta == true end },
+    waiting = WAITING,
+    voidMeta = { type = 'bool', get = function(layer) return layer.state.voidMeta == true end },
     collapsingStar = { type = 'bool', get = function(layer) return layer.state.collapsingStar == true end },
 }
 

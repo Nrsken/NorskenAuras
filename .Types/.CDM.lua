@@ -447,8 +447,3 @@
 ---@field height number
 ---@field t number
 
----@class CDMBuiltinAuraGroup
----@field key string
----@field presets string[] its triggers, one per preset
----@field look AuraGroupSeed
----@field display table

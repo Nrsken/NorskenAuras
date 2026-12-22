@@ -132,7 +132,6 @@ end
 function CDM:OnInitialize()
     self.db = NRSKNUI.db.global
     if self.db.Version == 0 then
-        self:SeedBuiltins()
         self.db.Version = self.SCHEMA_VERSION
     end
 

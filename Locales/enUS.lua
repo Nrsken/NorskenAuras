@@ -89,7 +89,6 @@ L['Unit Died'] = true
 -- AuraGroup
 L['Aura group "%s" had an unusable unit (%s), so it now watches the player.'] = true
 L['Layout'] = true
-L['Defensives & Externals'] = true
 L['Display'] = true
 L['Focus'] = true
 L['Trigger'] = true

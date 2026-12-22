@@ -42,10 +42,6 @@ local function NewText()
     SelectAndRename(CDM:CreateText(L['New Text'], CDM:NewTrigger('spell')))
 end
 
-local function NewResourceBar()
-    SelectAndRename(CDM:CreateResourceBar())
-end
-
 ---@param dynamic boolean
 local function NewGroup(dynamic)
     SelectAndRename(CDM:CreateGroup(dynamic and L['New Dynamic Group'] or L['New Group'], dynamic))
@@ -191,56 +187,6 @@ local function MultiContextMenu(ids)
     })
 end
 
----A built-in aura group's two resets, as the Auras page had them: its spells, or everything.
----@param id string
----@param entries table[]
-local function BuiltinResetEntries(id, entries)
-    local display = CDM:Get(id)
-    local edited = {}
-    for _, shipped in ipairs(NRSKNUI.AuraTriggers:GetShippedLists(display.Trigger)) do
-        if shipped.Added or shipped.Removed then
-            edited[#edited + 1] = shipped
-        end
-    end
-    if edited[1] then
-        entries[#entries + 1] = {
-            text = L['Reset Spells to Default'],
-            onClick = function()
-                GUI:Prompt({
-                    title = L['Reset Spells to Default'],
-                    text = L['Remove the spells you added and switch every default spell back on?'],
-                    onAccept = function()
-                        for _, shipped in ipairs(edited) do
-                            shipped.Added, shipped.Removed = nil, nil
-                        end
-                        NRSKNUI.AuraTriggers:Invalidate()
-                        Reopen(id)
-                    end,
-                    acceptText = L['Reset'],
-                    cancelText = L['Cancel'],
-                })
-            end,
-        }
-    end
-    entries[#entries + 1] = {
-        text = L['Reset Everything to Default'],
-        onClick = function()
-            GUI:Prompt({
-                title = L['Reset Everything to Default'],
-                text = format(L["Put '%s' back to how it shipped, spells, layout and position included?"], CDM:GetName(id)),
-                onAccept = function()
-                    CDM:ResetBuiltin(id)
-                    CDM:ApplySettings(Apply.All, id)
-                    NRSKNUI.AuraTriggers:Invalidate()
-                    Reopen(id)
-                end,
-                acceptText = L['Reset'],
-                cancelText = L['Cancel'],
-            })
-        end,
-    }
-end
-
 ---@param id string
 local function ContextMenu(id)
     local display = CDM:Get(id)
@@ -269,7 +215,6 @@ local function ContextMenu(id)
     if clipboard and CDM:CanPasteSettings(clipboard.source, id, clipboard.part.part) then
         entries[#entries + 1] = { text = clipboard.part.paste, onClick = function() PasteSettings(id) end }
     end
-    if display.builtin then BuiltinResetEntries(id, entries) end
 
     if display.parent then
         entries[#entries + 1] = {
@@ -298,6 +243,5 @@ Shared.NewAuraGroup = NewAuraGroup
 Shared.NewGroup = NewGroup
 Shared.NewIcon = NewIcon
 Shared.NewProgressBar = NewProgressBar
-Shared.NewResourceBar = NewResourceBar
 Shared.NewText = NewText
 Shared.Ungroup = Ungroup

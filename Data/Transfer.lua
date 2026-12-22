@@ -64,7 +64,7 @@ local FIELD_CATEGORY = {
 }
 
 -- Tree bookkeeping, never compared or copied between a match
-local INTERNAL = { uid = true, parent = true, order = true, builtin = true, preferToUpdate = true }
+local INTERNAL = { uid = true, parent = true, order = true, preferToUpdate = true }
 local SIZE_KEYS = { Width = true, Height = true }
 
 -- Shared --
@@ -151,8 +151,7 @@ function CDM:Export(id)
     local d = {}
     for _, key in ipairs(CollectSubtree(id, {})) do
         local copy = CopyTable(self:Get(key))
-        -- A shared built-in is the importer's own
-        copy.builtin, copy.preferToUpdate = nil, nil
+        copy.preferToUpdate = nil
         d[key] = copy
     end
     d[id].parent = nil

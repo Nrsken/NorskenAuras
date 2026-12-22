@@ -70,7 +70,6 @@
 ---@field MatchWidth string? the dynamic group a bar matches the width of, or the role of one (CDM.ANCHOR_ROLES)
 ---@field MatchSide string? 'ABOVE', 'NONE' for the width alone, or below
 ---@field UFAnchor string? 'primary' or 'secondary', what unit frames and bars matching that role follow
----@field builtin string? the built-in aura group it was made from
 ---@field preferToUpdate boolean? an import of this display updates it in place
 
 -- A row of the display tree, from Store.lua's GetChildren and GetRoots

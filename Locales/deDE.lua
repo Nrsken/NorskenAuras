@@ -88,7 +88,6 @@ L['Unit Died'] = "Einheit gestorben"
 -- AuraGroup
 L['Aura group "%s" had an unusable unit (%s), so it now watches the player.'] = "Aurengruppe „%s“ hatte eine unbrauchbare Einheit (%s) und beobachtet jetzt den Spieler."
 L['Layout'] = "Layout"
-L['Defensives & Externals'] = "Defensivzauber & Externe"
 L['Display'] = "Anzeige"
 L['Focus'] = "Fokus"
 L['Trigger'] = "Auslöser"
