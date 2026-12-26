@@ -17,6 +17,7 @@ local DisplayTab = NRSKNUI.CDMDisplayTab
 local BarColorSettings = DisplayTab.BarColorSettings
 local BarIconSettings = DisplayTab.BarIconSettings
 local PositionAndSize = DisplayTab.PositionAndSize
+local TextureSettings = DisplayTab.TextureSettings
 local IconSourceRows = DisplayTab.IconSourceRows
 local SparkSettings = DisplayTab.SparkSettings
 local BarSettings = DisplayTab.BarSettings
@@ -33,6 +34,9 @@ local Heading = AuraLook.Heading
 local Section = AuraLook.Section
 local Assign = AuraLook.Assign
 local Differ = AuraLook.Differ
+
+-- The Width and Height sliders' ends
+local MAX_SIZES = { icon = 128, bar = 600, texture = DisplayTab.MAX_TEXTURE_SIZE }
 
 ---@param page table
 ---@param iconIds string[] one type: a mixed group or selection builds one block per type
@@ -82,7 +86,31 @@ function DisplayTab:Build(page, iconIds, apply, refreshTree, triggerChip, opts)
         end
     end
 
+    -- Takes style values back to what they are now, for picks shown before they're kept
+    ---@param keys string[]
+    ---@return fun(quiet: boolean?) back quiet leaves the drawing to a set that follows
+    local function keep(keys)
+        local saved = {} ---@type table<string, any>[]
+        for i, display in ipairs(icons) do
+            saved[i] = {}
+            for _, key in ipairs(keys) do
+                saved[i][key] = display.Style[key]
+            end
+        end
+        return function(quiet)
+            for i, display in ipairs(icons) do
+                for _, key in ipairs(keys) do
+                    display.Style[key] = saved[i][key]
+                end
+            end
+            if not quiet then
+                applyElement(Apply.Layout)
+            end
+        end
+    end
+
     local isBar = icons[1].type == 'bar'
+    local isTexture = icons[1].type == 'texture'
     -- A mixed selection has one per type, each keeping its own open state
     local sizeKey = 'size:' .. icons[1].type
     if icons[1].type == 'text' then
@@ -144,7 +172,7 @@ function DisplayTab:Build(page, iconIds, apply, refreshTree, triggerChip, opts)
             end
             Heading(card, L['Icon'])
             if Section(card, 'barIcon', L['Icon Settings']) then
-                BarIconSettings(card, page, style, set, mixed, refreshTree)
+                BarIconSettings(card, page, style, set, mixed, refreshTree, keep)
             end
             local powerType
             for _, display in ipairs(icons) do
@@ -156,10 +184,14 @@ function DisplayTab:Build(page, iconIds, apply, refreshTree, triggerChip, opts)
                     PipSettings(card, style, set, mixed)
                 end
             end
+        elseif isTexture then
+            if Section(card, 'texture', L['Texture Settings']) then
+                TextureSettings(card, style, set, mixed, refreshTree, keep)
+            end
         else
             if Section(card, 'icon', L['Icon Settings']) then
                 IconSettings(card, page, style, set, mixed, function()
-                    IconSourceRows(card, page, style, set, mixed, refreshTree)
+                    IconSourceRows(card, page, style, set, mixed, refreshTree, keep, 'cdm:icon')
                 end)
             end
             if Section(card, 'swipe', L['Swipe Settings']) then
@@ -177,7 +209,7 @@ function DisplayTab:Build(page, iconIds, apply, refreshTree, triggerChip, opts)
         end
         Heading(card, L['Layout'])
         if Section(card, sizeKey, L['Position and Size Settings']) then
-            PositionAndSize(card, page, style, set, mixed, icons, apply, isBar and 600 or 128)
+            PositionAndSize(card, page, style, set, mixed, icons, apply, MAX_SIZES[icons[1].type])
         end
         if not noGeneral and Section(card, 'general', L['General']) then
             GeneralSettings(card, page, style, set, mixed, isBar)

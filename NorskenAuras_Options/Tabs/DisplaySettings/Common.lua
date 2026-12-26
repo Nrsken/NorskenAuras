@@ -12,7 +12,7 @@ local ICON_SOURCES = {
 }
 
 -- the CDM's own sections that start open, beside the shared ones
-for _, key in ipairs({ 'bar', 'groupIcon', 'groupAnchor', 'size:bar', 'size:text' }) do
+for _, key in ipairs({ 'bar', 'groupIcon', 'groupAnchor', 'size:bar', 'size:text', 'texture', 'size:texture' }) do
     NRSKNUI.GUIAuraLook.sectionOpen[key] = true
 end
 

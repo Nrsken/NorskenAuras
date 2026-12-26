@@ -2,7 +2,6 @@
 local NRSKNUI = _G.NorskenAuras
 ---@class CDMModule
 local CDM = NRSKNUI:GetModule('CDM')
-local Apply = NRSKNUI.Enum.Apply
 local L = NRSKNUI.Libs.AL
 
 local ipairs = ipairs
@@ -15,9 +14,9 @@ local EditTargets = Shared.EditTargets
 
 local format = string.format
 
--- a group or selection holding several types: a block per type, in this order
-local TYPE_ORDER = { 'icon', 'bar', 'text' }
-local TYPE_TITLES = { icon = L['Icons (%d)'], bar = L['Bars (%d)'], text = L['Texts (%d)'] }
+-- A group or selection holding several types gets a block for each, in this order
+local TYPE_ORDER = { 'icon', 'bar', 'text', 'texture' }
+local TYPE_TITLES = { icon = L['Icons (%d)'], bar = L['Bars (%d)'], text = L['Texts (%d)'], texture = L['Textures (%d)'] }
 
 ---@param page table
 ---@param id string
@@ -29,7 +28,7 @@ local function BuildDisplayTab(page, id)
         return
     end
 
-    -- icons, bars and texts edit together; an aura group keeps its look on its own page
+    -- An aura group in the selection keeps its look on its own page
     local ids, byType, kinds = {}, {}, 0
     for _, key in ipairs(targets) do
         local kind = CDM:Get(key).type

@@ -8,6 +8,7 @@ local L = NRSKNUI.Libs.AL
 local GUI = NRSKNUI.GUI
 local NewProgressBar = Shared.NewProgressBar
 local NewAuraGroup = Shared.NewAuraGroup
+local NewTexture = Shared.NewTexture
 local NewGroup = Shared.NewGroup
 local NewIcon = Shared.NewIcon
 local NewText = Shared.NewText
@@ -302,14 +303,14 @@ local function DrawTextSample(canvas)
     return true
 end
 
--- A ring in the accent until Texture exists
+-- What a new one starts with, in the accent
 ---@param canvas Frame
 ---@param height number
 ---@return boolean
 local function DrawTextureSample(canvas, height)
     local texture = canvas.nuiTextureSample or canvas:CreateTexture(nil, 'ARTWORK')
     canvas.nuiTextureSample = texture
-    texture:SetTexture(NRSKNUI.Media.Ring)
+    NRSKNUI:SetArt(texture, CDM.TEXTURE_STYLE_TEMPLATE.Texture)
     texture:SetVertexColor(Theme.accent[1], Theme.accent[2], Theme.accent[3], 1)
     texture:ClearAllPoints()
     texture:NCSetSize(height, height)
@@ -325,7 +326,6 @@ local ROW_HEIGHT = 48
 local ROW_PICTURE_HEIGHT = 40
 local ROW_PICTURE_WIDTH = 84
 
--- A type that isn't built yet shows grayed out
 local NEW_TYPES = {
     {
         text = L['Icon'],
@@ -367,7 +367,7 @@ local NEW_TYPES = {
         text = L['Texture'],
         description = L['Shows an image of your choice'],
         draw = DrawTextureSample,
-        disabled = true,
+        create = function() NewTexture() end,
     },
 }
 
@@ -385,12 +385,11 @@ local function BuildNewPage(page)
             size = ROW_PICTURE_HEIGHT,
             previewWidth = ROW_PICTURE_WIDTH,
             showBorder = false,
-            disabled = entry.disabled,
             draw = entry.draw,
             text = { text = entry.text, description = entry.description, color = Theme.accent, size = 'large' },
             tooltipTitle = entry.text,
             tooltip = entry.description,
-            onClick = create and function(button)
+            onClick = function(button)
                 if button == 'LeftButton' then
                     create()
                 end

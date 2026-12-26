@@ -2,10 +2,10 @@
 local NRSKNUI = _G.NorskenAuras
 ---@class CDMModule
 local CDM = NRSKNUI:GetModule('CDM')
+local Browser = NRSKNUI.CDMBrowser
 local Apply = NRSKNUI.Enum.Apply
 local L = NRSKNUI.Libs.AL
 local GUI = NRSKNUI.GUI
-local IconPicker = NRSKNUI.CDMIconPicker
 
 local ipairs = ipairs
 local select = select
@@ -41,6 +41,7 @@ local TriggerChip = Shared.TriggerChip
 local TriggerTitle = Shared.TriggerTitle
 local Ungroup = Shared.Ungroup
 local expandedGroups = Shared.expandedGroups
+local PreviewSelection = Shared.PreviewSelection
 local EditTargets = Shared.EditTargets
 local Holder = Shared.Holder
 local MULTI_TABS = Shared.MULTI_TABS
@@ -66,7 +67,7 @@ GUI:RegisterPage(PAGE, {
             { text = L['Import'], icon = NRSKNUI.Media.GUITextures .. 'arrow-down-to-line.png', onClick = function() Reopen(IMPORT) end },
         },
         onSelectionChanged = function(key)
-            CDM:SetSelectionPreview(CDM:Get(key) and key or nil)
+            PreviewSelection(key)
             if CDM:Get(key) then
                 CDM:ReplayAnimation((EditTargets(key)))
             end
@@ -187,12 +188,12 @@ GUI:RegisterPage(PAGE, {
     end,
     build = function(page, tabId, itemKey)
         local display = CDM:Get(itemKey)
-        if itemKey == IconPicker.PAGE then
-            IconPicker:Build(page)
+        local buildBrowser = Browser.pages[itemKey]
+        if buildBrowser then
+            buildBrowser(page)
             return
         end
-        IconPicker:Release()
-        IconPicker.currentKey = itemKey
+        Browser.currentKey = itemKey
 
         if itemKey == TRINKETS then
             BuildTrinketPage(page)

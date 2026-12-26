@@ -5,7 +5,7 @@ local CDM = NRSKNUI:GetModule('CDM')
 local L = NRSKNUI.Libs.AL
 local Thumbnail = NRSKNUI.CDMThumbnail
 local Theme = NRSKNUI.Theme
-local IconPicker = NRSKNUI.CDMIconPicker
+local Browser = NRSKNUI.CDMBrowser
 
 local format = string.format
 local tconcat = table.concat
@@ -201,10 +201,11 @@ local function TreeContent()
     return {
         general = { key = GENERAL, text = L['General'] },
         pages = {
-            { key = NEW,             text = L['New'] },
-            { key = IMPORT,          text = L['Import'] },
-            { key = TRINKETS,        text = L['Trinket Blacklist'] },
-            { key = IconPicker.PAGE, text = L['Choose an Icon'] },
+            { key = NEW,              text = L['New'] },
+            { key = IMPORT,           text = L['Import'] },
+            { key = TRINKETS,         text = L['Trinket Blacklist'] },
+            { key = Browser.ICONS,    text = L['Choose an Icon'] },
+            { key = Browser.TEXTURES, text = L['Choose a Texture'] },
         },
         sections = { loaded, unloaded },
     }

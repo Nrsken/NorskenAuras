@@ -1,0 +1,14 @@
+## Interface: 120107
+## Title: |cffd9ff63Norsken|r|cffb3b3b3Auras Browser|r
+## Notes: Icon and texture browsers for NorskenAuras. Stores no data.
+## Category: |cffe51039Norsken|r |cffb3b3b3Addons|r
+## Group: NorskenAuras
+## Version: @project-version@
+## Author: Norsken
+## IconTexture: Interface\AddOns\NorskenAuras\Media\Logo\LogoAuras.png
+## LoadOnDemand: 1
+## Dependencies: NorskenCore_Icons, NorskenAuras, NorskenAuras_Options
+
+Browser.lua
+Icons.lua
+Textures.lua

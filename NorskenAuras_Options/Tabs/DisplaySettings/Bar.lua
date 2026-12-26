@@ -4,16 +4,12 @@ local NRSKNUI = _G.NorskenAuras
 local CDM = NRSKNUI:GetModule('CDM')
 local L = NRSKNUI.Libs.AL
 local Theme = NRSKNUI.Theme
-local IconPicker = NRSKNUI.CDMIconPicker
 local rowH = Theme.rowHeight
 
 local ipairs = ipairs
-local tostring = tostring
-local tonumber = tonumber
 
 ---@class NRSKNUI.CDMDisplayTab
 local DisplayTab = NRSKNUI.CDMDisplayTab
-local ICON_SOURCES = DisplayTab.ICON_SOURCES
 
 local Apply = NRSKNUI.Enum.Apply
 
@@ -278,7 +274,8 @@ end
 ---@param set fun(path: string[], value: any, part: NorskenCore.Apply)
 ---@param mixed fun(path: (string|number)[], default: any?): KajiGUIMixedEntry[]? where the displays edited together disagree (AuraLook.Differ)
 ---@param refreshTree fun()
-local function BarIconSettings(card, page, style, set, mixed, refreshTree)
+---@param keep fun(keys: string[]): fun(quiet: boolean?)
+local function BarIconSettings(card, page, style, set, mixed, refreshTree, keep)
     page:SetCondition('cdm:barIcon', function() return style.IconShow or mixed({ 'IconShow' }) end)
     local vertical = style.Orientation == 'VERTICAL'
     local side = style.IconSide
@@ -298,36 +295,7 @@ local function BarIconSettings(card, page, style, set, mixed, refreshTree)
 
     card:Separator(nil, { inSection = true })
 
-    local sourceRow = card:Row(rowH)
-    sourceRow:Dropdown(L['Icon Source'], {
-        width = 0.5,
-        conditions = { 'cdm:barIcon' },
-        options = ICON_SOURCES,
-        value = style.IconSource,
-        mixed = mixed({ 'IconSource' }),
-        callback = function(value)
-            set({ 'IconSource' }, value, Apply.Look)
-            refreshTree()
-            page:Refresh()
-        end,
-    })
-    sourceRow:EditBox(L['Manual Icon'], {
-        width = 'fill',
-        conditions = { 'cdm:barIcon' },
-        tooltip = L['An icon file ID. Automatic uses it for triggers without an icon of their own, such as Player Stat.'],
-        value = style.ManualIcon and tostring(style.ManualIcon) or '',
-        mixed = mixed({ 'ManualIcon' }),
-        callback = function(text)
-            set({ 'ManualIcon' }, tonumber(text), Apply.Look)
-            refreshTree()
-        end,
-    })
-    IconPicker:BrowseButton(sourceRow, style.ManualIcon, function()
-        IconPicker:Open(style.ManualIcon, function(texture)
-            set({ 'ManualIcon' }, texture, Apply.Look)
-            refreshTree()
-        end)
-    end, { 'cdm:barIcon' })
+    DisplayTab.IconSourceRows(card, page, style, set, mixed, refreshTree, keep, 'cdm:barIcon')
     local sideRow = card:Row(rowH)
     sideRow:Dropdown(L['Icon Side'], {
         width = 0.5,

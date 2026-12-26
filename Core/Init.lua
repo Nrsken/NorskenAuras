@@ -17,6 +17,7 @@ NRSKNUI:SetLanguage(NRSKNUI:GetSharedSettings().Language)
 
 NRSKNUI.Libs = {
     AL = NRSKNUI.L,
+    LSM = _G.LibStub('LibSharedMedia-3.0'),
 } --[[@as NorskenAuras.Libraries]]
 
 NRSKNUI.CDM = NRSKNUI:NewModule('CDM', 'AceEvent-3.0')

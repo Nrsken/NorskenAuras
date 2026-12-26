@@ -13,6 +13,7 @@ required-dependencies:
 
 move-folders:
     NorskenAuras/NorskenAuras_Options: NorskenAuras_Options
+    NorskenAuras/NorskenAuras_Browser: NorskenAuras_Browser
 
 ignore:
     - README.md

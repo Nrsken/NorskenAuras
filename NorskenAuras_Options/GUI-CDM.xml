@@ -1,11 +1,12 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/ ..\FrameXML\UI.xsd">
 
-    <Script file="Widgets\IconPicker.lua" />
+    <Script file="Widgets\Browser.lua" />
     <Script file="Widgets\Thumbnail.lua" />
     <Script file="Tabs\DisplaySettings\Common.lua" />
     <Script file="Tabs\DisplaySettings\Icon.lua" />
     <Script file="Tabs\DisplaySettings\Bar.lua" />
+    <Script file="Tabs\DisplaySettings\Texture.lua" />
     <Script file="Tabs\DisplaySettings\Layout.lua" />
     <Script file="Tabs\DisplaySettings\Elements.lua" />
     <Script file="Tabs\DisplaySettings\Build.lua" />
@@ -27,6 +28,7 @@
     <Script file="Triggers\Conditions.lua" />
     <Script file="Triggers\Item.lua" />
     <Script file="Triggers\Timer.lua" />
+    <Script file="Triggers\GCD.lua" />
     <Script file="Triggers\Power.lua" />
     <Script file="Triggers\Cast.lua" />
     <Script file="Triggers\ViewerBar.lua" />

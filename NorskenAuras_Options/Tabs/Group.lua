@@ -2,8 +2,8 @@
 local NRSKNUI = _G.NorskenAuras
 ---@class CDMModule
 local CDM = NRSKNUI:GetModule('CDM')
-local IconPicker = NRSKNUI.CDMIconPicker
 local AuraLook = NRSKNUI.GUIAuraLook
+local Browser = NRSKNUI.CDMBrowser
 local Shared = NRSKNUI.CDMOptions
 local Apply = NRSKNUI.Enum.Apply
 local Theme = NRSKNUI.Theme
@@ -15,8 +15,6 @@ local Section = AuraLook.Section
 local rowH = Theme.rowHeight
 
 local format = string.format
-local tonumber = tonumber
-local tostring = tostring
 
 local ANCHOR_ROLES = {
     { value = 'none',      text = L['None'] },
@@ -40,22 +38,27 @@ local function BuildGroupTab(page, id)
     page:Card(L['Group'], 'all'):Rebuild(function(card)
         if Section(card, 'groupIcon', L['Group Icon']) then
             local iconRow = card:Row(rowH)
-            iconRow:EditBox(L['Icon ID'], {
-                width = 'fill',
+            local function SetIcon(icon)
+                display.Icon = icon
+                RefreshTree()
+            end
+            Browser:IconBox(iconRow, L['Icon'], {
                 tooltip = auraGroup and L['The icon this aura group shows in the list. Empty uses its first spell.']
                     or L['The icon this group shows in the list. Empty uses its first icon.'],
-                value = display.Icon and tostring(display.Icon) or '',
-                callback = function(text)
-                    display.Icon = tonumber(text)
-                    RefreshTree()
+                value = display.Icon,
+                callback = function(icon)
+                    SetIcon(icon)
+                    card:Rebuild()
+                end,
+                onClick = function()
+                    local before = display.Icon
+                    Browser:Open(Browser.ICONS, {
+                        value = before,
+                        apply = SetIcon,
+                        restore = function() SetIcon(before) end,
+                    })
                 end,
             })
-            IconPicker:BrowseButton(iconRow, display.Icon, function()
-                IconPicker:Open(display.Icon, function(texture)
-                    display.Icon = texture
-                    RefreshTree()
-                end)
-            end)
         end
 
         if (dynamic or auraGroup) and Section(card, 'groupLayout', L['Dynamic Group Settings']) then

@@ -2,9 +2,8 @@
 local NRSKNUI = _G.NorskenAuras
 ---@class CDMModule
 local CDM = NRSKNUI:GetModule('CDM')
-local Apply = NRSKNUI.Enum.Apply
 local L = NRSKNUI.Libs.AL
-local IconPicker = NRSKNUI.CDMIconPicker
+local Browser = NRSKNUI.CDMBrowser
 local Kaji = NRSKNUI.Kaji
 
 local CreateFrame = CreateFrame
@@ -60,6 +59,7 @@ local TYPE_NAMES = {
     icon = L['Icon'],
     bar = L['Progress Bar'],
     text = L['Text'],
+    texture = L['Texture'],
     group = L['Group'],
     dynamicgroup = L['Dynamic Group'],
     auragroup = L['Aura Group'],
@@ -148,6 +148,12 @@ local function RedrawTree()
     end
 end
 
+-- A browser shows the display it was opened from, so its picks can be seen on it
+---@param key string?
+local function PreviewSelection(key)
+    CDM:SetSelectionPreview(Browser.pages[key] and Browser.returnKey or key)
+end
+
 local function Reopen(selectKey)
     local window = NRSKNUI.GUIFrame
     if not window then return end
@@ -166,7 +172,8 @@ local function Reopen(selectKey)
     end
 
     local key = selectKey or tree:GetSelected()
-    CDM:SetSelectionPreview(CDM:Get(key) and key or nil) -- before the draw, so it shows the preview
+    -- Before the draw, so it shows the preview
+    PreviewSelection(key)
     local found = false
     for _, data in ipairs(DrawTree(tree)) do
         if data.key == key then
@@ -177,7 +184,7 @@ local function Reopen(selectKey)
     tree:Select(found and key or GENERAL, true) -- picks stay while the key is among them
 end
 
-IconPicker.navigate = Reopen
+Browser.navigate = Reopen
 
 -- next frame: the page, the tree and what a change rebuilt have all settled by then
 local boxUpdater = CreateFrame('Frame')
@@ -245,6 +252,7 @@ end
 Shared.AURA_GROUP_TABS = AURA_GROUP_TABS
 Shared.MULTI_TABS = MULTI_TABS
 Shared.EditTargets = EditTargets
+Shared.PreviewSelection = PreviewSelection
 Shared.Applier = Applier
 Shared.drawnWarnings = drawnWarnings
 Shared.drawnSounds = drawnSounds

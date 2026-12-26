@@ -1,30 +1,29 @@
 ---@class NorskenAuras
 local NRSKNUI = _G.NorskenAuras
+local Browser = NRSKNUI.CDMBrowser
 local Apply = NRSKNUI.Enum.Apply
-local L = NRSKNUI.Libs.AL
 local Theme = NRSKNUI.Theme
-local IconPicker = NRSKNUI.CDMIconPicker
+local L = NRSKNUI.Libs.AL
 local rowH = Theme.rowHeight
-
-local tostring = tostring
-local tonumber = tonumber
 
 ---@class NRSKNUI.CDMDisplayTab
 local DisplayTab = NRSKNUI.CDMDisplayTab
 local ICON_SOURCES = DisplayTab.ICON_SOURCES
 
----Where an icon's art comes from: its trigger's, or one picked by hand.
+---Where an icon's art comes from, its trigger or a pick by hand
 ---@param card table
 ---@param page table
 ---@param style table read side
 ---@param set fun(path: string[], value: any, part: NorskenCore.Apply)
 ---@param mixed fun(path: (string|number)[], default: any?): KajiGUIMixedEntry[]?
 ---@param refreshTree fun() the sidebar shows the icon too
-function DisplayTab.IconSourceRows(card, page, style, set, mixed, refreshTree)
+---@param keep fun(keys: string[]): fun(quiet: boolean?)
+---@param condition string the page condition that shows an icon
+function DisplayTab.IconSourceRows(card, page, style, set, mixed, refreshTree, keep, condition)
     local sourceRow = card:Row(rowH)
     sourceRow:Dropdown(L['Icon Source'], {
         width = 0.5,
-        conditions = { 'cdm:icon' },
+        conditions = { condition },
         options = ICON_SOURCES,
         value = style.IconSource,
         mixed = mixed({ 'IconSource' }),
@@ -34,21 +33,29 @@ function DisplayTab.IconSourceRows(card, page, style, set, mixed, refreshTree)
             page:Refresh()
         end,
     })
-    sourceRow:EditBox(L['Manual Icon'], {
-        width = 'fill',
-        conditions = { 'cdm:icon' },
-        tooltip = L['An icon file ID. Automatic uses it for triggers without an icon of their own, such as Player Stat.'],
-        value = style.ManualIcon and tostring(style.ManualIcon) or '',
+    local function SetIcon(icon)
+        set({ 'ManualIcon' }, icon, Apply.Look)
+        refreshTree()
+    end
+    Browser:IconBox(sourceRow, L['Manual Icon'], {
+        conditions = { condition },
+        tooltip = L['An icon file ID or an atlas name. Automatic uses it for triggers without an icon of their own, such as Player Stat.'],
+        value = style.ManualIcon,
         mixed = mixed({ 'ManualIcon' }),
-        callback = function(text)
-            set({ 'ManualIcon' }, tonumber(text), Apply.Look)
-            refreshTree()
+        callback = function(icon)
+            SetIcon(icon)
+            card:Rebuild()
+        end,
+        onClick = function()
+            local back = keep({ 'ManualIcon' })
+            Browser:Open(Browser.ICONS, {
+                value = style.ManualIcon,
+                apply = SetIcon,
+                restore = function(quiet)
+                    back(quiet)
+                    refreshTree()
+                end,
+            })
         end,
     })
-    IconPicker:BrowseButton(sourceRow, style.ManualIcon, function()
-        IconPicker:Open(style.ManualIcon, function(texture)
-            set({ 'ManualIcon' }, texture, Apply.Look)
-            refreshTree()
-        end)
-    end, { 'cdm:icon' })
 end

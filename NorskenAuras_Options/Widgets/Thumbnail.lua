@@ -3,11 +3,16 @@ local NRSKNUI = _G.NorskenAuras
 ---@class CDMModule
 local CDM = NRSKNUI:GetModule('CDM')
 
-local floor = math.floor
-local unpack = unpack
-local ipairs = ipairs
-local CreateFrame = CreateFrame
 local UnitPowerType = UnitPowerType
+local CreateFrame = CreateFrame
+local floor = math.floor
+local ipairs = ipairs
+local unpack = unpack
+local abs = math.abs
+local cos = math.cos
+local max = math.max
+local rad = math.rad
+local sin = math.sin
 
 local WHITE = NRSKNUI.WhiteTexture
 local QUESTION_MARK = NRSKNUI.QuestionMarkTexture
@@ -42,10 +47,15 @@ local function Parts(host)
     parts.fill = parts.bar:CreateTexture(nil, 'ARTWORK')
     parts.icon = host:CreateTexture(nil, 'ARTWORK')
     parts.blocks = {}
-    for i = 1, 3 do parts.blocks[i] = host:CreateTexture(nil, 'ARTWORK') end
+    for i = 1, 3 do
+        parts.blocks[i] = host:CreateTexture(nil, 'ARTWORK')
+    end
+    parts.art = host:CreateTexture(nil, 'ARTWORK')
     parts.line = host:CreateTexture(nil, 'OVERLAY')
     parts.line:SetColorTexture(1, 1, 1, 1)
-    for _, texture in ipairs({ parts.barBg, parts.fill, parts.icon, parts.line, unpack(parts.blocks) }) do texture:NCDisablePixelSnap() end
+    for _, texture in ipairs({ parts.barBg, parts.fill, parts.icon, parts.line, parts.art, unpack(parts.blocks) }) do
+        texture:NCDisablePixelSnap()
+    end
     parts.anim = CreateFrame('Frame', nil, host)
     parts.text = host:CreateFontString(nil, 'OVERLAY')
     parts.text:SetPoint('CENTER')
@@ -57,6 +67,7 @@ end
 local function HideAll(parts)
     parts.bar:Hide()
     parts.icon:Hide()
+    parts.art:Hide()
     for _, block in ipairs(parts.blocks) do block:Hide() end
     parts.line:Hide()
     parts.anim:Hide()
@@ -94,7 +105,7 @@ local function DrawBar(host, display, size, texture)
     if style.IconShow then
         barLength = length - thickness
         icon:NCSetSize(thickness, thickness)
-        icon:SetTexture(texture or QUESTION_MARK)
+        NRSKNUI:SetIconArt(icon, texture or QUESTION_MARK)
         icon:NCSetZoom()
         icon:Show()
     end
@@ -176,6 +187,24 @@ local function Animate(anim, elapsed)
     end
 end
 
+---Draw a texture display's art in the middle of its host, as large as fits
+---@param art Texture
+---@param host Frame
+---@param style NorskenCore.IconStyle
+---@param size number
+function Thumbnail:DrawArt(art, host, style, size)
+    local turn = rad(style.Rotation)
+    local along, across = abs(cos(turn)), abs(sin(turn))
+    -- Its corners reach further once turned, so it shrinks to stay inside
+    local scale = size / max(style.Width * along + style.Height * across, style.Width * across + style.Height * along)
+    NRSKNUI:StyleArt(art, style)
+    art:SetVertexColor(unpack(style.Color))
+    art:SetDesaturated(style.Desaturate)
+    art:ClearAllPoints()
+    art:NCSetSize(style.Width * scale, style.Height * scale)
+    art:NCSetPoint('CENTER', host, 'CENTER')
+end
+
 ---Draw a WeakAuras-style picture of a display into `host`; false when a plain texture shows it better.
 ---@param host Frame
 ---@param display table
@@ -197,6 +226,11 @@ function Thumbnail:Draw(host, display, size, texture)
         parts.text:SetTextColor(unpack(element.Color))
         parts.text:SetText('Abc')
         parts.text:Show()
+        return true
+    end
+    if display.type == 'texture' then
+        self:DrawArt(parts.art, host, display.Style, size)
+        parts.art:Show()
         return true
     end
     if display.Icon or not CDM.GROUP_TYPES[display.type] then return false end

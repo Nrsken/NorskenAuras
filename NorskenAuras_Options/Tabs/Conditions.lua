@@ -2,11 +2,11 @@
 local NRSKNUI = _G.NorskenAuras
 ---@class CDMModule
 local CDM = NRSKNUI:GetModule('CDM')
+local Browser = NRSKNUI.CDMBrowser
 local Apply = NRSKNUI.Enum.Apply
-local L = NRSKNUI.Libs.AL
-local Kaji = NRSKNUI.Kaji
 local Theme = NRSKNUI.Theme
-local IconPicker = NRSKNUI.CDMIconPicker
+local Kaji = NRSKNUI.Kaji
+local L = NRSKNUI.Libs.AL
 local rowH = Theme.rowHeight
 
 local GetSpecializationInfoByID = GetSpecializationInfoByID
@@ -248,33 +248,48 @@ local MAX_DEPTH = 3
 local INDENT = 16
 local MIN_LIGHT = 0.35 -- a colour value in a condition's title is lifted to at least this brightness
 
--- iconOnly and barOnly name the type a property exists on, noText keeps it off text displays
--- auraGroup puts it on an aura group trigger's own buttons
--- up / pandemic: an aura's While Up / In Pandemic check can put it on the aura's button; auraOnly: nothing else can.
--- missing: a lone aura's While Missing check can put it on its placeholder (only what the aura's button covers).
--- whole: the display's own frame, outside the aura button, so any check can put it on a lone aura too.
+---@class CDMConditionPropertyOption
+---@field key string
+---@field text string
+---@field kind string which widget sets its value
+---@field only string? the one display type that has it
+---@field noText boolean? not on text displays
+---@field noTexture boolean? not on texture displays
+---@field up boolean? an aura's While Up check can put it on the aura's button
+---@field pandemic boolean? the same for In Pandemic
+---@field auraOnly boolean? no other check can
+---@field missing boolean? a lone aura's While Missing check can put it on its placeholder
+---@field whole boolean? on the display's own frame, so any check can put it on a lone aura too
+---@field auraGroup boolean? on an aura group trigger's own buttons
+---@field stacksOnly boolean? only while the bar shows stacks
+
+---@type CDMConditionPropertyOption[]
 local PROPERTIES = {
-    { key = 'auraIcon',        text = L['Aura Icon'],               kind = 'bool',  up = true,       auraOnly = true, iconOnly = true },
-    { key = 'auraTexture',     text = L['Aura Icon Texture'],       kind = 'icon',  up = true,       auraOnly = true, iconOnly = true },
-    { key = 'auraColor',       text = L['Aura Icon Color'],         kind = 'color', up = true,       auraOnly = true, iconOnly = true },
-    { key = 'auraDesaturate',  text = L['Aura Icon Desaturate'],    kind = 'bool',  up = true,       auraOnly = true, iconOnly = true },
-    { key = 'auraSwipe',       text = L['Aura Icon Swipe'],         kind = 'bool',  up = true,       auraOnly = true, iconOnly = true },
-    { key = 'auraInverse',     text = L['Aura Icon Inverse Swipe'], kind = 'bool',  up = true,       auraOnly = true, iconOnly = true },
-    { key = 'fillOverlay',     text = L['Fill Overlay'],            kind = 'color', up = true,       auraOnly = true, barOnly = true },
-    { key = 'missingOverlay',  text = L['Missing Overlay'],         kind = 'color', up = true,       auraOnly = true, barOnly = true },
-    { key = 'barOverlay',      text = L['Bar Overlay'],             kind = 'color', up = true,       auraOnly = true, barOnly = true },
+    { key = 'auraIcon',        text = L['Aura Icon'],               kind = 'bool',  up = true,       auraOnly = true, only = 'icon' },
+    { key = 'auraTexture',     text = L['Aura Icon Texture'],       kind = 'icon',  up = true,       auraOnly = true, only = 'icon' },
+    { key = 'auraColor',       text = L['Aura Icon Color'],         kind = 'color', up = true,       auraOnly = true, only = 'icon' },
+    { key = 'auraDesaturate',  text = L['Aura Icon Desaturate'],    kind = 'bool',  up = true,       auraOnly = true, only = 'icon' },
+    { key = 'auraSwipe',       text = L['Aura Icon Swipe'],         kind = 'bool',  up = true,       auraOnly = true, only = 'icon' },
+    { key = 'auraInverse',     text = L['Aura Icon Inverse Swipe'], kind = 'bool',  up = true,       auraOnly = true, only = 'icon' },
+    { key = 'fillOverlay',     text = L['Fill Overlay'],            kind = 'color', up = true,       auraOnly = true, only = 'bar' },
+    { key = 'missingOverlay',  text = L['Missing Overlay'],         kind = 'color', up = true,       auraOnly = true, only = 'bar' },
+    { key = 'barOverlay',      text = L['Bar Overlay'],             kind = 'color', up = true,       auraOnly = true, only = 'bar' },
     { key = 'pandemicColor',   text = L['Pandemic Border'],         kind = 'color', pandemic = true, auraOnly = true, auraGroup = true },
     { key = 'desaturate',      text = L['Desaturate'],              kind = 'bool',  noText = true,   missing = true },
-    { key = 'color',           text = L['Icon Color'],              kind = 'color', noText = true,   missing = true },
+    { key = 'color',           text = L['Icon Color'],              kind = 'color', noText = true,   missing = true, noTexture = true },
+    { key = 'color',           text = L['Color'],                   kind = 'color', only = 'texture', missing = true },
+    { key = 'texture',         text = L['Texture'],                 kind = 'texture', only = 'texture' },
+    { key = 'mirror',          text = L['Mirror'],                  kind = 'bool',  only = 'texture' },
+    { key = 'rotation',        text = L['Rotation'],                kind = 'rotation', only = 'texture' },
     { key = 'show',            text = L['Show Display'],            kind = 'bool',  whole = true },
     { key = 'alpha',           text = L['Alpha'],                   kind = 'alpha', missing = true, whole = true },
-    { key = 'swipe',           text = L['Show Swipe'],              kind = 'bool',  iconOnly = true },
-    { key = 'inverse',         text = L['Inverse Swipe'],           kind = 'bool',  iconOnly = true },
-    { key = 'edge',            text = L['Show Edge'],               kind = 'bool',  iconOnly = true },
-    { key = 'swipeColor',      text = L['Swipe Color'],             kind = 'color', iconOnly = true },
-    { key = 'barColor',        text = L['Bar Color'],               kind = 'color', barOnly = true },
-    { key = 'maxStacks',       text = L['Max Stacks'],              kind = 'stacks', barOnly = true, stacksOnly = true, whole = true },
-    { key = 'backgroundColor', text = L['Background Color'],        kind = 'color', barOnly = true,  missing = true },
+    { key = 'swipe',           text = L['Show Swipe'],              kind = 'bool',  only = 'icon' },
+    { key = 'inverse',         text = L['Inverse Swipe'],           kind = 'bool',  only = 'icon' },
+    { key = 'edge',            text = L['Show Edge'],               kind = 'bool',  only = 'icon' },
+    { key = 'swipeColor',      text = L['Swipe Color'],             kind = 'color', only = 'icon' },
+    { key = 'barColor',        text = L['Bar Color'],               kind = 'color', only = 'bar' },
+    { key = 'maxStacks',       text = L['Max Stacks'],              kind = 'stacks', only = 'bar', stacksOnly = true, whole = true },
+    { key = 'backgroundColor', text = L['Background Color'],        kind = 'color', only = 'bar',  missing = true },
     { key = 'sound',           text = L['Play Sound'],              kind = 'sound', whole = true },
 }
 -- Added to the saved position, so a mover drag keeps working underneath.
@@ -286,7 +301,7 @@ local OFFSETS = {
 local condOpen = {} -- [display uid][index] = open, for the session; a uid is never reused, unlike an id
 
 -- what a new change starts at, by its kind (colours make their own table each time)
-local DEFAULT_VALUES = { bool = true, alpha = 0.5, fontSize = 20, stacks = 10, offset = 0, text = '%p' }
+local DEFAULT_VALUES = { bool = true, alpha = 0.5, fontSize = 20, stacks = 10, offset = 0, text = '%p', texture = CDM.TEXTURE_STYLE_TEMPLATE.Texture, rotation = 0 }
 
 ---@class NRSKNUI.CDMConditionsTab
 local ConditionsTab = {}
@@ -335,8 +350,9 @@ local function PropertyList(display)
         end
 
         for _, entry in ipairs(PROPERTIES) do
-            local onType = entry.iconOnly and kind == 'icon' or entry.barOnly and kind == 'bar' or not (entry.iconOnly or entry.barOnly)
-            if onType and not (entry.noText and kind == 'text') and not (entry.stacksOnly and not stacksBar) then
+            local onType = not entry.only or entry.only == kind
+            local off = entry.noText and kind == 'text' or entry.noTexture and kind == 'texture' or entry.stacksOnly and not stacksBar
+            if onType and not off then
                 add(entry)
             end
         end
@@ -790,13 +806,37 @@ local function IfLine(builder, check, onChange, depth, label, parent, subIndex)
 end
 ConditionsTab.IfLine = IfLine -- The Trigger tab builds a Custom activation rule with it
 
+-- This card is gone by the pick, so each one applies the display on its own
+---@param key string
+---@param change table
+---@param style NorskenCore.IconStyle?
+local function BrowseValue(key, change, style)
+    local before, id = change.value, Browser.currentKey
+    local function SetValue(texture)
+        change.value = texture
+        CDM:ApplySettings(Apply.All, id)
+    end
+    Browser:Open(key, {
+        value = before,
+        style = style,
+        apply = SetValue,
+        restore = function(quiet)
+            change.value = before
+            if not quiet then
+                CDM:ApplySettings(Apply.All, id)
+            end
+        end,
+    })
+end
+
 ---@param row table
 ---@param entry table
 ---@param change table
 ---@param set fun(value: any)
 ---@param edit fun(fn: fun())
+---@param style NorskenCore.IconStyle the display's, a texture is drawn with it
 ---@param panel KajiGUISidePanelConfig? a text value's code panel
-local function ValueWidget(row, entry, change, set, edit, panel)
+local function ValueWidget(row, entry, change, set, edit, style, panel)
     if entry.kind == 'bool' then
         local on = change.value ~= false
         row:Checkbox(on and L['ON'] or L['OFF'], {
@@ -805,15 +845,14 @@ local function ValueWidget(row, entry, change, set, edit, panel)
             callback = function(checked) edit(function() change.value = checked end) end,
         })
     elseif entry.kind == 'icon' then
-        row:EditBox(L['Icon'], {
-            width = 'fill',
-            tooltip = L['An icon file ID.'],
-            value = change.value and tostring(change.value) or '',
-            callback = function(text) edit(function() change.value = tonumber(text) end) end,
+        Browser:IconBox(row, L['Icon'], {
+            tooltip = L['An icon file ID or an atlas name.'],
+            value = change.value,
+            callback = function(icon) edit(function() change.value = icon end) end,
+            onClick = function()
+                BrowseValue(Browser.ICONS, change)
+            end,
         })
-        IconPicker:BrowseButton(row, change.value, function()
-            IconPicker:Open(change.value, function(texture) change.value = texture end) -- this card is gone by then; the picker re-applies
-        end)
     elseif entry.kind == 'color' then
         row:ColorPicker(L['Color'], {
             width = 0.5,
@@ -834,6 +873,34 @@ local function ValueWidget(row, entry, change, set, edit, panel)
             width = 0.5,
             min = -500,
             max = 500,
+            step = 1,
+            value = change.value,
+            callback = set,
+        })
+    elseif entry.kind == 'texture' then
+        row:EditBox(L['Texture'], {
+            width = 'fill',
+            tooltip = L['A file ID, a file path or an atlas name.'],
+            notice = NRSKNUI.CDMDisplayTab.ArtNotice(change.value),
+            value = change.value,
+            callback = function(text)
+                -- An empty box goes back to what a new change starts at
+                edit(function() change.value = text ~= '' and text or DEFAULT_VALUES.texture end)
+            end,
+        })
+        local look = CopyTable(style)
+        look.Texture = change.value
+        Browser:Picture(row, {
+            style = look,
+            onClick = function()
+                BrowseValue(Browser.TEXTURES, change, look)
+            end,
+        })
+    elseif entry.kind == 'rotation' then
+        row:Slider(L['Rotation'], {
+            width = 0.5,
+            min = 0,
+            max = 360,
             step = 1,
             value = change.value,
             callback = set,
@@ -1056,7 +1123,7 @@ function ConditionsTab:Build(page, id, apply, triggerTitle, triggerChip)
                         ValueWidget(changeRow, entry, change, function(value)
                             change.value = value
                             ApplyChange()
-                        end, Edit, panel)
+                        end, Edit, display.Style, panel)
                     end
                 end
 
