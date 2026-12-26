@@ -23,6 +23,7 @@
     <Script file="Triggers\Spell.lua" />
     <Script file="Triggers\Item.lua" />
     <Script file="Triggers\Timer.lua" />
+    <Script file="Triggers\GCD.lua" />
     <Script file="Triggers\Power.lua" />
     <Script file="Triggers\Aura.lua" />
     <Script file="Triggers\AuraSounds.lua" />

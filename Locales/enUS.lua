@@ -75,6 +75,9 @@ L['Final'] = true
 -- CDM durability
 L['Durability'] = true
 
+-- CDM global cooldown
+L['Global Cooldown'] = true
+
 -- CDM factions
 L['Faction'] = true
 

@@ -26,6 +26,7 @@ local TRIGGER_NAMES = {
     auraoverlay = L['Aura Overlay'],
     item        = L['Item'],
     timer       = L['Cast Timer'],
+    gcd         = L['Global Cooldown'],
     event       = L['Events'],
     cast        = L['Cast'],
     power       = L['Power'],

@@ -74,6 +74,9 @@ L['Final'] = "Final"
 -- CDM durability
 L['Durability'] = "Haltbarkeit"
 
+-- CDM global cooldown
+L['Global Cooldown'] = "Globale Abklingzeit"
+
 -- CDM factions
 L['Faction'] = "Fraktion"
 

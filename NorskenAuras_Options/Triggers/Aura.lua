@@ -43,16 +43,24 @@ TextCodes.aura = {
 }
 TextCodes.auraoverlay = TextCodes.aura
 
--- The Placeholder checkbox, an aura trigger's and a Specials tracker's
+-- The Placeholder checkbox, an aura trigger's, a Specials tracker's and a GCD trigger's
 ---@param display CDMDisplay
 ---@param trigger CDMTrigger
 ---@param apply fun(part: NorskenCore.Apply)
 ---@return table
 local function PlaceholderCheckbox(display, trigger, apply)
+    local tooltip
+    if trigger.Type == 'gcd' then
+        tooltip = L['Keep the display up between global cooldowns.']
+    elseif display.type == 'bar' then
+        tooltip = L['Keep the empty bar and its border up while the aura is missing. Its look is the While Missing condition.']
+    else
+        tooltip = L['Keep the icon up while the aura is missing. Its look is the While Missing condition.']
+    end
+
     return {
         width = 0.5,
-        tooltip = display.type == 'bar' and L['Keep the empty bar and its border up while the aura is missing. Its look is the While Missing condition.']
-            or L['Keep the icon up while the aura is missing. Its look is the While Missing condition.'],
+        tooltip = tooltip,
         value = trigger.Placeholder,
         callback = function(checked)
             trigger.Placeholder = checked or nil
