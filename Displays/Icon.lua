@@ -15,10 +15,15 @@ local QUESTION_MARK = NRSKNUI.QuestionMarkTexture
 function CDM:SetIconTexture(layer, texture)
     layer.texture = texture
     local style = layer.owner.style
+    -- A texture display keeps its own art
+    if style.Texture then return end
+
     if style.ManualIcon and (style.IconSource == 'manual' or not texture) then
         texture = style.ManualIcon
     end
-    layer.Icon:SetTexture(texture or QUESTION_MARK)
+    if NRSKNUI:SetIconArt(layer.Icon, texture or QUESTION_MARK) then
+        NRSKNUI:ApplyTexCoords(layer.Icon, style)
+    end
 end
 
 ---The icon art and its cooldown swipe, from the style
@@ -26,7 +31,8 @@ end
 ---@param style NorskenCore.IconStyle
 function CDM:StyleIconParts(layer, style)
     local icon = layer.Icon
-    NRSKNUI:ApplyTexCoords(icon, style)
+    NRSKNUI:StyleArt(icon, style)
+    layer.art, layer.artMirror = style.Texture, style.Mirror
     icon:SetVertexColor(unpack(style.Color))
     -- An aura placeholder dims it
     icon:SetAlpha(1)

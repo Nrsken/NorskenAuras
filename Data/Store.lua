@@ -21,6 +21,7 @@ CDM.LAYERED_TYPES = {
     icon = true,
     bar = true,
     text = true,
+    texture = true,
 }
 
 CDM.GROUP_TYPES = {
@@ -32,6 +33,7 @@ CDM.DISPLAY_TYPES = {
     icon = true,
     bar = true,
     text = true,
+    texture = true,
     group = true,
     dynamicgroup = true,
     auragroup = true,
@@ -520,81 +522,24 @@ function CDM:NewActivationCheck(display)
     return { variable = 'AND', checks = {} }
 end
 
+---A new display of a layered type with its first trigger
+---@param displayType 'icon'|'bar'|'text'|'texture'
 ---@param name string
 ---@param trigger CDMTrigger
 ---@param parentId string?
 ---@return string? id
-function CDM:CreateIcon(name, trigger, parentId)
+function CDM:CreateDisplay(displayType, name, trigger, parentId)
     if not name or name == '' or not trigger then return nil end
 
     local id = NextId()
     local display = {
-        type = 'icon',
+        type = displayType,
         name = name,
         Enabled = true,
         Triggers = { trigger },
         Activation = CDM.ACTIVATION[1],
-        Style = CopyTable(NRSKNUI.ICON_STYLE_TEMPLATE),
-        SubRegions = CDM:DefaultIconSubRegions(),
-        Load = NRSKNUI.LoadConditions:GetDefaults(),
-        Animation = CopyTable(NRSKNUI.ANIMATION_TEMPLATE),
-        Actions = CopyTable(CDM.ACTIONS_TEMPLATE),
-    }
-    StartDisplay(display)
-    Store()[id] = display
-
-    if parentId then
-        self:SetParent(id, parentId)
-    end
-    return id
-end
-
----@param name string
----@param trigger CDMTrigger
----@param parentId string?
----@return string? id
-function CDM:CreateBar(name, trigger, parentId)
-    if not name or name == '' or not trigger then return nil end
-
-    local id = NextId()
-    local display = {
-        type = 'bar',
-        name = name,
-        Enabled = true,
-        Triggers = { trigger },
-        Activation = CDM.ACTIVATION[1],
-        Style = CopyTable(CDM.BAR_STYLE_TEMPLATE),
-        SubRegions = CDM:DefaultBarSubRegions(),
-        Load = NRSKNUI.LoadConditions:GetDefaults(),
-        Animation = CopyTable(NRSKNUI.ANIMATION_TEMPLATE),
-        Actions = CopyTable(CDM.ACTIONS_TEMPLATE),
-    }
-    StartDisplay(display)
-    Store()[id] = display
-
-    if parentId then
-        self:SetParent(id, parentId)
-    end
-    return id
-end
-
----One text as its only sub element, its frame sized to it
----@param name string
----@param trigger CDMTrigger
----@param parentId string?
----@return string? id
-function CDM:CreateText(name, trigger, parentId)
-    if not name or name == '' or not trigger then return nil end
-
-    local id = NextId()
-    local display = {
-        type = 'text',
-        name = name,
-        Enabled = true,
-        Triggers = { trigger },
-        Activation = CDM.ACTIVATION[1],
-        Style = CopyTable(CDM.TEXT_STYLE_TEMPLATE),
-        SubRegions = { NRSKNUI:NewSubRegion('text', { FontSize = 20, Justify = 'LEFT' }) },
+        Style = CopyTable(CDM.STYLE_TEMPLATES[displayType]),
+        SubRegions = CDM.DEFAULT_SUBREGIONS[displayType](),
         Load = NRSKNUI.LoadConditions:GetDefaults(),
         Animation = CopyTable(NRSKNUI.ANIMATION_TEMPLATE),
         Actions = CopyTable(CDM.ACTIONS_TEMPLATE),

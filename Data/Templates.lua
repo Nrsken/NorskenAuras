@@ -59,6 +59,21 @@ CDM.TEXT_STYLE_TEMPLATE = Merge(CopyTable(NRSKNUI.ICON_STYLE_TEMPLATE), {
     DrawSwipe = false,
 })
 
+-- Its art shows whatever the trigger is, saved as text even for a file ID
+-- The conform puts back the template's when the type differs
+---@type NorskenCore.IconStyle
+CDM.TEXTURE_STYLE_TEMPLATE = Merge(CopyTable(NRSKNUI.ICON_STYLE_TEMPLATE), {
+    Width = 100,
+    Height = 100,
+    DrawSwipe = false,
+    Texture = NRSKNUI.Media.Ring,
+    BlendMode = 'BLEND',
+    Mirror = false,
+    Rotation = 0,
+})
+
+CDM.BLEND_MODES = { 'BLEND', 'ADD' }
+
 -- An aura group's buttons start with no swipe, a reversed one when turned on
 ---@type NorskenCore.IconStyle
 CDM.AURA_GROUP_STYLE_TEMPLATE = Merge(CopyTable(NRSKNUI.ICON_STYLE_TEMPLATE), {
@@ -77,6 +92,7 @@ CDM.STYLE_TEMPLATES = {
     icon = NRSKNUI.ICON_STYLE_TEMPLATE,
     bar = CDM.BAR_STYLE_TEMPLATE,
     text = CDM.TEXT_STYLE_TEMPLATE,
+    texture = CDM.TEXTURE_STYLE_TEMPLATE,
     auragroup = CDM.AURA_GROUP_STYLE_TEMPLATE,
 }
 
@@ -130,6 +146,7 @@ CDM.TRIGGER_TEMPLATES = {
     auraoverlay = { Type = 'auraoverlay', Source = 'cdm', Unit = 'player', OwnOnly = true, Slot = 0 },
     item        = { Type = 'item', Item = 'trinket1', HidePassive = true, ShowOn = 'always', ShowNotOwned = false },
     timer       = { Type = 'timer', Duration = 8 },
+    gcd         = { Type = 'gcd' },
     power       = { Type = 'power', Mode = 'bar', Overflow = false }, -- PowerType holds a number or a name, so its Conform fills it
     viewerbar   = { Type = 'viewerbar' },
     cast        = { Type = 'cast', Casts = 'all', HoldTime = 0.5, ShowLatency = true },
@@ -153,40 +170,52 @@ CDM.AURA_TRIGGERS = { aura = true, auraoverlay = true, special = true }
 -- A text has no aura button to draw an aura through
 CDM.DISPLAY_TRIGGERS = {
     icon = {
-        'spell', 'aura', 'auraoverlay', 'item', 'timer', 'event',
+        'spell', 'aura', 'auraoverlay', 'item', 'timer', 'gcd', 'event',
         'stat', 'lootSpec', 'prey', 'durability', 'faction', 'currency', 'pet', 'conditions',
     },
     bar = {
         'cast', 'power', 'aura', 'stat', 'prey', 'durability', 'faction', 'currency', 'pet', 'conditions',
-        'viewerbar', 'spell', 'item', 'timer', 'event', 'auraoverlay', 'special',
+        'viewerbar', 'spell', 'item', 'timer', 'gcd', 'event', 'auraoverlay', 'special',
     },
     text = {
-        'spell', 'power', 'stat', 'cast', 'item', 'timer', 'event',
+        'spell', 'power', 'stat', 'cast', 'item', 'timer', 'gcd', 'event',
+        'lootSpec', 'prey', 'durability', 'faction', 'currency', 'pet', 'conditions',
+    },
+    texture = {
+        'spell', 'aura', 'power', 'stat', 'cast', 'item', 'timer', 'gcd', 'event',
         'lootSpec', 'prey', 'durability', 'faction', 'currency', 'pet', 'conditions',
     },
 }
 
 -- Sub elements --
 
----A new icon's elements, a 1px border with the time in the middle and charges in the corner
----@return NorskenCore.SubElement[]
-function CDM:DefaultIconSubRegions()
-    return {
-        NRSKNUI:NewSubRegion('border'),
-        NRSKNUI:NewSubRegion('text'),
-        NRSKNUI:NewSubRegion('text', { Text = '%s', FontSize = 13, Position = { AnchorFrom = 'AUTO', AnchorTo = 'BOTTOMRIGHT', XOffset = -1, YOffset = 2 } }),
-    }
-end
-
----A new bar's elements, a 1px border with the name left and the time or value right
----@return NorskenCore.SubElement[]
-function CDM:DefaultBarSubRegions()
-    return {
-        NRSKNUI:NewSubRegion('border'),
-        NRSKNUI:NewSubRegion('text', { Text = '%n', FontSize = 12, Position = { AnchorFrom = 'AUTO', AnchorTo = 'LEFT', XOffset = 4, YOffset = 0 } }),
-        NRSKNUI:NewSubRegion('text', { Text = '%p', FontSize = 12, Position = { AnchorFrom = 'AUTO', AnchorTo = 'RIGHT', XOffset = -4, YOffset = 0 } }),
-    }
-end
+-- What a new display of each type starts with
+---@type table<string, fun(): NorskenCore.SubElement[]>
+CDM.DEFAULT_SUBREGIONS = {
+    -- A 1px border with the time in the middle and charges in the corner
+    icon = function()
+        return {
+            NRSKNUI:NewSubRegion('border'),
+            NRSKNUI:NewSubRegion('text'),
+            NRSKNUI:NewSubRegion('text', { Text = '%s', FontSize = 13, Position = { AnchorFrom = 'AUTO', AnchorTo = 'BOTTOMRIGHT', XOffset = -1, YOffset = 2 } }),
+        }
+    end,
+    -- A 1px border with the name left and the time or value right
+    bar = function()
+        return {
+            NRSKNUI:NewSubRegion('border'),
+            NRSKNUI:NewSubRegion('text', { Text = '%n', FontSize = 12, Position = { AnchorFrom = 'AUTO', AnchorTo = 'LEFT', XOffset = 4, YOffset = 0 } }),
+            NRSKNUI:NewSubRegion('text', { Text = '%p', FontSize = 12, Position = { AnchorFrom = 'AUTO', AnchorTo = 'RIGHT', XOffset = -4, YOffset = 0 } }),
+        }
+    end,
+    -- The one text it is
+    text = function()
+        return { NRSKNUI:NewSubRegion('text', { FontSize = 20, Justify = 'LEFT' }) }
+    end,
+    texture = function()
+        return {}
+    end,
+}
 
 -- Aura groups --
 

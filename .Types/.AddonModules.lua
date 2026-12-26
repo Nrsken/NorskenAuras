@@ -10,6 +10,7 @@
 
 ---@class NorskenAuras.Libraries
 ---@field AL table<string, string> the strings in the picked language
+---@field LSM LibSharedMedia-3.0
 
 ---@overload fun(self: NorskenAuras, name: "CDM", silent?: boolean): CDMModule
 ---@param name string
@@ -36,6 +37,7 @@ function NorskenAuras:NewModule(name, ...) end
 ---@field spareChain CDMChainGroup[]
 ---@field BAR_STYLE_TEMPLATE table
 ---@field TEXT_STYLE_TEMPLATE table
+---@field TEXTURE_STYLE_TEMPLATE table
 ---@field BAR_ELAPSED number Enum.StatusBarTimerDirection.ElapsedTime
 ---@field BAR_REMAINING number Enum.StatusBarTimerDirection.RemainingTime
 ---@field POWER_TYPES table[] power trigger choices, { value, text }

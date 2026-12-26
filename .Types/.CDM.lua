@@ -108,6 +108,8 @@
 ---@field runAura fun()? runs applyAura once safe; one per layer so the combat queue holds it once
 ---@field isBar boolean? the layer belongs to a bar display
 ---@field isText boolean? the layer belongs to a text display: no icon, its text pinned at its alignment
+---@field art string? texture displays: the texture it draws, a condition's or the style's
+---@field artMirror boolean? texture displays: whether that is mirrored
 ---@field statGates CDMStatGate[]? Highest/Lowest Secondary: one gate per candidate stat, which the engine opens for the winner
 ---@field gatedTexts table<number, true>? the texts its gates copy, by ordinal
 ---@field gateSource CDMLayer? the Highest/Lowest layer its gates follow
@@ -287,6 +289,7 @@
 ---@field auraoverlay CDMTriggerType
 ---@field item CDMTriggerType
 ---@field timer CDMTriggerType
+---@field gcd CDMTriggerType
 ---@field power CDMTriggerType
 ---@field viewerbar CDMTriggerType
 ---@field cast CDMTriggerType
@@ -348,6 +351,7 @@
 ---@field auraoverlay CDMTextCodes
 ---@field item CDMTextCodes
 ---@field timer CDMTextCodes
+---@field gcd CDMTextCodes
 ---@field power CDMTextCodes
 ---@field viewerbar CDMTextCodes
 ---@field cast CDMTextCodes
@@ -371,6 +375,7 @@
 ---@field auraoverlay CDMTriggerRows
 ---@field item CDMTriggerRows
 ---@field timer CDMTriggerRows
+---@field gcd CDMTriggerRows
 ---@field power CDMTriggerRows
 ---@field viewerbar CDMTriggerRows
 ---@field cast CDMTriggerRows
@@ -428,15 +433,67 @@
 
 -- Options page --
 
----@class CDMIconPicker
----@field PAGE string
+---@class CDMBrowser
 ---@field navigate fun(key: string?)
----@field currentKey string?
+---@field currentKey string? the display being edited
+---@field returnKey string? the display a pick goes back to
+---@field value (number|string)? the field's icon or texture as the browser opened
+---@field style NorskenCore.IconStyle? how the textures are drawn, nil for an icon field
+---@field search string what's typed, kept when the page is built again
+---@field category string? the open texture category, nil until its page is first built
+---@field pick CDMBrowserEntry? clicked and shown on the display, Okay keeps it
+---@field width number? the display's as the browser opened, for art without a size
+---@field height number?
+---@field apply fun(value: number|string, width: number?, height: number?)
+---@field restore fun(quiet: boolean?)
+---@field AddPage fun(self: CDMBrowser, key: string, source: CDMBrowserSource)
 
----@class CDMIconEntry
----@field texture number|string
----@field name string?
----@field search string? lowercase text a search matches
+---@class CDMBrowserField
+---@field value (number|string)? the current icon or texture
+---@field style NorskenCore.IconStyle? how the textures are drawn
+---@field apply fun(value: number|string, width: number?, height: number?) stores and draws a pick, maybe one after another
+---@field restore fun(quiet: boolean?) puts back what was there before, quiet leaves out the drawing
+
+---@class CDMBrowserPicture
+---@field value (number|string)? an icon
+---@field style NorskenCore.IconStyle? a texture and how it's drawn, in place of an icon
+---@field conditions string[]? the box's own page conditions, so both grey out together
+---@field onClick fun()?
+
+---@class CDMBrowserIconBox
+---@field value (number|string)?
+---@field tooltip string
+---@field conditions string[]?
+---@field mixed KajiGUIMixedEntry[]?
+---@field callback fun(icon: (number|string)?) a file ID or a name, nil for an empty box
+---@field onClick fun()
+
+---@class CDMBrowserEntry : NorskenCore.IconEntry
+---@field width number? its own size, when it isn't square
+---@field height number?
+
+---@class CDMTextureEntry : CDMBrowserEntry
+---@field texture string
+
+---@class CDMBrowserSource
+---@field key string? the page's, set by AddPage
+---@field gridType string
+---@field tileSize number
+---@field loadingText string? beside the loading bar, for a load that yields how far it is
+---@field loaded boolean?
+---@field loader thread?
+---@field Load fun() fills the source's lists in a coroutine
+---@field Find fun(text: string): CDMBrowserEntry[], string? what a trimmed lowercase search shows and a hint over it
+---@field Draw fun(tile: CDMBrowserTile, entry: CDMBrowserEntry)
+---@field Value fun(texture: number|string): number|string what the field stores
+---@field OnPick fun(entry: CDMBrowserEntry)? before the picture shows a clicked entry
+---@field AddFilter (fun(toolbar: Frame, refresh: fun()): Frame)? a dropdown in front of the search, with each page build
+
+---@class CDMBrowserTile : Button
+---@field background Texture
+---@field picture Texture
+---@field entry CDMBrowserEntry
+---@field grid CDMBrowserGrid
 
 ---@class CDMThumbnailParts
 ---@field bar Frame
@@ -445,6 +502,7 @@
 ---@field icon Texture
 ---@field blocks Texture[]
 ---@field line Texture
+---@field art Texture a texture display's
 ---@field anim Frame
 ---@field text FontString
 

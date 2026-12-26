@@ -30,16 +30,20 @@ local function SelectAndRename(id)
 end
 
 local function NewIcon()
-    SelectAndRename(CDM:CreateIcon(L['New Icon'], CDM:NewTrigger('spell')))
+    SelectAndRename(CDM:CreateDisplay('icon', L['New Icon'], CDM:NewTrigger('spell')))
 end
 
 -- A new progress bar starts as a cast bar, its trigger picks what it shows
 local function NewProgressBar()
-    SelectAndRename(CDM:CreateBar(L['New Progress Bar'], CDM:NewTrigger('cast')))
+    SelectAndRename(CDM:CreateDisplay('bar', L['New Progress Bar'], CDM:NewTrigger('cast')))
 end
 
 local function NewText()
-    SelectAndRename(CDM:CreateText(L['New Text'], CDM:NewTrigger('spell')))
+    SelectAndRename(CDM:CreateDisplay('text', L['New Text'], CDM:NewTrigger('spell')))
+end
+
+local function NewTexture()
+    SelectAndRename(CDM:CreateDisplay('texture', L['New Texture'], CDM:NewTrigger('spell')))
 end
 
 ---@param dynamic boolean
@@ -244,4 +248,5 @@ Shared.NewGroup = NewGroup
 Shared.NewIcon = NewIcon
 Shared.NewProgressBar = NewProgressBar
 Shared.NewText = NewText
+Shared.NewTexture = NewTexture
 Shared.Ungroup = Ungroup

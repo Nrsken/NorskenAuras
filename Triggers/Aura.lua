@@ -253,7 +253,9 @@ TriggerTypes.aura = {
 
         if overlay then
             layer.Icon:SetAlpha(1)
-            layer.Icon:SetTexture(active.auraTexture or CDM:GetTriggerTexture(trigger) or QUESTION_MARK)
+            if NRSKNUI:SetIconArt(layer.Icon, active.auraTexture or CDM:GetTriggerTexture(trigger) or QUESTION_MARK) then
+                NRSKNUI:ApplyTexCoords(layer.Icon, style)
+            end
         else
             CDM:SetIconTexture(layer, CDM:GetTriggerTexture(trigger))
             PaintStandIn(layer, display, style, {}, true)

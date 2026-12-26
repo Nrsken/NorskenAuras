@@ -245,6 +245,10 @@ local function ConformLook(display)
     -- Before the template fills in a toggle the save never had
     NRSKNUI:UpgradeIconZoom(display)
     NRSKNUI:ConformTable(display, { Style = CDM.STYLE_TEMPLATES[display.type] })
+    -- The game errors on a blend mode it doesn't know
+    if display.type == 'texture' and not CDM.IsChoice(CDM.BLEND_MODES, display.Style.BlendMode) then
+        display.Style.BlendMode = CDM.TEXTURE_STYLE_TEMPLATE.BlendMode
+    end
     NRSKNUI:ConformSubRegions(display.SubRegions)
     -- A text still holding the Use Global Font checkbox (until 2026-12) moves to Global
     NRSKNUI:UpgradeFontSettings(display.Style, {}, NRSKNUI.GlobalFontWasOff)

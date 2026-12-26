@@ -185,10 +185,10 @@ function CDM:ResetBarColor(layer, style)
     end
 end
 
----A bar layer's icon on one side and the bar beside it, an icon its icon, a text neither
+---A bar with its icon beside it, only the art of an icon or texture, neither for a text
 ---@param layer CDMLayer
 ---@param style NorskenCore.IconStyle|CDMBarStyle
----@param kind 'icon'|'bar'|'text'
+---@param kind 'icon'|'bar'|'text'|'texture'
 ---@param level number the layer's frame level
 function CDM:StyleBarLayer(layer, style, kind, level)
     local icon = layer.Icon
@@ -206,7 +206,7 @@ function CDM:StyleBarLayer(layer, style, kind, level)
         icon:ClearAllPoints()
         icon:SetAllPoints()
         -- A text's swipe stays off through its style template
-        icon:SetShown(kind == 'icon')
+        icon:SetShown(kind ~= 'text')
         return
     end
 

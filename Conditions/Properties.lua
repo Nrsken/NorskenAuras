@@ -13,6 +13,7 @@ X and Y Offset move the whole display, so EvaluateConditions puts them on the fr
 local tonumber = tonumber
 local ipairs = ipairs
 local unpack = unpack
+local rad = math.rad
 
 local DurationTextBindingProperty = Enum.DurationTextBindingProperty
 
@@ -107,6 +108,39 @@ local PROPERTIES = {
         end,
         base = function(frame)
             return frame.style.Color
+        end,
+    },
+    -- Pasted conditions can put these three on a type without them
+    texture = {
+        apply = function(frame, layer, value)
+            if not frame.style.Texture then return end
+
+            layer.art = value
+            NRSKNUI:SetArt(layer.Icon, value, layer.artMirror)
+        end,
+        base = function(frame)
+            return frame.style.Texture
+        end,
+    },
+    mirror = {
+        apply = function(frame, layer, value)
+            if not frame.style.Texture then return end
+
+            layer.artMirror = value
+            NRSKNUI:SetArt(layer.Icon, layer.art, value)
+        end,
+        base = function(frame)
+            return frame.style.Mirror
+        end,
+    },
+    rotation = {
+        apply = function(frame, layer, value)
+            if not frame.style.Texture then return end
+
+            layer.Icon:SetRotation(rad(value))
+        end,
+        base = function(frame)
+            return frame.style.Rotation
         end,
     },
     -- No alpha here, it goes on the display's frame (Engine.lua)

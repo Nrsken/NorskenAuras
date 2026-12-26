@@ -49,7 +49,7 @@
 ---@field MatchMinWidth number the narrowest a bar matching a group gets, 0 for no minimum
 
 ---@class CDMDisplay : NorskenCore.AuraGroupSettings, NorskenCore.PositionedSettings
----@field type 'icon'|'bar'|'text'|'group'|'dynamicgroup'|'auragroup'
+---@field type 'icon'|'bar'|'text'|'texture'|'group'|'dynamicgroup'|'auragroup'
 ---@field name string
 ---@field uid string
 ---@field Enabled boolean
@@ -136,7 +136,7 @@
 ---@field Base string? custom aura triggers, 'HELPFUL' or 'HARMFUL'
 ---@field branches NorskenCore.AuraTriggerBranch[]? custom aura triggers
 ---@field Slot number? aura overlays: the trigger it lies over
----@field Placeholder boolean? a lone aura holds its place while missing
+---@field Placeholder boolean? a lone aura holds its place while missing, a GCD trigger between GCDs
 ---@field MaxStacks number?
 ---@field BarMode string? 'duration' or 'stacks'
 ---@field Item string? 'trinket1', 'trinket2', 'healthstone', 'combatPotion' or 'custom'
