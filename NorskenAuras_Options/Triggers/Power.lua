@@ -45,7 +45,9 @@ function TriggerRows.power(card, typeRow, display, trigger, id, apply)
             if not CDM.SEGMENTED_POWER[trigger.PowerType] then
                 trigger.Mode = 'bar'
             end
-            if trigger.PowerType == CDM.MAELSTROM_WEAPON and trigger.Mode == 'progress' then trigger.Mode = 'static' end
+            if CDM.STACK_POWER[trigger.PowerType] and trigger.Mode == 'progress' then
+                trigger.Mode = 'static'
+            end
             apply(Apply.All)
             card:Rebuild()
         end,
@@ -69,7 +71,7 @@ function TriggerRows.power(card, typeRow, display, trigger, id, apply)
     local modes = {}
     for _, value in ipairs(CDM.POWER_MODES) do
         -- A stack has no partial fill to show
-        if not (value == 'progress' and trigger.PowerType == CDM.MAELSTROM_WEAPON) then
+        if not (value == 'progress' and CDM.STACK_POWER[trigger.PowerType]) then
             local label = MODE_LABELS[value]
             modes[#modes + 1] = { value = value, text = label.text, tooltip = format(label.tooltip, CDM.POWER_NAMES[trigger.PowerType]) }
         end

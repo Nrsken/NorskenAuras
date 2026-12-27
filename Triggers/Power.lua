@@ -40,10 +40,27 @@ local powerLayers = {} ---@type table<CDMLayer, CDMTrigger>
 
 -- Power types --
 
--- Enhancement's Maelstrom Weapon is a buff's stacks that reads plain in combat
 local MAELSTROM_WEAPON = 'maelstromWeapon'
-local MAELSTROM_WEAPON_AURA = 344179
+local TIP_OF_THE_SPEAR = 'tipOfTheSpear'
+local ICICLES = 'icicles'
 local RAGING_MAELSTROM = 384143
+
+---@class CDMStackPower
+---@field aura number
+---@field max? fun(): number the aura's own stack cap without one
+
+-- Resources that are a buff's stacks, which read plain in combat
+CDM.STACK_POWER = { ---@type table<any, CDMStackPower>
+    [MAELSTROM_WEAPON] = {
+        aura = 344179,
+        max = function()
+            return IsSpellKnown(RAGING_MAELSTROM) and 10 or 5
+        end,
+    },
+    [TIP_OF_THE_SPEAR] = { aura = 260286 },
+    [ICICLES] = { aura = 205473 },
+}
+local STACK_POWER = CDM.STACK_POWER
 
 -- Devourer's souls are Dark Heart's stacks, then Silence the Whispers in Void Metamorphosis
 local SOULS = 'souls'
@@ -59,6 +76,8 @@ local STAGGER_MODERATE, STAGGER_HEAVY = 0.3, 0.6 -- STAGGER_STATES in MonkStagge
 -- These change with UNIT_AURA, never UNIT_POWER_*
 local AURA_POWER = {
     [MAELSTROM_WEAPON] = true,
+    [TIP_OF_THE_SPEAR] = true,
+    [ICICLES] = true,
     [SOULS] = true,
     [STAGGER] = true,
 }
@@ -66,11 +85,21 @@ local AURA_POWER = {
 -- These read plain, so Lua compares them and their conditions take any property
 CDM.PLAIN_POWER = {
     [MAELSTROM_WEAPON] = true,
+    [TIP_OF_THE_SPEAR] = true,
+    [ICICLES] = true,
     [SOULS] = true,
     [STAGGER] = true,
     [PowerType.Runes] = true,
 }
 local PLAIN_POWER = CDM.PLAIN_POWER
+
+-- Where a named resource's Power Color is in the shared palette
+local POWER_COLORS = {
+    [MAELSTROM_WEAPON] = PowerType.Maelstrom,
+    [TIP_OF_THE_SPEAR] = 'TIP_OF_THE_SPEAR',
+    [ICICLES] = 'ICICLES',
+    [SOULS] = 'SOULS',
+}
 
 -- What a power trigger can follow, 'primary' is whatever the current form or spec uses
 CDM.POWER_TYPES = {
@@ -91,6 +120,8 @@ CDM.POWER_TYPES = {
     { value = PowerType.SoulShards, text = L['Soul Shards'] },
     { value = PowerType.Chi, text = L['Chi'] },
     { value = PowerType.ArcaneCharges, text = L['Arcane Charges'] },
+    { value = ICICLES, text = L['Icicles'] },
+    { value = TIP_OF_THE_SPEAR, text = L['Tip of the Spear'] },
     { value = PowerType.Essence, text = L['Essence'] },
     { value = PowerType.Runes, text = L['Runes'] },
     { value = STAGGER, text = L['Stagger'] },
@@ -106,6 +137,8 @@ CDM.SEGMENTED_POWER = {
     [PowerType.Essence] = true,
     [PowerType.Runes] = true,
     [MAELSTROM_WEAPON] = true,
+    [TIP_OF_THE_SPEAR] = true,
+    [ICICLES] = true,
 }
 local SEGMENTED_POWER = CDM.SEGMENTED_POWER
 
@@ -125,6 +158,8 @@ CDM.PIP_NAMES = {
     [PowerType.Essence] = L['Essence'],
     [PowerType.Runes] = L['Rune'],
     [MAELSTROM_WEAPON] = L['Stack'],
+    [TIP_OF_THE_SPEAR] = L['Stack'],
+    [ICICLES] = L['Icicle'],
 }
 
 local POWER_NAMES = {}
@@ -132,15 +167,20 @@ for _, entry in ipairs(CDM.POWER_TYPES) do
     POWER_NAMES[entry.value] = entry.text
 end
 
+---@param stackPower CDMStackPower
 ---@return number stacks
-local function MaelstromWeapon()
-    local aura = GetPlayerAuraBySpellID(MAELSTROM_WEAPON_AURA)
+local function Stacks(stackPower)
+    local aura = GetPlayerAuraBySpellID(stackPower.aura)
     return aura and aura.applications or 0
 end
 
+---@param stackPower CDMStackPower
 ---@return number
-local function MaxMaelstromWeapon()
-    return IsSpellKnown(RAGING_MAELSTROM) and 10 or 5
+local function MaxStacks(stackPower)
+    if stackPower.max then
+        return stackPower.max()
+    end
+    return GetSpellMaxCumulativeAuraApplications(stackPower.aura)
 end
 
 -- The cost reads 0 outside Void Metamorphosis, so only meta returns one
@@ -240,8 +280,9 @@ local function UpdatePips(layer, trigger)
         return
     end
 
-    if powerType == MAELSTROM_WEAPON then
-        local stacks = MaelstromWeapon()
+    local stackPower = STACK_POWER[powerType]
+    if stackPower then
+        local stacks = Stacks(stackPower)
         for n = 1, count do
             CDM:SetLayerPipValue(layer, n, stacks, n, n - 1, false)
         end
@@ -347,8 +388,9 @@ TriggerTypes.power = {
         powerLayers[layer] = trigger
         -- Only a Supercharged check reads the charged points, so nothing else pays for the table
         layer.readsCharged = CDM.CHARGED_POWER[powerType] and CDM:ConditionsUse(layer.owner.display, layer.index, 'charged') or nil
-        if powerType == MAELSTROM_WEAPON then
-            layer.max = MaxMaelstromWeapon()
+        local stackPower = STACK_POWER[powerType]
+        if stackPower then
+            layer.max = MaxStacks(stackPower)
         elseif powerType == SOULS then
             layer.max = select(2, Souls(trigger.Overflow))
         elseif powerType == STAGGER then
@@ -387,21 +429,19 @@ TriggerTypes.power = {
         local specIndex = GetSpecialization()
         if layer.owner.style.BarColorMode == 'power' and powerType ~= STAGGER then
             local runeColor = powerType == PowerType.Runes and specIndex and NRSKNUI.Colors.runes[specIndex]
-            local maelstromColor = NRSKNUI.Colors.power[powerType == MAELSTROM_WEAPON and PowerType.Maelstrom]
-            local soulsColor = NRSKNUI.Colors.power[powerType == SOULS and 'SOULS']
-            local powerColor = NRSKNUI.Colors.power[powerType]
-            local color = runeColor or maelstromColor or soulsColor or powerColor
+            local color = runeColor or NRSKNUI.Colors.power[POWER_COLORS[powerType] or powerType]
             if color then
                 CDM:PaintBar(layer, { color:GetRGB() })
             end
         end
     end,
 
-    -- No power event tells of Raging Maelstrom, every other max has one or is read by Update
+    -- No power event tells of a new stack cap, every other max has one or is read by Update
     ---@param layer CDMLayer
     ---@return boolean
     IsStale = function(layer)
-        return layer.powerType == MAELSTROM_WEAPON and layer.max ~= MaxMaelstromWeapon()
+        local stackPower = STACK_POWER[layer.powerType]
+        return stackPower ~= nil and layer.max ~= MaxStacks(stackPower)
     end,
 
     ---@param layer CDMLayer
@@ -433,12 +473,13 @@ TriggerTypes.power = {
             return
         end
 
-        if powerType == SOULS or powerType == MAELSTROM_WEAPON then
+        local stackPower = STACK_POWER[powerType]
+        if powerType == SOULS or stackPower then
             local stacks, max, cost
-            if powerType == SOULS then
-                stacks, max, cost = Souls(trigger.Overflow)
+            if stackPower then
+                stacks, max = Stacks(stackPower), layer.max
             else
-                stacks, max = MaelstromWeapon(), layer.max
+                stacks, max, cost = Souls(trigger.Overflow)
             end
             layer.value = stacks
             layer.max = max
@@ -626,7 +667,6 @@ CDM.ConditionChecks.plainPower = {
 
 -- Exports --
 
-CDM.MAELSTROM_WEAPON = MAELSTROM_WEAPON
 CDM.STAGGER = STAGGER
 CDM.SOULS = SOULS
 CDM.POWER_NAMES = POWER_NAMES

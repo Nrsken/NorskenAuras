@@ -55,6 +55,7 @@ L['Rune'] = true
 L['Combo Point'] = true
 L['Soul Shard'] = true
 L['Arcane Charge'] = true
+L['Icicle'] = true
 L['Stack'] = true
 L['Haste'] = true
 L['Critical Strike'] = true
