@@ -8,6 +8,7 @@ local L = NRSKNUI.Libs.AL
 local rowH = Theme.rowHeight
 
 local Shared = NRSKNUI.CDMOptions
+local InverseCheckbox = Shared.InverseCheckbox
 local TriggerRows = Shared.TriggerRows
 local TextCodes = Shared.TextCodes
 
@@ -40,15 +41,7 @@ function TriggerRows.pet(card, typeRow, _, trigger, _, apply)
             apply(Apply.Visibility)
         end,
     })
-    typeRow:Checkbox(L['Inverse'], {
-        width = 0.5,
-        tooltip = L['Active while a live pet is not in this state.'],
-        value = trigger.Inverse,
-        callback = function(checked)
-            trigger.Inverse = checked
-            apply(Apply.Visibility)
-        end,
-    })
+    typeRow:Checkbox(L['Inverse'], InverseCheckbox(trigger, L['Active while a live pet is not in this state.'], apply))
     local row = card:Row(rowH)
     row:Dropdown(L['Pet Specialization'], {
         width = 1,

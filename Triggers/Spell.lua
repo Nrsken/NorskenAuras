@@ -25,6 +25,7 @@ local IsSpellOverlayed = C_SpellActivationOverlay.IsSpellOverlayed
 local GetSpellCooldownDuration = C_Spell.GetSpellCooldownDuration
 local GetSpellChargeDuration = C_Spell.GetSpellChargeDuration
 local EnableSpellRangeCheck = C_Spell.EnableSpellRangeCheck
+local FindBaseSpellByID = C_SpellBook.FindBaseSpellByID
 local CreateDuration = C_DurationUtil.CreateDuration
 local GetOverrideSpell = C_Spell.GetOverrideSpell
 local GetSpellCooldown = C_Spell.GetSpellCooldown
@@ -35,6 +36,7 @@ local IsSpellKnown = C_SpellBook.IsSpellKnown
 local IsSpellUsable = C_Spell.IsSpellUsable
 
 local GLOBAL_RECOVERY_CATEGORY = Constants.SpellCooldownConsts.GLOBAL_RECOVERY_CATEGORY
+local PET_SPELLS = Enum.SpellBookSpellBank.Pet
 local VisibleHidden = Enum.CooldownViewerVisibleSetting.Hidden
 local Essential = Enum.CooldownViewerCategory.Essential
 local RealTime = Enum.DurationTimeModifier.RealTime
@@ -200,7 +202,25 @@ local function HasCharges(charges)
     return charges ~= nil and charges.maxCharges > 1
 end
 
+---A charge spell the Cooldown Manager has no entry for, so Blizzard never says if one is left
+---@param spellID number
+---@return boolean
+function CDM:LacksChargeVerdict(spellID)
+    return HasCharges(GetSpellCharges(spellID)) and not self.Catalogue:FindBySpell(spellID, 'cooldown')
+end
+
 -- Trigger --
+
+---Whether the player or their pet has the spell now, in combat too
+---@param spellID number
+---@return boolean
+function CDM:KnowsSpell(spellID)
+    if IsSpellKnown(spellID) or IsSpellKnown(GetOverrideSpell(spellID)) or IsSpellKnown(spellID, PET_SPELLS) then return true end
+
+    -- Glacial Spike never reads known, it only has a base while it replaces Frostbolt
+    local base = FindBaseSpellByID(spellID)
+    return base ~= nil and base ~= spellID and GetOverrideSpell(base) == spellID and IsSpellKnown(base)
+end
 
 ---@param trigger CDMTrigger
 ---@return number? spellID nil for none or one this character doesn't know
@@ -212,7 +232,7 @@ local function ReadSpell(trigger)
 
     -- A spell this character doesn't know never reads, the game reports a shared category's
     -- cooldown on every spell in it
-    if not TriggerTypes.spell.IsKnown(trigger) then
+    if not CDM:KnowsSpell(base) then
         return nil, (GetSpellTexture(base))
     end
 
@@ -223,6 +243,23 @@ local function ReadSpell(trigger)
         return base, select(2, GetSpellTexture(base)), overridden
     end
     return override, (GetSpellTexture(override)), overridden
+end
+
+-- Point a layer at its trigger's spell as the game has it now
+---@param layer CDMLayer
+---@param trigger CDMTrigger
+local function FollowSpell(layer, trigger)
+    local base = trigger.SpellID
+    local spellID, texture, overridden = ReadSpell(trigger)
+    layer.baseSpellID, layer.spellID, layer.overridden = base, spellID, overridden
+    CDM:SetIconTexture(layer, texture)
+
+    -- ResolveOverrides finds the displays to re-resolve through the spell index
+    CDM:WatchSpell(base, layer.owner.id)
+    -- The swap back only names the spell this one replaces
+    local replaced = base and FindBaseSpellByID(base)
+    layer.replacedSpellID = replaced ~= base and replaced or nil
+    CDM:WatchSpell(layer.replacedSpellID, layer.owner.id)
 end
 
 -- An empty trigger still previews, so a new display shows while it's set up
@@ -423,12 +460,12 @@ end
 TriggerTypes.spell = {
     PlainNames = true,
 
+    -- A custom one stays loaded while unknown, as loading per proc skips its Start and sound
     ---@param trigger CDMTrigger
     ---@return boolean
     IsKnown = function(trigger)
         local base = trigger.SpellID
-        if not base then return false end
-        return IsSpellKnown(base) or IsSpellKnown(GetOverrideSpell(base) or base)
+        return base ~= nil and (trigger.Source == 'custom' or CDM:KnowsSpell(base))
     end,
 
     Conform = CDM.ConformShowOn,
@@ -436,19 +473,15 @@ TriggerTypes.spell = {
     ---@param layer CDMLayer
     ---@param trigger CDMTrigger
     Resolve = function(layer, trigger)
-        local base = trigger.SpellID
-        layer.baseSpellID = base
         -- Found again on the next update, for whichever spell the layer tracks now
         chargeLayers[layer], layer.chargeItem, layer.fromCharges = nil, nil, nil
         local display = layer.owner.display
-        layer.watchUsable = CDM:ConditionsUse(display, layer.index, 'usable') or CDM:ConditionsUse(display, layer.index, 'noPower')
-        CDM:WatchSpell(base, layer.owner.id)
+        layer.watchUsable = trigger.Type == 'usable' or CDM:ConditionsUse(display, layer.index, 'usable') or CDM:ConditionsUse(display, layer.index, 'noPower')
 
         local before = layer.spellID
-        local spellID, texture, overridden = ReadSpell(trigger)
-        layer.spellID, layer.overridden = spellID, overridden
-        CDM:SetIconTexture(layer, texture)
-        if base and not spellID then
+        FollowSpell(layer, trigger)
+        local spellID = layer.spellID
+        if trigger.SpellID and not spellID then
             layer.realCooldown, layer.heldGCD = nil, nil
             lockouts[layer], layer.wasReady, layer.readyAt = nil, nil, nil
             layer.state = {}
@@ -581,7 +614,7 @@ end
 local function ShowsChargeSpell(frame)
     for i, trigger in ipairs(frame.display.Triggers) do
         local layer = frame.layers[i]
-        if trigger.Type == 'spell' and layer.spellID then
+        if CDM.SPELL_TYPES[trigger.Type] and layer.spellID then
             -- One that just lost its charges still has to drop them
             if layer.state.hasCharges or HasCharges(GetSpellCharges(layer.spellID)) then return true end
         end
@@ -598,7 +631,7 @@ local function UpdateCharges()
             -- Cast counts (Soul Fragments) change on it too and only texts show those
             for i, trigger in ipairs(frame.display.Triggers) do
                 local layer = frame.layers[i]
-                if trigger.Type == 'spell' or layer.sourced or layer.auraSourced then
+                if CDM.SPELL_TYPES[trigger.Type] or layer.sourced or layer.auraSourced then
                     CDM:UpdateTexts(layer)
                 end
             end
@@ -690,15 +723,19 @@ end
 -- Conditions --
 
 CDM.ConditionChecks.spell = {
-    active     = { type = 'bool', get = TriggerTypes.spell.IsActive },
+    active = { type = 'bool', get = TriggerTypes.spell.IsActive },
     onCooldown = { type = 'bool', get = function(layer) return layer.state.onCooldown == true end },
-    onGCD      = { type = 'bool', get = function(layer) return layer.state.onGCD == true end },
+    onGCD = { type = 'bool', get = function(layer) return layer.state.onGCD == true end },
     recharging = { type = 'bool', get = function(layer) return layer.state.recharging == true end },
-    noCharges  = { type = 'bool', get = function(layer) return layer.state.onCooldown == true end },
-    usable     = { type = 'bool', get = function(layer) return layer.state.usable == true end },
-    noPower    = { type = 'bool', get = function(layer) return layer.state.noPower == true end },
-    inRange    = { type = 'bool', get = function(layer) return layer.state.inRange ~= false end },
-    proc       = { type = 'bool', get = function(layer) return layer.state.proc == true end },
+    noCharges = { type = 'bool', get = function(layer) return layer.state.onCooldown == true end },
+    usable = { type = 'bool', get = function(layer) return layer.state.usable == true end },
+    noPower = { type = 'bool', get = function(layer) return layer.state.noPower == true end },
+    inRange = { type = 'bool', get = function(layer) return layer.state.inRange ~= false end },
+    proc = { type = 'bool', get = function(layer) return layer.state.proc == true end },
     overridden = { type = 'bool', get = function(layer) return layer.overridden == true end },
-    remaining  = { type = 'number', curve = true }, -- Secret in combat, only a %p text's color follows it
+    remaining = { type = 'number', curve = true },  -- Secret in combat, only a %p text's color follows it
 }
+
+-- Exports --
+
+CDM.FollowSpell = FollowSpell

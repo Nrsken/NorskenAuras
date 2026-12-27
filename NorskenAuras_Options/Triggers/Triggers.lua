@@ -21,7 +21,11 @@ local GetSpellTexture = C_Spell.GetSpellTexture
 local GetSpellName = C_Spell.GetSpellName
 
 local TRIGGER_NAMES = {
-    spell       = L['Cooldown'],
+    spell       = L['Cooldown/Charges/Count'],
+    usable      = L['Spell Usable'],
+    glow        = L['Proc Glow'],
+    known       = L['Spell Known'],
+    totem       = L['Totem'],
     aura        = L['Aura'],
     auraoverlay = L['Aura Overlay'],
     item        = L['Item'],
@@ -43,9 +47,19 @@ local TRIGGER_NAMES = {
 }
 -- The Type dropdown shows a group once, a second dropdown picks the type inside it
 local TRIGGER_GROUPS = {
+    spell = L['Spell'],
+    casts = L['Casts'],
     unit = L['Player/Unit Info'],
 }
 local GROUP_OF = {
+    spell = 'spell',
+    glow = 'spell',
+    known = 'spell',
+    totem = 'spell',
+    usable = 'spell',
+    gcd = 'spell',
+    cast = 'casts',
+    timer = 'casts',
     stat = 'unit',
     lootSpec = 'unit',
     prey = 'unit',
@@ -56,12 +70,20 @@ local GROUP_OF = {
     conditions = 'unit',
 }
 
--- Each display type's Type dropdown entries
+-- Each display type's Type dropdown entries, a group with only one of them left out
 local TRIGGER_LISTS = {}
 for displayType, values in pairs(CDM.DISPLAY_TRIGGERS) do
+    local counts = {}
+    for _, value in ipairs(values) do
+        local group = GROUP_OF[value]
+        if group then
+            counts[group] = (counts[group] or 0) + 1
+        end
+    end
+
     local list = {}
     for i, value in ipairs(values) do
-        list[i] = { value = value, text = TRIGGER_NAMES[value], group = GROUP_OF[value] }
+        list[i] = { value = value, text = TRIGGER_NAMES[value], group = counts[GROUP_OF[value]] ~= 1 and GROUP_OF[value] or nil }
     end
     TRIGGER_LISTS[displayType] = list
 end
@@ -95,7 +117,8 @@ local function PositionConfig(id)
     }
 end
 
-local AURA_SOURCES = {
+-- Where a spell or aura trigger's spell comes from
+local SPELL_SOURCES = {
     { value = 'cdm',    text = L['Cooldown Manager'] },
     { value = 'custom', text = L['Custom'] },
 }
@@ -233,6 +256,17 @@ local function CatalogueOptions(categories)
     return known
 end
 
+-- A new icon or one still named after its spell takes the new spell's name
+-- Run before the trigger takes it, as its old name is compared
+---@param display CDMDisplay
+---@param trigger CDMTrigger
+---@param spellID number
+local function RenameForSpell(display, trigger, spellID)
+    if display.name == L['New Icon'] or display.name == CDM:GetTriggerName(trigger) then
+        display.name = GetSpellName(spellID) or display.name
+    end
+end
+
 ---@param trigger table
 ---@param display table
 ---@param id string
@@ -242,10 +276,7 @@ local function CataloguePicker(trigger, display, id, apply)
     return function(cooldownID)
         local info = CDM.Catalogue:GetEntry(cooldownID)
         if not info or cooldownID == trigger.CooldownID then return end
-        -- A new icon or one still named after its spell takes the new spell's name
-        if display.name == L['New Icon'] or display.name == CDM:GetTriggerName(trigger) then
-            display.name = GetSpellName(CDM.Catalogue:DisplaySpell(info)) or display.name
-        end
+        RenameForSpell(display, trigger, CDM.Catalogue:DisplaySpell(info))
         trigger.SpellID = info.spellID
         trigger.CooldownID = cooldownID
         apply(Apply.All)
@@ -306,14 +337,15 @@ end
 -- Exports --
 
 Shared.AURA_BAR_MODES = AURA_BAR_MODES
-Shared.AURA_SOURCES = AURA_SOURCES
 Shared.CatalogueOptions = CatalogueOptions
 Shared.CataloguePicker = CataloguePicker
 Shared.ITEMS = ITEMS
 Shared.LinkedAuraTrigger = LinkedAuraTrigger
 Shared.NormalizeAuraTypes = NormalizeAuraTypes
 Shared.PositionConfig = PositionConfig
+Shared.RenameForSpell = RenameForSpell
 Shared.SHOW_ON = SHOW_ON
+Shared.SPELL_SOURCES = SPELL_SOURCES
 Shared.TextCodes = TextCodes
 Shared.TextSections = TextSections
 Shared.TRIGGER_GROUPS = TRIGGER_GROUPS

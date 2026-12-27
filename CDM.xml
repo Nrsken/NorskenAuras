@@ -21,6 +21,10 @@
     <Script file="Conditions\Checks.lua" />
     <Script file="Triggers\Triggers.lua" />
     <Script file="Triggers\Spell.lua" />
+    <Script file="Triggers\Usable.lua" />
+    <Script file="Triggers\Glow.lua" />
+    <Script file="Triggers\Known.lua" />
+    <Script file="Triggers\Totem.lua" />
     <Script file="Triggers\Item.lua" />
     <Script file="Triggers\Timer.lua" />
     <Script file="Triggers\GCD.lua" />

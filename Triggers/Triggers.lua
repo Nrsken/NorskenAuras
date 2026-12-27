@@ -31,8 +31,12 @@ local QUESTION_MARK = NRSKNUI.QuestionMarkTexture
 
 local TriggerTypes = {} ---@type CDMTriggerTypeSet
 
+-- The types reading a spell's cooldown
 -- Items aren't in it as BAG_UPDATE_COOLDOWN covers bags and equipped slots
-local SPELL_TYPES = { spell = true }
+local SPELL_TYPES = { spell = true, usable = true }
+
+-- The types following their spell's override
+local OVERRIDE_TYPES = { spell = true, usable = true, glow = true, known = true, totem = true, timer = true }
 
 local spellIndex = {} ---@type table<number, table<string, true>> spellID -> icon ids watching it
 
@@ -533,12 +537,12 @@ function CDM:IsDisplayStale(frame, display)
     return false
 end
 
----Spell and timer triggers on a base spell or all, an override never changes what loads
+---Point triggers at their overrides again, for one base spell or all
 ---@param baseSpellID number?
 function CDM:ResolveOverrides(baseSpellID)
     local ids = self.icons
     if baseSpellID then
-        -- Spell and timer triggers watch their own spell, so a spell no one watches is on no trigger
+        -- Those triggers watch their own spell, so a spell no one watches is on no trigger
         ids = spellIndex[baseSpellID]
         if not ids then return end
     end
@@ -546,8 +550,9 @@ function CDM:ResolveOverrides(baseSpellID)
         local frame, display = self.icons[id], BuiltDisplay(id)
         local changed = false
         for i, trigger in ipairs(display.Triggers) do
-            if (trigger.Type == 'spell' or trigger.Type == 'timer') and (not baseSpellID or trigger.SpellID == baseSpellID) then
-                local layer = frame.layers[i]
+            local layer = frame.layers[i]
+            local swapped = not baseSpellID or trigger.SpellID == baseSpellID or layer.replacedSpellID == baseSpellID
+            if swapped and OVERRIDE_TYPES[trigger.Type] then
                 local before, wasOverridden = layer.spellID, layer.overridden
                 self.TriggerTypes[trigger.Type].Resolve(layer, trigger)
                 -- An Ignore Override icon keeps its spell, but its Overridden condition still flips
@@ -561,15 +566,15 @@ function CDM:ResolveOverrides(baseSpellID)
     end
 end
 
----Re-read every spell and timer icon, a talent can swap one with no override event
+---Re-read every icon that follows an override, a talent can swap one with no override event
 function CDM:RefreshSpellTextures()
     for id, frame in pairs(self.icons) do
         for i, trigger in ipairs(BuiltDisplay(id).Triggers) do
             local layer = frame.layers[i]
-            if layer.spellID and (trigger.Type == 'spell' or trigger.Type == 'timer') then
+            if layer.spellID and OVERRIDE_TYPES[trigger.Type] then
                 local icon, original = GetSpellTexture(layer.spellID)
-                -- An Ignore Override spell trigger keeps the base spell's own icon, as its Resolve does
-                self:SetIconTexture(layer, trigger.Type == 'spell' and trigger.IgnoreOverride and original or icon)
+                -- Ignore Override keeps the base spell's own icon, as Resolve does, but not on a timer
+                self:SetIconTexture(layer, trigger.Type ~= 'timer' and trigger.IgnoreOverride and original or icon)
             end
         end
     end
@@ -994,7 +999,13 @@ local handlers = {
         CDM:DeriveUsing(-1, 'classInGroup')
     end,
     SPELL_UPDATE_ICON = QueueOverrides,
-    COOLDOWN_VIEWER_SPELL_OVERRIDE_UPDATED = QueueOverrides,
+    COOLDOWN_VIEWER_SPELL_OVERRIDE_UPDATED = function(baseSpellID, overrideSpellID)
+        QueueOverrides(baseSpellID)
+        -- A trigger on the proc spell itself (Glacial Spike) isn't watching its base yet
+        if overrideSpellID then
+            QueueOverrides(overrideSpellID)
+        end
+    end,
 }
 
 ---The catalogue rebuilt (SPELLS_CHANGED and others), so displays re-resolve once

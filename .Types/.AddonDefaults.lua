@@ -130,13 +130,13 @@
 ---@field AlsoSpellIDs number[]? counted with SpellID
 ---@field IgnoreOverride boolean?
 ---@field CooldownID number? the Cooldown Manager's entry
----@field Source string? aura triggers: 'cdm' or 'custom'
+---@field Source string? spell, usable, glow, known, totem and aura triggers: 'cdm' or 'custom'
 ---@field Unit string?
 ---@field OwnOnly boolean?
 ---@field Base string? custom aura triggers, 'HELPFUL' or 'HARMFUL'
 ---@field branches NorskenCore.AuraTriggerBranch[]? custom aura triggers
 ---@field Slot number? aura overlays: the trigger it lies over
----@field Placeholder boolean? a lone aura holds its place while missing, a GCD trigger between GCDs
+---@field Placeholder boolean? a lone aura holds its place while missing, a GCD trigger between GCDs, a totem trigger without its totem
 ---@field MaxStacks number?
 ---@field BarMode string? 'duration' or 'stacks'
 ---@field Item string? 'trinket1', 'trinket2', 'healthstone', 'combatPotion' or 'custom'
@@ -155,7 +155,8 @@
 ---@field DeathLimit number? Unit Died on the group, deaths shown a window
 ---@field DeathWindow number? Unit Died on the group, the window in seconds
 ---@field State string? pet triggers, a CDM.PET_STATES value
----@field Inverse boolean? pet triggers, active while the pet isn't in State
+---@field Inverse boolean? pet, usable and known triggers, active while the state, usability or knowing the spell is missing
+---@field IgnoreCooldown boolean? usable triggers, a spell on cooldown still counts as usable
 ---@field PetSpec number? pet triggers, a Hunter pet's spec ID, 0 for any
 ---@field Duration number? cast timers
 ---@field Tracker string? specials: a CDM.SPECIAL_TRACKERS key

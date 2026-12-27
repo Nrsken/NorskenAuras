@@ -23,7 +23,7 @@ local GetSpellName = C_Spell.GetSpellName
 
 local Shared = NRSKNUI.CDMOptions
 local AURA_BAR_MODES = Shared.AURA_BAR_MODES
-local AURA_SOURCES = Shared.AURA_SOURCES
+local SPELL_SOURCES = Shared.SPELL_SOURCES
 local CatalogueOptions = Shared.CatalogueOptions
 local CataloguePicker = Shared.CataloguePicker
 local RefreshTree = Shared.RefreshTree
@@ -52,6 +52,8 @@ local function PlaceholderCheckbox(display, trigger, apply)
     local tooltip
     if trigger.Type == 'gcd' then
         tooltip = L['Keep the display up between global cooldowns.']
+    elseif trigger.Type == 'totem' then
+        tooltip = L['Keep the display up while the totem is missing.']
     elseif display.type == 'bar' then
         tooltip = L['Keep the empty bar and its border up while the aura is missing. Its look is the While Missing condition.']
     else
@@ -196,7 +198,7 @@ function TriggerRows.aura(card, typeRow, display, trigger, id, apply)
 
     typeRow:Dropdown(L['Source'], {
         width = 0.5,
-        options = AURA_SOURCES,
+        options = SPELL_SOURCES,
         value = trigger.Source,
         callback = function(value)
             set('Source', value)

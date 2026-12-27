@@ -14,7 +14,6 @@ local next = next
 
 local GetOverrideSpell = C_Spell.GetOverrideSpell
 local GetSpellTexture = C_Spell.GetSpellTexture
-local IsSpellKnown = C_SpellBook.IsSpellKnown
 
 local timerIndex = {} ---@type table<number, table<CDMLayer, true>> cast spellID -> timer layers it starts
 
@@ -51,10 +50,7 @@ TriggerTypes.timer = {
     ---@return boolean
     IsKnown = function(trigger)
         local spellID = trigger.SpellID
-        if not spellID then return false end
-
-        -- A talent-replaced spell is only known as its override
-        return IsSpellKnown(spellID) or IsSpellKnown(GetOverrideSpell(spellID))
+        return spellID ~= nil and CDM:KnowsSpell(spellID)
     end,
 
     ---Which casts start this layer's timer and its icon

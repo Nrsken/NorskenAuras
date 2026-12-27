@@ -66,6 +66,7 @@
 ---@field duration LuaDurationObject? what time texts count, without the global cooldown
 ---@field spellID number?
 ---@field baseSpellID number?
+---@field replacedSpellID number? the spell baseSpellID itself replaces now, as Glacial Spike does Frostbolt
 ---@field overridden boolean? a spell trigger's spell is currently overridden, read even with Ignore Override
 ---@field texture (number|string)? the trigger's own icon, before the style picks one by hand
 ---@field itemID number? item triggers: the item shown
@@ -285,6 +286,10 @@
 
 ---@class CDMTriggerTypeSet : table<string, CDMTriggerType>
 ---@field spell CDMTriggerType
+---@field usable CDMTriggerType
+---@field glow CDMTriggerType
+---@field known CDMTriggerType
+---@field totem CDMTriggerType
 ---@field aura CDMTriggerType
 ---@field auraoverlay CDMTriggerType
 ---@field item CDMTriggerType
@@ -347,6 +352,10 @@
 
 ---@class CDMTextCodeSet : table<string, CDMTextCodes>
 ---@field spell CDMTextCodes
+---@field usable CDMTextCodes
+---@field glow CDMTextCodes
+---@field known CDMTextCodes
+---@field totem CDMTextCodes
 ---@field aura CDMTextCodes
 ---@field auraoverlay CDMTextCodes
 ---@field item CDMTextCodes
@@ -371,6 +380,10 @@
 
 ---@class CDMTriggerRowSet : table<string, CDMTriggerRows>
 ---@field spell CDMTriggerRows
+---@field usable CDMTriggerRows
+---@field glow CDMTriggerRows
+---@field known CDMTriggerRows
+---@field totem CDMTriggerRows
 ---@field aura CDMTriggerRows
 ---@field auraoverlay CDMTriggerRows
 ---@field item CDMTriggerRows
