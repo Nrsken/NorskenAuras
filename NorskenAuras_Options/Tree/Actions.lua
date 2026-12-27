@@ -13,15 +13,38 @@ local RunNextFrame = RunNextFrame
 
 local Shared = NRSKNUI.CDMOptions
 local Holder = Shared.Holder
+local NEW = Shared.NEW
 local Reopen = Shared.Reopen
 local Tree = Shared.Tree
 
--- Actions --
+-- Creating --
+
+local newHome ---@type string? the group that was selected when the New page opened
+
+local function OpenNewPage()
+    local tree = Tree()
+    local selected = tree and tree:GetSelected()
+    -- Pressed again on the New page, the group picked before it still counts
+    if selected ~= NEW then
+        newHome = CDM:IsGroup(selected) and selected or nil
+    end
+    Reopen(NEW)
+end
+
+-- A dynamic group can't hold groups, so those go beside it in the group around it
+---@param displayType string
+---@return string? parentId
+local function NewParent(displayType)
+    local home = newHome and CDM:Get(newHome)
+    if not home then return nil end
+
+    return CDM:HoldsType(home.type, displayType) and newHome or home.parent
+end
 
 ---Select a display that was just created and open its name for editing in the tree.
 ---@param id string
 local function SelectAndRename(id)
-    CDM:ApplySettings(Apply.All, id)
+    CDM:ApplySettings(Apply.All, Holder(CDM:Get(id).parent, id))
     Reopen(id)
     RunNextFrame(function()
         local tree = Tree()
@@ -30,30 +53,32 @@ local function SelectAndRename(id)
 end
 
 local function NewIcon()
-    SelectAndRename(CDM:CreateDisplay('icon', L['New Icon'], CDM:NewTrigger('spell')))
+    SelectAndRename(CDM:CreateDisplay('icon', L['New Icon'], CDM:NewTrigger('spell'), NewParent('icon')))
 end
 
 -- A new progress bar starts as a cast bar, its trigger picks what it shows
 local function NewProgressBar()
-    SelectAndRename(CDM:CreateDisplay('bar', L['New Progress Bar'], CDM:NewTrigger('cast')))
+    SelectAndRename(CDM:CreateDisplay('bar', L['New Progress Bar'], CDM:NewTrigger('cast'), NewParent('bar')))
 end
 
 local function NewText()
-    SelectAndRename(CDM:CreateDisplay('text', L['New Text'], CDM:NewTrigger('spell')))
+    SelectAndRename(CDM:CreateDisplay('text', L['New Text'], CDM:NewTrigger('spell'), NewParent('text')))
 end
 
 local function NewTexture()
-    SelectAndRename(CDM:CreateDisplay('texture', L['New Texture'], CDM:NewTrigger('spell')))
+    SelectAndRename(CDM:CreateDisplay('texture', L['New Texture'], CDM:NewTrigger('spell'), NewParent('texture')))
 end
 
 ---@param dynamic boolean
 local function NewGroup(dynamic)
-    SelectAndRename(CDM:CreateGroup(dynamic and L['New Dynamic Group'] or L['New Group'], dynamic))
+    SelectAndRename(CDM:CreateGroup(dynamic and L['New Dynamic Group'] or L['New Group'], dynamic, NewParent(dynamic and 'dynamicgroup' or 'group')))
 end
 
 local function NewAuraGroup()
-    SelectAndRename(CDM:CreateAuraGroup(L['New Aura Group']))
+    SelectAndRename(CDM:CreateAuraGroup(L['New Aura Group'], nil, NewParent('auragroup')))
 end
+
+-- Actions --
 
 ---@param id string
 local function ToggleDisplay(id)
@@ -249,4 +274,5 @@ Shared.NewIcon = NewIcon
 Shared.NewProgressBar = NewProgressBar
 Shared.NewText = NewText
 Shared.NewTexture = NewTexture
+Shared.OpenNewPage = OpenNewPage
 Shared.Ungroup = Ungroup

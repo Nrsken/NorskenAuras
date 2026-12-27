@@ -29,6 +29,7 @@ local ContextMenu = Shared.ContextMenu
 local IMPORT = Shared.IMPORT
 local MultiContextMenu = Shared.MultiContextMenu
 local NEW = Shared.NEW
+local OpenNewPage = Shared.OpenNewPage
 local PAGE = Shared.PAGE
 local PreviewLevel = Shared.PreviewLevel
 local RedrawTree = Shared.RedrawTree
@@ -63,7 +64,7 @@ GUI:RegisterPage(PAGE, {
         create = NRSKNUI.GUI.CreateItemTree,
         items = TreeContent,
         actions = {
-            { text = L['New'], icon = NRSKNUI.Media.GUITextures .. 'plus-sign.png', onClick = function() Reopen(NEW) end },
+            { text = L['New'], icon = NRSKNUI.Media.GUITextures .. 'plus-sign.png', onClick = OpenNewPage },
             { text = L['Import'], icon = NRSKNUI.Media.GUITextures .. 'arrow-down-to-line.png', onClick = function() Reopen(IMPORT) end },
         },
         onSelectionChanged = function(key)
