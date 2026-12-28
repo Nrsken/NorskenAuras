@@ -7,7 +7,6 @@
 ## Author: Norsken
 ## IconTexture: Interface\AddOns\NorskenAuras\Media\Logo\LogoAuras.png
 ## SavedVariables: NorskenAurasDB
-## AddonCompartmentFunc: NorskenAuras_OnCompartmentClick
 ## Dependencies: NorskenCore
 ## X-NorskenCore-Minimum: 4
 ## OptionalDeps: NorskenUI

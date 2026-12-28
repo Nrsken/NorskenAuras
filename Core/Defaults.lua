@@ -14,7 +14,7 @@ NRSKNUI.Defaults = {
         AuraSounds = {}, -- [spellID][unit] = the sounds every Custom aura trigger listing it plays
         SidebarCollapsed = { ['*'] = {} }, -- [page][section key] = true
         Theme = NRSKNUI.GUI:NewThemeStore(),
-        Minimap = { hide = false },
+        Minimap = { hide = false, hideCompartment = false },
     },
     char = {
         SpecialLengths = {}, -- [tracker key] = its base length as the aura last read outside combat
