@@ -61,6 +61,7 @@
 ---@field glows NorskenCore.Glow[] one per glow sub element, shown by its Enabled or a condition
 ---@field textCount number texts in use, the rest of the pool is hidden
 ---@field sourced boolean? a text reads another trigger, so it updates after every trigger has
+---@field hasBoundTexts boolean? a text is cut short at the frame's edge or another text
 ---@field auraSourced boolean? the same, for texts inside the aura button
 ---@field state table trigger state the conditions read
 ---@field duration LuaDurationObject? what time texts count, without the global cooldown

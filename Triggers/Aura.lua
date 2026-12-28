@@ -299,6 +299,7 @@ TriggerTypes.aura = {
                     layer.texts[ordinal].fs:SetShown(active['sub.' .. index .. '.visible'] == true)
                 end
             end
+            CDM:BindLayerTexts(layer)
         end
 
         local window = PREVIEW_LENGTH * PREVIEW_PANDEMIC

@@ -709,6 +709,7 @@ function CDM:StylePips(layer)
             end
         end
     end
+    self:BindLayerTexts(layer)
 end
 
 -- Ticks --

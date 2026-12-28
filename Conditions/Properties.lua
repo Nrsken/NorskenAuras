@@ -235,6 +235,7 @@ local PROPERTIES = {
             EachRegion(layer, element, ordinal, function(region)
                 PaintRegion(element, region, 'visible', value)
             end)
+            CDM:BindLayerTexts(layer)
         end,
         base = function(_, _, display, sub)
             local element = SubElement(display, sub)

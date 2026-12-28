@@ -219,6 +219,7 @@ local function StyleGates(layer, statLayer, gated)
             gate.fill:Hide()
         end
     end
+    CDM:BindLayerTexts(layer)
 end
 
 -- The ratings read once for every reader's gates, the stat layer's texts run in its Update

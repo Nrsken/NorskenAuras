@@ -389,6 +389,42 @@ function CDM:UpdateTextCopy(copy, from)
     UpdateText(copy, from)
 end
 
+-- Bound texts --
+
+---@param texts table<number, CDMIconText> by text ordinal
+---@return table<number, FontString>
+local function ShownStrings(texts)
+    local strings = {}
+    for ordinal, text in pairs(texts) do
+        if text.fs:IsShown() then
+            strings[ordinal] = text.fs
+        end
+    end
+    return strings
+end
+
+---Cut a layer's bound texts short, after they're placed or a condition shows or hides one
+---@param layer CDMLayer
+---@param ownOnly boolean? leaves the pip and stat gate copies, still placed for the last style
+function CDM:BindLayerTexts(layer, ownOnly)
+    if not layer.hasBoundTexts then return end
+
+    local subRegions, parent = layer.subRegions, layer.isBar and layer.Bar or layer
+    local own = ShownStrings(layer.texts)
+    NRSKNUI:BindTexts(subRegions, parent, own)
+    if ownOnly then return end
+
+    for i = 1, layer.pipCount do
+        local pip = layer.pips[i]
+        NRSKNUI:BindTexts(subRegions, pip, ShownStrings(pip.texts))
+    end
+    if layer.gatedTexts then
+        for _, gate in ipairs(layer.statGates) do
+            NRSKNUI:BindTexts(subRegions, parent, ShownStrings(gate.texts), own)
+        end
+    end
+end
+
 -- Live text --
 
 ---What a layer's %n and %unitName texts write, set live instead of at styling

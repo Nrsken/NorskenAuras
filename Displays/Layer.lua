@@ -166,6 +166,7 @@ local function StyleLayer(layer, style, subRegions, spellName, triggers)
 
     layer.subRegions = subRegions
     layer.sourced = false
+    layer.hasBoundTexts = false
     layer.shownName = nil
     layer.unitGUID = nil
     local textCount = 0
@@ -182,6 +183,9 @@ local function StyleLayer(layer, style, subRegions, spellName, triggers)
             if text.source then
                 layer.sourced = true
             end
+            if element.BoundTo ~= 'none' then
+                layer.hasBoundTexts = true
+            end
         end
     end
 
@@ -193,6 +197,7 @@ local function StyleLayer(layer, style, subRegions, spellName, triggers)
         text.fs:Hide()
     end
     layer.textCount = textCount
+    CDM:BindLayerTexts(layer, true)
 end
 
 ---Glow sub elements, each on its own frame, shown as visibleOf says
