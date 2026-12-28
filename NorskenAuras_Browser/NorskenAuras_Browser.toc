@@ -7,7 +7,8 @@
 ## Author: Norsken
 ## IconTexture: Interface\AddOns\NorskenAuras\Media\Logo\LogoAuras.png
 ## LoadOnDemand: 1
-## Dependencies: NorskenCore_Icons, NorskenAuras, NorskenAuras_Options
+## Dependencies: NorskenAuras_Options
+## OptionalDeps: NorskenCore_Icons
 
 Browser.lua
 Icons.lua
