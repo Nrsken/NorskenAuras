@@ -405,8 +405,7 @@ L['Icon Source'] = "Symbolquelle"
 L['Manual Icon'] = "Manuelles Symbol"
 L['Manual'] = "Manuell"
 L['Sub Elements'] = "Unterelemente"
-L['Integration'] = "Integration"
-L['Minimum Unit Frame Gap'] = "Mindestabstand der Einheitenfenster"
+L['Minimum Gap Between Unit Frames'] = "Mindestabstand der Einheitenfenster"
 L['Unit frames anchored to your cooldowns stay at least this far apart, even when only a few cooldowns show.'] = "An deine Abklingzeiten verankerte Einheitenfenster bleiben mindestens so weit auseinander, auch wenn nur wenige Abklingzeiten angezeigt werden."
 L['Class Group'] = "Klassengruppe"
 L['Anchor Role'] = "Ankerrolle"
@@ -432,7 +431,6 @@ L['Shades the end of the bar by the time your cast took to reach the server. Its
 L["Keep showing the item even when not in bags."] = "Den Gegenstand weiter anzeigen, auch wenn er nicht in den Taschen ist."
 L['Shows every aura its triggers match, the game decides which and how many.'] = "Zeigt jede Aura, die seine Auslöser treffen, das Spiel entscheidet welche und wie viele."
 L['Welcome to NorskenAuras'] = "Willkommen bei NorskenAuras"
-L['Open Trinket Blacklist'] = "Schmuckstück-Sperrliste öffnen"
 L['Spell lists match buffs on friendly units and debuffs on enemies only.'] = "Zauberlisten erfassen Stärkungszauber nur auf freundlichen Einheiten und Schwächungszauber nur auf Feinden."
 
 -- Durability trigger

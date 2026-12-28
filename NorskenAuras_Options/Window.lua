@@ -13,6 +13,10 @@ local Reopen = Shared.Reopen
 local ShowGlobalSettings = Shared.ShowGlobalSettings
 local UpdateBox = Shared.UpdateBox
 
+local tAppendAll = tAppendAll
+
+local HELP_GAP = 6
+
 -- Declared first, onShow below refers to it
 ---@type KajiGUIWindow
 local window
@@ -65,8 +69,7 @@ window = GUI:CreateGUIWindow({
     end,
 })
 
-window:AddHeaderButton(SharedPages:HeaderButton('close', function() window:Hide() end))
-window:AddHeaderButton(SharedPages:HeaderButton('home', function() Reopen(GENERAL) end))
+SharedPages:AddWindowButtons(window, function() Reopen(GENERAL) end)
 window:AddHeaderButton(SharedPages:HeaderButton('global', function() ShowGlobalSettings() end))
 window:AddHeaderButton(SharedPages:HeaderButton('theme', function() ShowGlobalSettings(SharedPages.THEME_ITEM) end))
 local gridButton = window:AddHeaderButton(SharedPages:HeaderButton('grid', function(btn)
@@ -74,6 +77,50 @@ local gridButton = window:AddHeaderButton(SharedPages:HeaderButton('grid', funct
     NRSKNUI.Anchors:SetGrid(shown)
     btn:SetActive(shown)
 end))
+
+-- Help --
+
+local helpOpen = false
+
+-- Made on the first click
+---@type NorskenCore.KeysCard?
+local helpCard
+
+---@return NorskenCore.KeysCard
+local function CreateHelpCard()
+    local rows = {
+        L['Display List'],
+        { keys = { L['Ctrl'], L['LMB'] }, text = L['Pick another display'] },
+        { keys = { L['Shift'], L['LMB'] }, text = L['Pick a range'] },
+        { keys = { L['RMB'] }, text = L['More options'] },
+        { keys = { L['Drag'] }, text = L['Move into a group'] },
+        L['Selected Box'],
+        { keys = { L['Drag'] }, text = L['Move it, Shift turns snapping off'] },
+    }
+    tAppendAll(rows, NRSKNUI.Anchors:NudgeKeys(function() return NRSKNUI:GetAnchorsSettings().BoxArrowKeys end))
+    rows[#rows + 1] = { keys = { L['Shift'] }, text = L['Hold to fade the box'] }
+
+    local card = NRSKNUI.Anchors:CreateKeysCard(GUI, rows, window.frame)
+    card:NCSetPoint('TOPRIGHT', window.header, 'BOTTOMRIGHT', -HELP_GAP, -HELP_GAP)
+    return card
+end
+
+local helpButton = window:AddHeaderButton(SharedPages:HeaderButton('help', function(btn)
+    helpCard = helpCard or CreateHelpCard()
+    helpOpen = not helpOpen
+    btn:SetActive(helpOpen)
+    Shared.UpdateHelp()
+    helpCard.fader(helpOpen and 1 or 0)
+end))
+
+-- The arrow rows dim while Nudge With Arrow Keys is off
+function Shared.UpdateHelp()
+    if helpCard then
+        helpCard.keys:UpdateStates()
+    end
+end
+
+-- Window scripts --
 
 window.content.onPageChanged = function(pageId, previousId)
     PreviewManager:SetPage(pageId)
@@ -83,13 +130,21 @@ window.content.onPageChanged = function(pageId, previousId)
     end
 end
 
--- the frame's own scripts, so anchors mode putting the window away takes the box too
+-- The frame's own scripts, so anchors mode putting the window away takes the box too
 window.frame:HookScript('OnShow', function()
-    -- account-wide, anchors mode may have changed it
+    -- Account-wide, anchors mode may have changed it
     gridButton:SetActive(NRSKNUI:GetAnchorsSettings().Grid)
     UpdateBox()
 end)
-window.frame:HookScript('OnHide', UpdateBox)
+window.frame:HookScript('OnHide', function()
+    UpdateBox()
+    helpOpen = false
+    helpButton:SetActive(false)
+    -- Hidden outright, a fade would only run once the window is back
+    if helpCard then
+        helpCard:Hide()
+    end
+end)
 
 SharedPages:AddSupportFooter(window, NRSKNUI)
 

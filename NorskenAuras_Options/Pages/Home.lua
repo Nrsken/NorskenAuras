@@ -2,73 +2,60 @@
 local NRSKNUI = _G.NorskenAuras
 ---@class CDMModule
 local CDM = NRSKNUI:GetModule('CDM')
-local L = NRSKNUI.Libs.AL
-local Theme = NRSKNUI.Theme
-local rowH = Theme.rowHeight
-local rowHL = Theme.rowHeightLast
-local GUI = NRSKNUI.GUI
 local SharedPages = NRSKNUI.GUISharedPages
 local Shared = NRSKNUI.CDMOptions
-local Reopen = Shared.Reopen
+local L = NRSKNUI.Libs.AL
+local GUI = NRSKNUI.GUI
 local ScheduleAnchorUpdate = Shared.ScheduleAnchorUpdate
 local ShowGlobalSettings = Shared.ShowGlobalSettings
-
-local BUTTON_HEIGHT = 32
+local Reopen = Shared.Reopen
 
 SharedPages:RegisterGlobalPage(GUI, NRSKNUI, ShowGlobalSettings)
 
----What shows with no display picked: the addon's own settings.
+-- What shows with no display picked, the addon's own settings
 ---@param page table
 local function BuildHomePage(page)
-    SharedPages:QuickActions(SharedPages:WelcomeCard(page, NRSKNUI, L['Welcome to NorskenAuras']), NRSKNUI)
-
-    local integration = page:Card(L['Integration'], 'all')
-    integration:Row(rowH):Checkbox(L['Hide Blizzard Player Cast Bar'], {
-        width = 1,
-        value = CDM.db.HidePlayerCastBar,
-        tooltip = L["For a cast bar of your own. Showing Blizzard's again takes a reload."],
-        callback = function(checked)
-            CDM.db.HidePlayerCastBar = checked
-            if checked and CDM:IsEnabled() then
-                CDM:HidePlayerCastBar()
-            elseif not checked then
-                GUI:ReloadPrompt(L["Blizzard's cast bar comes back after a reload. Reload now?"])
-            end
-        end,
-    })
-    integration:Separator()
-    integration:Row(rowHL, 0):Slider(L['Minimum Unit Frame Gap'], {
-        width = 1,
-        min = 0,
-        max = 600,
-        step = 1,
-        value = CDM.db.AnchorMinWidth,
-        tooltip = L['Unit frames anchored to your cooldowns stay at least this far apart, even when only a few cooldowns show.'],
-        link = SharedPages:CDMAnchorLink(GUI),
-        callback = function(value)
-            CDM.db.AnchorMinWidth = value
-            ScheduleAnchorUpdate()
-        end,
-    })
-
-    local anchors = NRSKNUI:GetAnchorsSettings()
-    page:Card(L['Moving Displays'], 'all'):Row(rowH):Checkbox(L['Nudge With Arrow Keys'], {
-        width = 1,
-        value = anchors.BoxArrowKeys,
-        tooltip = L["The arrow keys move the picked display's box while this window is open, instead of your character."],
-        callback = function(checked) anchors.BoxArrowKeys = checked end,
-    })
-
-    page:Card(L['Trinket Blacklist'], 'all'):Row(BUTTON_HEIGHT + 2):Button(L['Open Trinket Blacklist'], {
-        width = 1,
-        height = BUTTON_HEIGHT,
-        yOffset = -2,
+    SharedPages:WelcomeCard(page, NRSKNUI, L['Welcome to NorskenAuras'], nil, {
+        label = L['Trinket Blacklist'],
         tooltip = L['Trinkets that are never tracked, for on-use effects that only switch a mode.'],
         callback = function()
-            Shared.trinketReturnKey = nil -- this way in has no trigger to go back to
+            -- This way in has no trigger to go back to
+            Shared.trinketReturnKey = nil
             Reopen(Shared.TRINKETS)
         end,
     })
+
+    local settings = page:Card(L['Settings'], 'all')
+    SharedPages:AddonSettings(settings, NRSKNUI)
+    settings:SettingRows(CDM.db, {
+        {
+            key = 'HidePlayerCastBar',
+            label = L['Hide Blizzard Player Cast Bar'],
+            tooltip = L["For a cast bar of your own. Showing Blizzard's again takes a reload."],
+        },
+    }, function()
+        if not CDM.db.HidePlayerCastBar then
+            GUI:ReloadPrompt(L["Blizzard's cast bar comes back after a reload. Reload now?"])
+        elseif CDM:IsEnabled() then
+            CDM:HidePlayerCastBar()
+        end
+    end)
+    settings:SettingRows(NRSKNUI:GetAnchorsSettings(), {
+        {
+            key = 'BoxArrowKeys',
+            label = L['Nudge With Arrow Keys'],
+            tooltip = L["The arrow keys move the picked display's box while this window is open, instead of your character."],
+        },
+    }, Shared.UpdateHelp)
+    settings:SettingRows(CDM.db, {
+        {
+            key = 'AnchorMinWidth',
+            label = L['Minimum Gap Between Unit Frames'],
+            tooltip = L['Unit frames anchored to your cooldowns stay at least this far apart, even when only a few cooldowns show.'],
+            slider = { min = 0, max = 600, step = 1 },
+            link = SharedPages:CDMAnchorLink(GUI),
+        },
+    }, ScheduleAnchorUpdate)
 
     SharedPages:SupportCard(page, NRSKNUI)
 end

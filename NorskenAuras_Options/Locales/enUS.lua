@@ -410,11 +410,18 @@ L['Icon Source'] = true
 L['Manual Icon'] = true
 L['Manual'] = true
 L['Sub Elements'] = true
-L['Integration'] = true
-L['Moving Displays'] = true
+L['Display List'] = true
+L['Drag'] = true
+L['LMB'] = true
+L['Pick another display'] = true
+L['Pick a range'] = true
+L['More options'] = true
+L['Move into a group'] = true
+L['Move it, Shift turns snapping off'] = true
+L['Hold to fade the box'] = true
 L['Nudge With Arrow Keys'] = true
 L["The arrow keys move the picked display's box while this window is open, instead of your character."] = true
-L['Minimum Unit Frame Gap'] = true
+L['Minimum Gap Between Unit Frames'] = true
 L['Unit frames anchored to your cooldowns stay at least this far apart, even when only a few cooldowns show.'] = true
 L['Class Group'] = true
 L['Anchor Role'] = true
@@ -439,7 +446,6 @@ L['Shades the end of the bar by the time your cast took to reach the server. Its
 L["Keep showing the item even when not in bags."] = true
 L['Shows every aura its triggers match, the game decides which and how many.'] = true
 L['Welcome to NorskenAuras'] = true
-L['Open Trinket Blacklist'] = true
 L['Spell lists match buffs on friendly units and debuffs on enemies only.'] = true
 
 -- Durability trigger
