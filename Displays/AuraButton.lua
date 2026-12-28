@@ -99,7 +99,7 @@ function CDM:StyleAuraButton(layer, trigger, preview)
     local button = refs.button
 
     -- A lone aura is the icon itself, an overlay only what its While Up conditions put on it
-    local active, pandemicColor, pandemic = self:GetAuraConditionChanges(display, layer.index)
+    local active, pandemicColor, pandemic, missing = self:GetAuraConditionChanges(display, layer.index)
     local overlay = trigger.Type == 'auraoverlay'
     local isBar = display.type == 'bar' and not overlay
     local showIcon = active.auraIcon == true
@@ -152,6 +152,9 @@ function CDM:StyleAuraButton(layer, trigger, preview)
     local textParent = refs.inner
     if isBar then
         textParent = self:StyleAuraBar(layer, button, refs, style, trigger)
+        -- The placeholder's background stays under it, so two see-through ones would add up
+        -- One that While Missing changes looks different and still gets covered
+        refs.bar.bg:SetShown(not trigger.Placeholder or missing.alpha ~= nil or missing.backgroundColor ~= nil)
         swipe = false
         self:SetStackTicks(layer, trigger)
         self:StyleAuraTicks(layer, refs, subRegions)
