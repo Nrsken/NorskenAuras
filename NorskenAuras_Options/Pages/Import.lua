@@ -56,7 +56,7 @@ local function BuildImportSummary(card)
     local bullet = NRSKNUI.GUI:AccentText('• ') -- Kaji Text's own list bullet
     local lines = {
         NRSKNUI.GUI:AccentText(L['Importing:']) .. ' ' .. root.name,
-        bullet .. format(L['Made with NorskenUI %s'], tostring(plan.payload._a)),
+        bullet .. format(L['Made with NorskenAuras %s'], tostring(plan.payload._a)),
         bullet .. (TYPE_NAMES[root.type] or root.type),
         bullet .. (plan.count == 1 and L['1 display'] or format(L['%d displays'], plan.count)),
     }

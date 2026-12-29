@@ -142,6 +142,14 @@ local function PayloadChildren(d, parentKey)
     return keys
 end
 
+-- A role means the same everywhere, a group is named by the id its import key has here
+---@param match string?
+---@param ids table<string, string>
+---@return string?
+local function MatchHere(match, ids)
+    return CDM.ANCHOR_ROLES[match] and match or ids[match]
+end
+
 -- Export --
 
 -- The saved sounds of every spell the triggers list, laid out as AuraSounds
@@ -181,9 +189,7 @@ function CDM:Export(id)
     d[id].parent = nil
     d[id].order = nil
     for _, copy in pairs(d) do
-        if copy.MatchWidth and not CDM.ANCHOR_ROLES[copy.MatchWidth] and not d[copy.MatchWidth] then
-            copy.MatchWidth = nil
-        end
+        self:ConformMatchWidth(copy, d)
     end
 
     -- The sounds its spells play go with it
@@ -294,6 +300,20 @@ function CDM:ConformAnimation(display)
         if slot.Scale <= 0 then
             slot.Scale = default.Scale
         end
+    end
+end
+
+---Drop a Match Width whose group isn't there or whose bar is laid out by a dynamic group
+---@param display CDMDisplay
+---@param displays table<string, CDMDisplay> where its groups are, the saved ones or an import's
+function CDM:ConformMatchWidth(display, displays)
+    local match = display.MatchWidth
+    if match == nil then return end
+
+    local parent, group = displays[display.parent], displays[match]
+    local found = CDM.ANCHOR_ROLES[match] or group and group.type == 'dynamicgroup'
+    if not found or parent and parent.type == 'dynamicgroup' then
+        display.MatchWidth = nil
     end
 end
 
@@ -435,6 +455,9 @@ function CDM:ConformDisplay(display, id)
     if type(display.Enabled) ~= 'boolean' then
         display.Enabled = false
     end
+    if type(display.order) ~= 'number' then
+        display.order = nil
+    end
     if type(display.anchorFrameType) ~= 'string' then
         display.anchorFrameType = 'UIPARENT'
     end
@@ -517,7 +540,10 @@ local function ValidateTree(d, root)
             display.uid = CDM:NewUid()
         end
         uids[display.uid] = true
+    end
 
+    -- Reads the groups of the others, so only once every display passed
+    for key, display in pairs(d) do
         if key == root then
             if display.parent ~= nil then
                 return L['The string is damaged.']
@@ -540,12 +566,7 @@ local function ValidateTree(d, root)
                 end
             end
         end
-
-        -- A Match Width group that didn't come along is dropped
-        local match = display.MatchWidth
-        if match ~= nil and (type(match) ~= 'string' or not (CDM.ANCHOR_ROLES[match] or d[match])) then
-            display.MatchWidth = nil
-        end
+        CDM:ConformMatchWidth(display, d)
     end
 end
 
@@ -621,8 +642,9 @@ end
 ---@param old CDMDisplay
 ---@param new CDMDisplay
 ---@param isRoot boolean
+---@param matches table<string, string> the local id of every import key both sides have
 ---@param into table<string, true>
-local function Differences(old, new, isRoot, into)
+local function Differences(old, new, isRoot, matches, into)
     local sizeCategory = isRoot and 'position' or 'arrangement'
     local function Compare(key)
         if INTERNAL[key] then return end
@@ -641,6 +663,12 @@ local function Differences(old, new, isRoot, into)
                 if not SIZE_KEYS[styleKey] and old.Style[styleKey] == nil then
                     into.display = true
                 end
+            end
+        elseif key == 'MatchWidth' then
+            -- A group only the import has is always a difference
+            local match = MatchHere(new.MatchWidth, matches)
+            if old.MatchWidth ~= match or new.MatchWidth and not match then
+                into[FieldCategory(key, isRoot)] = true
             end
         elseif not Equal(old[key], new[key]) then
             into[FieldCategory(key, isRoot)] = true
@@ -695,7 +723,7 @@ function CDM:PlanImport(payload)
     for key, id in pairs(plan.matches) do
         matchedLocal[id] = key
         local changed = {}
-        Differences(self:Get(id), d[key], key == root, changed)
+        Differences(self:Get(id), d[key], key == root, plan.matches, changed)
         if next(changed) then
             plan.modified[key] = changed
             for category in pairs(changed) do
@@ -756,14 +784,6 @@ local function Renumber(parentId)
     end
 end
 
--- A role means the same everywhere, a group is named by the id its import key got here
----@param match string?
----@param ids table<string, string>
----@return string?
-local function MatchHere(match, ids)
-    return CDM.ANCHOR_ROLES[match] and match or ids[match]
-end
-
 -- An import as new displays at the top level, uids already in use get fresh ones
 ---@param payload CDMImportPayload
 ---@return string rootId
@@ -810,18 +830,19 @@ local function ImportAsUpdate(plan, picked)
         ids[key] = id
     end
     if picked.newchildren then
-        local used = {}
+        local byUid = {}
         for _, display in pairs(store) do
-            used[display.uid] = true
+            byUid[display.uid] = display
         end
         for _, key in ipairs(plan.added) do
             local id = CDM.NextId()
             local copy = CopyTable(d[key])
             -- Moved out of the group locally, so it stays a separate display
-            if used[copy.uid] then
-                copy.uid = CDM:NewUid()
+            -- The copy keeps the uid, which the next update finds it by
+            local moved = byUid[copy.uid]
+            if moved then
+                moved.uid = CDM:NewUid()
             end
-            used[copy.uid] = true
             store[id] = copy
             ids[key] = id
         end
@@ -859,38 +880,42 @@ local function ImportAsUpdate(plan, picked)
         end
     end
 
-    -- The import's tree when Group Arrangement is picked, else the local one
+    -- The import's tree when Group Arrangement is picked, else new displays join the local one
     local touched = {}
-    for key, id in pairs(ids) do
-        if key ~= root and (picked.arrangement or not plan.matches[key]) then
-            -- A new display's parent is always here, as missing ones come together or not at all
-            local parentId = ids[d[key].parent]
-            if parentId then
-                store[id].parent = parentId
-                store[id].order = d[key].order
-                touched[parentId] = true
+    if picked.arrangement then
+        for key, id in pairs(ids) do
+            if key ~= root then
+                local parentKey = d[key].parent
+                -- A group whose new parent was left out moves further up, as staying could close a loop
+                while not ids[parentKey] and d[key].type == 'group' do
+                    parentKey = d[parentKey].parent
+                end
+                local parentId = ids[parentKey]
+                if parentId then
+                    store[id].parent = parentId
+                    store[id].order = d[key].order
+                    touched[parentId] = true
+                end
             end
         end
-    end
-
-    -- A new display goes after the one before it in the import, when that one is here too
-    if not picked.arrangement then
+    elseif picked.newchildren then
+        local parentKeys = {}
         for _, key in ipairs(plan.added) do
-            local id = ids[key]
-            if id then
-                local siblings, previous = PayloadChildren(d, d[key].parent), nil
-                for _, sibling in ipairs(siblings) do
-                    if sibling == key then break end
-                    if ids[sibling] then
-                        previous = ids[sibling]
-                    end
-                end
-                local parentId = store[id].parent
-                -- Between it and the next, Renumber evens it out
-                if previous and store[previous].parent == parentId then
-                    store[id].order = (store[previous].order or 0) + 0.5
-                else
-                    store[id].order = math.huge
+            parentKeys[d[key].parent] = true
+        end
+        for parentKey in pairs(parentKeys) do
+            local parentId = ids[parentKey]
+            touched[parentId] = true
+            -- Whole orders first, so a new one fits right after the one before it in the import
+            Renumber(parentId)
+            local siblings, order = PayloadChildren(d, parentKey), 0
+            for _, key in ipairs(siblings) do
+                local display = store[ids[key]]
+                if not plan.matches[key] then
+                    order = order + 1 / (#siblings + 1)
+                    display.parent, display.order = parentId, order
+                elseif display.parent == parentId then
+                    order = display.order
                 end
             end
         end
@@ -910,6 +935,15 @@ local function ImportAsUpdate(plan, picked)
     for parentId in pairs(touched) do
         if store[parentId] then
             Renumber(parentId)
+        end
+    end
+
+    -- Taking only some parts can leave a width or an animation it can't have where it is now
+    for _, id in pairs(ids) do
+        local display = store[id]
+        CDM:ConformMatchWidth(display, store)
+        if CDM.LAYERED_TYPES[display.type] then
+            CDM:ConformAnimation(display)
         end
     end
 end
