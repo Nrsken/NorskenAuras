@@ -220,6 +220,7 @@ L['Non-Interruptible'] = "Nicht unterbrechbar"
 L['New Group'] = "Neue Gruppe"
 L['New Icon'] = "Neues Symbol"
 L["Delete '%s'? This cannot be undone."] = "„%s“ löschen? Das kann nicht rückgängig gemacht werden."
+L["Delete '%s' and the display inside it? This cannot be undone."] = "„%s“ und die Anzeige darin löschen? Das kann nicht rückgängig gemacht werden."
 L["Delete '%s' and the %d displays inside it? This cannot be undone."] = "„%s“ und die %d Anzeigen darin löschen? Das kann nicht rückgängig gemacht werden."
 L['Spell'] = "Zauber"
 L["Spells Blizzard's Cooldown Manager tracks for your current spec."] = "Zauber, die Blizzards Abklingzeitmanager für deine aktuelle Spezialisierung verfolgt."
@@ -434,7 +435,6 @@ L['Welcome to NorskenAuras'] = "Willkommen bei NorskenAuras"
 L['Spell lists match buffs on friendly units and debuffs on enemies only.'] = "Zauberlisten erfassen Stärkungszauber nur auf freundlichen Einheiten und Schwächungszauber nur auf Feinden."
 
 -- Durability trigger
-L['At Value'] = "Bei Wert"
 L['At Value shows it only while the lowest durability passes the check.'] = "Bei Wert zeigt es nur, solange die niedrigste Haltbarkeit die Prüfung besteht."
 
 -- Pet trigger

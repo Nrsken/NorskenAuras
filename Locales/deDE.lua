@@ -36,6 +36,7 @@ L["%s has broken settings that couldn't be repaired, so it was set aside. Please
 L["%s's group is gone, so it was moved to the top level."] = "Die Gruppe von %s fehlt, es wurde auf die oberste Ebene verschoben."
 L["%s was in a group that can't hold it, so it was moved to the top level."] = "%s lag in einer Gruppe, die es nicht aufnehmen kann, und wurde auf die oberste Ebene verschoben."
 L['%s was in a group inside itself, so it was moved to the top level.'] = "%s lag in einer Gruppe, die in sich selbst liegt, und wurde auf die oberste Ebene verschoben."
+L["%s has broken settings that couldn't be repaired, so it and the display in it were set aside. Please report it."] = "%s hat fehlerhafte Einstellungen, die nicht repariert werden konnten, und wurde mit der Anzeige darin beiseitegelegt. Bitte melde das."
 L["%s has broken settings that couldn't be repaired, so it and the %d displays in it were set aside. Please report it."] = "%s hat fehlerhafte Einstellungen, die nicht repariert werden konnten, und wurde mit den %d Anzeigen darin beiseitegelegt. Bitte melde das."
 L['This is not a NorskenAuras string.'] = "Das ist kein NorskenAuras-String."
 L['This string was made with a newer NorskenAuras; update to import it.'] = "Dieser String stammt aus einer neueren NorskenAuras-Version; aktualisiere, um ihn zu importieren."

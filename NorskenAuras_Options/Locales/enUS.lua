@@ -221,6 +221,7 @@ L['Non-Interruptible'] = true
 L['New Group'] = true
 L['New Icon'] = true
 L["Delete '%s'? This cannot be undone."] = true
+L["Delete '%s' and the display inside it? This cannot be undone."] = true
 L["Delete '%s' and the %d displays inside it? This cannot be undone."] = true
 L['Spell'] = true
 L["Spells Blizzard's Cooldown Manager tracks for your current spec."] = true
@@ -449,7 +450,6 @@ L['Welcome to NorskenAuras'] = true
 L['Spell lists match buffs on friendly units and debuffs on enemies only.'] = true
 
 -- Durability trigger
-L['At Value'] = true
 L['At Value shows it only while the lowest durability passes the check.'] = true
 
 -- Pet trigger

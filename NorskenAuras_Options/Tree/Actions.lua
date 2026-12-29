@@ -170,7 +170,9 @@ local function DeletePrompt(id, keepChildren)
     local text
     if keepChildren then
         text = format(L["Remove the group '%s'? Everything inside it stays."], name)
-    elseif inside > 0 then
+    elseif inside == 1 then
+        text = format(L["Delete '%s' and the display inside it? This cannot be undone."], name)
+    elseif inside > 1 then
         text = format(L["Delete '%s' and the %d displays inside it? This cannot be undone."], name, inside)
     else
         text = format(L["Delete '%s'? This cannot be undone."], name)

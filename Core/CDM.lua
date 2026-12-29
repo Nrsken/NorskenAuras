@@ -112,7 +112,9 @@ local function SetAsideBroken(displays, aside)
     for root, count in pairs(held) do
         local display = leaving[root]
         local name = type(display) == 'table' and type(display.name) == 'string' and display.name or root
-        if count > 0 then
+        if count == 1 then
+            NRSKNUI:Print(format(L["%s has broken settings that couldn't be repaired, so it and the display in it were set aside. Please report it."], name))
+        elseif count > 1 then
             NRSKNUI:Print(format(L["%s has broken settings that couldn't be repaired, so it and the %d displays in it were set aside. Please report it."], name, count))
         else
             NRSKNUI:Print(format(L["%s has broken settings that couldn't be repaired, so it was set aside. Please report it."], name))

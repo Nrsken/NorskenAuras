@@ -37,6 +37,7 @@ L["%s has broken settings that couldn't be repaired, so it was set aside. Please
 L["%s's group is gone, so it was moved to the top level."] = true
 L["%s was in a group that can't hold it, so it was moved to the top level."] = true
 L['%s was in a group inside itself, so it was moved to the top level.'] = true
+L["%s has broken settings that couldn't be repaired, so it and the display in it were set aside. Please report it."] = true
 L["%s has broken settings that couldn't be repaired, so it and the %d displays in it were set aside. Please report it."] = true
 L['This is not a NorskenAuras string.'] = true
 L['This string was made with a newer NorskenAuras; update to import it.'] = true
