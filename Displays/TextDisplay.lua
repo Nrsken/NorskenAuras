@@ -184,16 +184,18 @@ end
 
 ---A text display's frame follows its text, unless it sits in a Grid dynamic group
 ---Plain words in another dynamic group are measured in Lua, the rest fit by the engine
+---On a nameplate the engine can't, so there the text pins where its frame hangs
 ---@param frame CDMIcon
 ---@param display CDMDisplay
 function CDM:SetupTextFit(frame, display)
     local isText = display.type == 'text'
+    frame.onNameplate = self:OnNameplate(display)
     local dynamic = self:IsDynamic(display.parent)
     local inChain = dynamic and self:WantsChain(display.parent)
     -- A Grid dynamic group reads its children's sizes, so a text there keeps the style's box
     local inGrid = dynamic and self:Get(display.parent).Layout.Grow == 'GRID'
-    local fits = isText and not (dynamic and not inChain)
-    local words = isText and dynamic and not inChain and not inGrid
+    local fits = isText and (inChain or not dynamic and not frame.onNameplate)
+    local words = isText and dynamic and not inChain and not inGrid and self:TextIsPlain(display)
     if fits and not frame.fitProbes then
         frame.fitProbes = {}
         for i = 1, 2 do
@@ -220,7 +222,14 @@ function CDM:SetupTextFit(frame, display)
 
     -- The refit shrinks the frame toward where it hangs and an animation draws it shrunk,
     -- so the text pins there too
-    frame.fitPin = fits and (inChain and 'TOPLEFT' or display.Position.AnchorFrom) or words and 'CENTER' or nil
+    frame.fitPin = nil
+    if inChain then
+        frame.fitPin = 'TOPLEFT'
+    elseif words then
+        frame.fitPin = 'CENTER'
+    elseif not dynamic then
+        frame.fitPin = display.Position.AnchorFrom
+    end
     frame.refitFrames = 0
     frame:SetScript('OnUpdate', nil)
     self:RefitText(frame)

@@ -48,6 +48,7 @@ local FIELD_CATEGORY = {
     anchorFrameType = 'position',
     ParentFrame = 'position',
     anchorFrameParent = 'position',
+    AnchorUnit = 'position',
     Strata = 'position',
     MatchWidth = 'position',
     MatchSide = 'position',
@@ -469,6 +470,9 @@ function CDM:ConformDisplay(display, id)
     -- New displays start on, saves from before it existed stay as they were
     if type(display.anchorFrameParent) ~= 'boolean' then
         display.anchorFrameParent = false
+    end
+    if not CDM.IsChoice(NRSKNUI.NAMEPLATE_UNITS, display.AnchorUnit) then
+        display.AnchorUnit = NRSKNUI.NAMEPLATE_UNITS[1]
     end
     if type(display.Conditions) ~= 'table' then
         display.Conditions = {}

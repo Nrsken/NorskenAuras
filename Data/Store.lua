@@ -476,6 +476,7 @@ local function StartDisplay(display)
     display.anchorFrameType = 'UIPARENT'
     display.ParentFrame = 'UIParent'
     display.anchorFrameParent = true
+    display.AnchorUnit = NRSKNUI.NAMEPLATE_UNITS[1]
     display.Position = CopyTable(CDM.POSITION_TEMPLATE)
     display.Conditions = {}
 end

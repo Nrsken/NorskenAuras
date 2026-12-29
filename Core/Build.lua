@@ -12,6 +12,7 @@ An edit rebuilds only the displays and the part it changed
 
 local debugprofilestop = debugprofilestop
 local CreateFrame = CreateFrame
+local UIParent = UIParent
 local sort = table.sort
 local ipairs = ipairs
 local pairs = pairs
@@ -46,6 +47,8 @@ local function PlaceIcon(frame, id, display)
         CDM:DropSpan(frame)
         CDM.matchedBars[id] = nil
         group:AttachChild(frame, id, display.order)
+        -- It can have been on a nameplate by itself
+        NRSKNUI:UpdateNameplateAnchors()
         frame.groupId = display.parent
         frame:Show()
     end
@@ -174,6 +177,7 @@ function CDM:Release(id)
     if container then
         container:Hide()
         container:ClearAllPoints()
+        container:SetParent(UIParent)
         container.onLayout = nil
         self.containers[id] = nil
         self:ForgetGroupConditions(id)
@@ -187,6 +191,7 @@ function CDM:Release(id)
     self.displayShown[id] = nil
     self.loadStates[id] = nil
     Anchors:Unregister(id)
+    NRSKNUI:UpdateNameplateAnchors()
 end
 
 -- Resolve --

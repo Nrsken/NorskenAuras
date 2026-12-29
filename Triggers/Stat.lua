@@ -385,7 +385,10 @@ TriggerTypes.stat.DebugLines = function(lines, layer)
                 valid = valid and clip:IsRectValid()
                 clip = clip:GetParent()
             end
-            local edge, right = gate.inner:GetRight(), reader:GetRight()
+            local edge, right
+            if not NRSKNUI:IsUnmeasurable(reader) then
+                edge, right = gate.inner:GetRight(), reader:GetRight()
+            end
             local fs = first and gate.texts[first] and gate.texts[first].fs
             local text = fs and fs:GetText()
             lines[#lines + 1] = format('    Gate %s: root %s, visible %s, rects %s, clip edge %s, text %s, vs %s', SECONDARIES[index].key,

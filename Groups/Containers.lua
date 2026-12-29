@@ -14,34 +14,48 @@ local STATIC_GROUP_SIZE = 32
 
 -- Containers --
 
----A dynamic group is chained when it holds an aura or a text that can be secret
+---A dynamic group's first child that comes and goes or resizes without Lua knowing
+---An aura or a text that can be secret, which Grid gives a fixed cell
 ---@param id string
----@return boolean chained, string? child the first child that chains it
-function CDM:WantsChain(id)
+---@return string? child
+function CDM:GetUnsizedChild(id)
     local display = self:Get(id)
     if not (display and display.type == 'dynamicgroup' and display.Layout.Grow ~= 'GRID') then
-        return false
+        return nil
     end
     for _, iconId in ipairs(self:GetIcons(id)) do
         local child = self:Get(iconId)
         if child.type == 'text' and not self:TextIsPlain(child) then
-            return true, iconId
+            return iconId
         end
         for _, trigger in ipairs(child.Triggers) do
             if self.AURA_TRIGGERS[trigger.Type] then
-                return true, iconId
+                return iconId
             end
         end
     end
-    return false
+    return nil
 end
 
----Whether a built dynamic group's chain or Grid changed, which its children are built for
+---A dynamic group with an unsized child is chained, except on a nameplate
+---The engine measures a chain and refuses to there
+---@param id string
+---@return boolean chained, string? child the first child that chains it
+function CDM:WantsChain(id)
+    if self:OnNameplate(self:Get(id)) then return false end
+
+    local child = self:GetUnsizedChild(id)
+    return child ~= nil, child
+end
+
+---Whether a built group's chain, Grid or nameplate changed, which its children are built for
 ---@param id string
 ---@return boolean
 function CDM:GroupLayoutChanged(id)
     local frame = self.containers[id]
-    if not (frame and self:IsDynamic(id)) then return false end
+    if not frame then return false end
+    if frame.onNameplate ~= self:OnNameplate(self:Get(id)) then return true end
+    if not self:IsDynamic(id) then return false end
 
     local grid = self:Get(id).Layout.Grow == 'GRID'
     return (frame.isChain == true) ~= self:WantsChain(id) or frame.isGrid ~= grid
@@ -85,6 +99,7 @@ function CDM:BuildContainer(id)
     end
 
     ---@cast frame -nil
+    frame.onNameplate = self:OnNameplate(display)
     self:EvaluateGroupConditions(id, display, frame)
 
     if dynamic then

@@ -57,7 +57,8 @@
 ---@field order number? its place among its siblings
 ---@field Conditions CDMCondition[]
 ---@field Position CDMPosition
----@field anchorFrameType string 'UIPARENT' or 'SELECTFRAME'
+---@field anchorFrameType string 'UIPARENT', 'SELECTFRAME' or 'NAMEPLATE'
+---@field AnchorUnit string whose nameplate it's on, 'target' or 'focus'
 ---@field ParentFrame string
 ---@field anchorFrameParent boolean on 'SELECTFRAME' it also takes ParentFrame as its parent
 ---@field Strata string? its group's when nil

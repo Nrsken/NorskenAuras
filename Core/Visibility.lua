@@ -97,6 +97,7 @@ function CDM:ShowPreview()
         end
     end
 
+    NRSKNUI:SetNameplateStandIn(true)
     self:RefreshLoad()
 end
 
@@ -109,6 +110,7 @@ function CDM:HidePreview()
     end
     wipe(self.selectionPreview)
 
+    NRSKNUI:SetNameplateStandIn(false)
     self:RefreshLoad()
 end
 

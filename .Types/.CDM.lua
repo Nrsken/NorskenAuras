@@ -9,6 +9,7 @@
 ---@class CDMPlaced : Frame
 ---@field conditionX number? added to Position.XOffset
 ---@field conditionY number? added to Position.YOffset
+---@field onNameplate boolean? it was built for hanging off a nameplate
 ---@field span CDMRowSpan? what a bar with a minimum width hangs off at a chained row
 
 ---@class CDMIcon : CDMPlaced

@@ -200,6 +200,7 @@ local function UpdateBox()
 end
 
 NRSKNUI:RegisterMessage('NRSKNUI_CDM_LAYOUT_CHANGED', UpdateBox)
+NRSKNUI:RegisterMessage('NRSKNUI_NAMEPLATE_ANCHOR_MOVED', UpdateBox)
 
 ---@param itemKey string? the Global Settings item to open on
 local function ShowGlobalSettings(itemKey)

@@ -13,7 +13,6 @@ Where a display sits, on the screen with a mover, in its group or matched to a g
 Also keeps a display in place on screen when it moves to another group
 ]]
 
-local scrubsecretvalues = scrubsecretvalues
 local strfind = string.find
 local UIParent = UIParent
 local sort = table.sort
@@ -56,7 +55,7 @@ function CDM:GetGroupBounds(id)
     for _, leaf in ipairs(self:GetLeaves(id)) do
         local frame = self.icons[leaf] or self.containers[leaf] or self:GetAuraHost(leaf)
         if frame and frame:IsShown() then
-            local x, y, width, height = scrubsecretvalues(frame:GetRect())
+            local x, y, width, height = NRSKNUI:GetSafeRect(frame)
             -- Empty slots keep a sliver of size and an icon holding an aura can have a secret one
             if x and y and width and height and width > 1 and height > 1 then
                 local ratio = frame:GetEffectiveScale() / base
@@ -110,8 +109,8 @@ end
 ---@param first Frame
 ---@param last Frame
 local function SaveRow(uid, first, last)
-    local left, bottom, _, height = scrubsecretvalues(first:GetRect())
-    local lastLeft, _, lastWidth = scrubsecretvalues(last:GetRect())
+    local left, bottom, _, height = NRSKNUI:GetSafeRect(first)
+    local lastLeft, _, lastWidth = NRSKNUI:GetSafeRect(last)
     if not (left and bottom and height and lastLeft and lastWidth) then return end
 
     local saved = NRSKNUI:GetCharacterSettings()
@@ -286,7 +285,7 @@ end
 ---@return number? x, number? y screen coordinates
 local function PointCoords(frame, point)
     -- An icon in a group holding an aura has a secret position and size
-    local left, bottom, width, height = scrubsecretvalues(frame:GetRect())
+    local left, bottom, width, height = NRSKNUI:GetSafeRect(frame)
     if not (left and bottom and width and height) then return end
 
     local scale = frame:GetEffectiveScale()
@@ -304,7 +303,8 @@ function CDM:KeepPlace(id, parentId)
     local position = display and display.Position
     local frame = self.containers[id] or self.icons[id] or self:GetAuraHost(id)
     if not (position and frame) then return end
-    if display.anchorFrameType == 'SELECTFRAME' then return end -- Anchored to its frame, wherever its group goes
+    -- Anchored to its frame or nameplate, wherever its group goes
+    if display.anchorFrameType == 'SELECTFRAME' or display.anchorFrameType == 'NAMEPLATE' then return end
     if self:IsAttached(display) then return end
 
     local host = not parentId and UIParent or self.containers[parentId]
@@ -329,6 +329,18 @@ local loaded = {} ---@type table<string, string>
 local standby = {} ---@type table<string, string>
 local groupStates = {} ---@type table<string, CDMLoadState>
 
+---Whether a display hangs off a nameplate, where nothing can be measured
+---By itself or through a group it's in
+---@param display CDMDisplay?
+---@return boolean
+function CDM:OnNameplate(display)
+    while display do
+        if display.anchorFrameType == 'NAMEPLATE' and not self:IsDynamic(display.parent) then return true end
+        display = display.parent and self:Get(display.parent)
+    end
+    return false
+end
+
 -- The first loaded group with each role in tree order wins
 -- One hidden only by situational load conditions keeps its role, so its followers stay put
 ---@param self CDMModule
@@ -351,7 +363,8 @@ local function RoleHolders(self)
 
     wipe(holders)
     for id in pairs(self.containers) do
-        if groupStates[id] and self:Get(id).UFAnchor then
+        -- The unit frames can't follow one that moves with a nameplate
+        if groupStates[id] and self:Get(id).UFAnchor and not self:OnNameplate(self:Get(id)) then
             holders[#holders + 1] = id
         end
     end

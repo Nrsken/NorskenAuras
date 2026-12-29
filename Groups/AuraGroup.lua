@@ -137,6 +137,7 @@ function CDM:ReleaseAuraGroup(id)
     -- A new display gets a fresh one, this one stays parked
     group.aura:Release()
     group.aura.host:ClearAllPoints()
+    group.aura.host:SetParent(UIParent)
     groups[id] = nil
     self:ForgetGroupConditions(id)
     Anchors:Unregister(id)

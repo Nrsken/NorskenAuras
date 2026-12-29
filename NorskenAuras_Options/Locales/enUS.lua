@@ -571,3 +571,7 @@ L['Enemy Debuff Count'] = true
 L['Enemies Counted'] = true
 L['Show the count with %dotted and %enemies in a text.'] = true
 L['Only an Enemy Debuff Count trigger fills in %dotted and %enemies.'] = true
+L['Nameplate'] = true
+L['Target'] = true
+L['It shows while the unit has a nameplate.'] = true
+L["%s keeps its spot on a nameplate, even while it isn't showing. An aura group closes the gaps."] = true

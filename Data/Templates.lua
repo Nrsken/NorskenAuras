@@ -237,4 +237,5 @@ CDM.AURA_GROUP_TEMPLATE = {
     anchorFrameType = 'UIPARENT',
     ParentFrame = 'UIParent',
     anchorFrameParent = true,
+    AnchorUnit = NRSKNUI.NAMEPLATE_UNITS[1],
 }

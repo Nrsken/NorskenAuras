@@ -61,7 +61,14 @@ local function BuildGroupTab(page, id)
             })
         end
 
-        if (dynamic or auraGroup) and Section(card, 'groupLayout', L['Dynamic Group Settings']) then
+        local unsized = dynamic and CDM:OnNameplate(display) and CDM:GetUnsizedChild(id)
+        if (dynamic or auraGroup) and Section(card, 'groupLayout', L['Dynamic Group Settings'], {
+            notice = unsized and {
+                level = 'warning',
+                title = L['Nameplate'],
+                text = format(L["%s keeps its spot on a nameplate, even while it isn't showing. An aura group closes the gaps."], CDM:GetName(unsized)),
+            } or nil,
+        }) then
             card:Premade('DynamicGroupCard', {
                 db = display.Layout,
                 showLimit = dynamic,

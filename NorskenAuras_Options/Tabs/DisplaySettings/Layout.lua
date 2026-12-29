@@ -23,7 +23,12 @@ local ANCHOR_TYPES = {
     { value = 'SCREEN',      text = L['Screen Center'] },
     { value = 'UIPARENT',    text = L['Screen (UIParent)'] },
     { value = 'SELECTFRAME', text = L['Select Frame'] },
+    { value = 'NAMEPLATE',   text = L['Nameplate'] },
 }
+local ANCHOR_UNITS = NRSKNUI.ChoiceOptions(NRSKNUI.NAMEPLATE_UNITS, {
+    target = L['Target'],
+    focus = L['Focus'],
+})
 local STRATA = {
     { value = 'INHERIT',           text = L['Inherited'] },
     { value = 'BACKGROUND',        text = L['Background'] },
@@ -177,11 +182,12 @@ local function PositionAndSize(card, page, style, set, mixed, displays, apply, m
         SizeRows(card, style, set, mixed, maxSize, { ownWidthGroup })
     end
 
-    local function place(path, value)
+    ---@param part NorskenCore.Apply? Position when nil
+    local function place(path, value, part)
         for _, display in ipairs(displays) do
             Assign(display, path, value)
         end
-        apply(Apply.Position)
+        apply(part or Apply.Position)
     end
 
     local display = first
@@ -189,18 +195,30 @@ local function PositionAndSize(card, page, style, set, mixed, displays, apply, m
 
     -- what a display can anchor to: inside a dynamic group the group places it
     if any(function(d) return not CDM:IsDynamic(d.parent) end) then
-        local function rebuild(key, value)
-            place({ key }, value)
-            card:Rebuild()
-        end
         card:Row(rowH):Dropdown(L['Anchored To'], {
             width = 1,
             conditions = { freeGroup },
             options = ANCHOR_TYPES,
             value = display.anchorFrameType or 'SCREEN',
             mixed = placed({ 'anchorFrameType' }, 'SCREEN'),
-            callback = function(value) rebuild('anchorFrameType', value) end,
+            callback = function(value)
+                -- A text sizes itself differently on a nameplate
+                place({ 'anchorFrameType' }, value, Apply.Layout)
+                card:Rebuild()
+            end,
         })
+
+        if any(function(d) return d.anchorFrameType == 'NAMEPLATE' end) then
+            card:Row(rowH):Dropdown(L['Unit'], {
+                width = 1,
+                conditions = { freeGroup },
+                tooltip = L['It shows while the unit has a nameplate.'],
+                options = ANCHOR_UNITS,
+                value = display.AnchorUnit,
+                mixed = placed({ 'AnchorUnit' }),
+                callback = function(value) place({ 'AnchorUnit' }, value) end,
+            })
+        end
 
         if any(function(d) return d.anchorFrameType == 'SELECTFRAME' end) then
             local gui = page.gui
@@ -240,7 +258,8 @@ local function PositionAndSize(card, page, style, set, mixed, displays, apply, m
         end
     end
 
-    local onScreen = not first.parent and first.anchorFrameType ~= 'SELECTFRAME'
+    local onFrame = first.anchorFrameType == 'SELECTFRAME' or first.anchorFrameType == 'NAMEPLATE'
+    local onScreen = not first.parent and not onFrame
     local pickerRow = card:Row(80)
     pickerRow:AnchorPicker(L['Anchor From'], {
         width = 0.5,

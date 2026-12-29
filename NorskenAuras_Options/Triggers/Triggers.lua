@@ -112,6 +112,7 @@ local function PositionConfig(id)
         -- Inside a static group, Screen means the group
         showAnchorFrameType = not CDM:IsDynamic(display.parent),
         showStrata = display.parent == nil,
+        showNameplate = true,
         -- A dynamic group's saved AnchorFrom was never read, so its pick has a key of its own
         dbKeys = dynamic and { selfPoint = 'SelfPoint' } or nil,
         defaults = dynamic and { selfPoint = frame and CDM:GroupPoint(frame, display) } or nil,
