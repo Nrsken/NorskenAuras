@@ -281,9 +281,10 @@ local handlers = {
             Finish(StopResult(interruptedBy))
         end
     end,
-    UNIT_SPELLCAST_EMPOWER_STOP = function(_, _, _, interruptedBy, castBarID)
+    -- Not complete covers both an interrupt and letting go too early
+    UNIT_SPELLCAST_EMPOWER_STOP = function(_, _, complete, _, castBarID)
         if IsCurrent(castBarID) then
-            Finish(StopResult(interruptedBy))
+            Finish(complete and 'success' or 'interrupted')
         end
     end,
     UNIT_SPELLCAST_FAILED = function(_, _, castBarID)
@@ -379,7 +380,8 @@ TriggerTypes.cast = {
                 ClearExtras(layer)
             end
         else
-            layer.duration = nil
+            -- A nil one would leave the old cast's time running in another trigger's text
+            layer.duration = zeroDuration
             CDM:SetLayerTimer(layer, nil)
             if layer.isBar then
                 ClearExtras(layer)

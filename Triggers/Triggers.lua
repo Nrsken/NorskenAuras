@@ -594,8 +594,8 @@ function CDM:ResolveTriggers(frame, display)
             self:ReleaseAuraLayer(layer)
         end
 
-        -- One left by another trigger type would stand in for this one's %s
-        layer.count = nil
+        -- Ones left by another trigger type would show in this one's %s and tooltip
+        layer.count, layer.itemID, layer.viewerSpellID = nil, nil, nil
         triggerType.Resolve(layer, trigger)
     end
 end
