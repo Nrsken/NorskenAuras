@@ -125,7 +125,8 @@
 ---@field deathCount number? Unit Died on the group: deaths shown in that window
 ---@field barColor number[]? bar displays: the colour the trigger or style last painted
 ---@field barColorOverride number[]? bar displays: a condition's colour, held over the trigger's
----@field powerType number|string? power layers: the power type read, or a named one ('souls', 'stagger')
+---@field powerType number|string? power layers: the power type read or a named one ('souls', 'stagger')
+---@field powerToken string? power layers: what the power events call that type, nil for a named one
 ---@field progress { source: StatusBar, fill: Texture?, bar: StatusBar? }? split power bars: a tracked bar's progress in the filling pip
 ---@field pips CDMPip[] split power bars, one bar per rune or point, the rest of the pool hidden
 ---@field pipEdges StatusBar[] split power bars, invisible fills whose edges part the pips

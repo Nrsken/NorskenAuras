@@ -3,6 +3,7 @@ local NRSKNUI = _G.NorskenAuras
 ---@class CDMModule
 local CDM = NRSKNUI:GetModule('CDM')
 local TriggerTypes = CDM.TriggerTypes
+local POWER_TOKENS = NRSKNUI.POWER_TOKENS
 local L = NRSKNUI.Libs.AL
 
 local GetPowerRegenForPowerType = GetPowerRegenForPowerType
@@ -377,11 +378,11 @@ TriggerTypes.power = {
     ---@param layer CDMLayer
     ---@param trigger CDMTrigger
     Resolve = function(layer, trigger)
-        local powerType = trigger.PowerType
+        local powerType, powerToken = trigger.PowerType, POWER_TOKENS[trigger.PowerType]
         if powerType == 'primary' then
-            powerType = UnitPowerType('player')
+            powerType, powerToken = UnitPowerType('player')
         end
-        layer.powerType = powerType
+        layer.powerType, layer.powerToken = powerType, powerToken
         layer.spellID, layer.baseSpellID = nil, nil
         layer.staggerBand = nil
         layer.soulTick = nil
@@ -560,15 +561,39 @@ end
 
 local events = NRSKNUI:EmbedEvents({})
 
+---@param layer CDMLayer
+---@return boolean
+local function IsRealPower(layer)
+    return not AURA_POWER[layer.powerType]
+end
+
+-- Which layers each event is for, so one power's event leaves the other bars alone
+local EVENTS = {
+    PLAYER_ENTERING_WORLD = IsRealPower, -- Power can change behind a loading screen
+    RUNE_POWER_UPDATE = function(layer) return layer.powerType == PowerType.Runes end,
+}
+local UNIT_EVENTS = {
+    -- Haste changes a filling pip's speed with no event of its own, so that one follows them all
+    UNIT_POWER_FREQUENT = function(layer, powerToken)
+        return layer.powerToken == powerToken or layer.state.recharging
+    end,
+    UNIT_MAXPOWER = function(layer, powerToken) return layer.powerToken == powerToken end,
+    UNIT_DISPLAYPOWER = IsRealPower,
+    UNIT_POWER_POINT_CHARGE = function(layer) return layer.readsCharged end,
+    UNIT_AURA = function(layer) return AURA_POWER[layer.powerType] end,
+}
+
 -- A plain tick only moves the bar and its texts
 -- Recharging and a plain resource's value feed conditions, so those run them too
-local function OnPowerEvent(event)
+---@param event string
+---@param powerToken string?
+local function OnPowerEvent(event, _, powerToken)
     local powerTrigger = TriggerTypes.power
-    local aura = event == 'UNIT_AURA'
-    local resolves = event == 'UNIT_MAXPOWER' or event == 'UNIT_DISPLAYPOWER'
+    local IsFor = UNIT_EVENTS[event] or EVENTS[event]
+    local resolves = event == 'UNIT_MAXPOWER' or event == 'UNIT_DISPLAYPOWER' or event == 'PLAYER_ENTERING_WORLD'
 
     for layer, trigger in pairs(powerLayers) do
-        if (AURA_POWER[layer.powerType] == true) == aura then
+        if IsFor(layer, powerToken) then
             -- A new max or display power can change the pips, ticks and Power Color
             -- On a hidden bar too, as showing one again only updates it
             if resolves then
@@ -585,19 +610,13 @@ local function OnPowerEvent(event)
     end
 end
 
-local POWER_EVENTS = {
-    'UNIT_POWER_FREQUENT',
-    'UNIT_MAXPOWER',
-    'UNIT_DISPLAYPOWER',
-    'UNIT_POWER_POINT_CHARGE',
-    'UNIT_AURA',
-}
-
 TriggerTypes.power.RegisterEvents = function()
-    for _, event in ipairs(POWER_EVENTS) do
+    for event in pairs(EVENTS) do
+        events:RegisterEvent(event, OnPowerEvent)
+    end
+    for event in pairs(UNIT_EVENTS) do
         events:RegisterUnitEvent(event, 'player', OnPowerEvent)
     end
-    events:RegisterEvent('RUNE_POWER_UPDATE', OnPowerEvent)
 end
 
 TriggerTypes.power.UnregisterEvents = function()
