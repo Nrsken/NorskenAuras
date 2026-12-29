@@ -6,7 +6,6 @@ local TriggerTypes = CDM.TriggerTypes
 local L = NRSKNUI.Libs.AL
 
 local format = string.format
-local CopyTable = CopyTable
 local floor = math.floor
 local GetText = GetText
 local UnitSex = UnitSex
@@ -53,12 +52,8 @@ local UNREAD = {
     paragonReward = false,
 }
 
-local NO_FACTION = CopyTable(UNREAD)
 local factionLayers = {} ---@type table<CDMLayer, CDMTrigger>
-local reads = {} ---@type table<number, table> by faction ID, shared by every layer on it
-local fresh = {}
 local inUse = {}
-local stampCount = 0 -- One count for every read, so two factions never share a stamp
 local watchedID ---@type number?
 local currencyIcons ---@type table<number, number>? by faction ID, scanned on first use
 
@@ -82,12 +77,9 @@ local function TriggerFaction(trigger)
 end
 
 -- The progress Blizzard's reputation pane draws, then the paragon track once capped
+---@param fresh table
 ---@param factionID number
-local function ReadInto(factionID)
-    for key, value in pairs(UNREAD) do
-        fresh[key] = value
-    end
-
+local function ReadInto(fresh, factionID)
     local data = GetFactionDataByID(factionID)
     if not data then return end
 
@@ -146,47 +138,13 @@ local function ReadInto(factionID)
     fresh.atWar, fresh.bonusRep = data.atWarWith, data.hasBonusRepGain
 end
 
--- Reads the game again, the stamp moves when anything did
----@param read table
----@param factionID number
----@return boolean changed
-local function ReadFaction(read, factionID)
-    ReadInto(factionID)
-    local changed = false
-    for key in pairs(UNREAD) do
-        if read[key] ~= fresh[key] then
-            read[key] = fresh[key]
-            changed = true
-        end
-    end
-    if changed then
-        stampCount = stampCount + 1
-        read.stamp = stampCount
-    end
-    return changed
-end
-
----@param factionID number?
----@return table
-local function GetRead(factionID)
-    if not factionID then
-        return NO_FACTION
-    end
-
-    local read = reads[factionID]
-    if not read then
-        read = { factionID = factionID }
-        reads[factionID] = read
-        ReadFaction(read, factionID)
-    end
-    return read
-end
+local reads = CDM.NewReads(UNREAD, ReadInto)
 
 -- Nil until its trigger resolved, a text styled before that writes nothing
 ---@param layer CDMLayer
 ---@return table
 local function LayerRead(layer)
-    return layer.state.faction or NO_FACTION
+    return layer.state.faction or UNREAD
 end
 
 -- No API names a faction's icon, but its reputation currency has one
@@ -231,15 +189,7 @@ local function Refresh()
             inUse[id] = true
         end
     end
-    -- Factions no layer follows any more are dropped, the rest read again
-    for id, read in pairs(reads) do
-        if not inUse[id] then
-            reads[id] = nil
-        elseif ReadFaction(read, id) then
-            changed = true
-        end
-    end
-    return changed
+    return reads:RefreshAll(inUse) or changed
 end
 
 -- These fire on every quest step and reputation tick, most change nothing we show
@@ -260,7 +210,7 @@ end
 
 local function StopWatching()
     events:UnregisterAllEvents()
-    wipe(reads)
+    wipe(reads.byID)
 end
 
 -- Trigger --
@@ -296,9 +246,9 @@ TriggerTypes.faction = {
             StartWatching()
         end
         factionLayers[layer] = trigger
-        local read = GetRead(TriggerFaction(trigger))
+        local read = reads:Get(TriggerFaction(trigger))
         layer.state.faction = read
-        CDM:SetIconTexture(layer, FactionIcon(read.factionID))
+        CDM:SetIconTexture(layer, FactionIcon(read.id))
     end,
 
     ---@param layer CDMLayer
@@ -306,11 +256,11 @@ TriggerTypes.faction = {
     ---@param trigger CDMTrigger
     Update = function(layer, _, trigger)
         local state = layer.state
-        local read = GetRead(TriggerFaction(trigger))
+        local read = reads:Get(TriggerFaction(trigger))
         -- The watched faction can change under it
         if read ~= state.faction then
             state.faction = read
-            CDM:SetIconTexture(layer, FactionIcon(read.factionID))
+            CDM:SetIconTexture(layer, FactionIcon(read.id))
         end
         if read.stamp ~= state.stamp then
             state.stamp = read.stamp
@@ -348,7 +298,7 @@ TriggerTypes.faction = {
     ---@param trigger CDMTrigger
     ---@return string?
     Name = function(trigger)
-        local name = GetRead(TriggerFaction(trigger)).name
+        local name = reads:Get(TriggerFaction(trigger)).name
         if name == '' then return nil end
         return name
     end,

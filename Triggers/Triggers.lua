@@ -9,6 +9,7 @@ The pipeline every trigger type shares, each type's file fills CDM.TriggerTypes
 Resolve what a trigger points at, Update its layer from the game, Derive which layer shows
 ]]
 
+local setmetatable = setmetatable
 local CreateFrame = CreateFrame
 local format = string.format
 local tonumber = tonumber
@@ -145,6 +146,80 @@ end
 ---@return boolean
 function CDM.IsCountdownActive(layer)
     return (layer.timerEnd ~= nil and GetTime() < layer.timerEnd) or (CDM.IsPreviewingLayer(layer) and layer.timerLength > 0)
+end
+
+-- Reads --
+
+---@class CDMReads
+local Reads = {}
+
+local fresh = {}
+local stampCount = 0 -- One count for every read, so two never share a stamp
+
+---What was last read of an ID, the empty read without one
+---@param id number?
+---@return table
+function Reads:Get(id)
+    if not id then
+        return self.none
+    end
+
+    local read = self.byID[id]
+    if not read then
+        read = { id = id }
+        self.byID[id] = read
+        self:Refresh(id)
+    end
+    return read
+end
+
+---Ask the game again, the read's stamp moves when anything changed
+---@param id number
+---@return boolean changed
+function Reads:Refresh(id)
+    local read = self.byID[id]
+    if not read then return false end
+
+    for key, value in pairs(self.none) do
+        fresh[key] = value
+    end
+    self.readInto(fresh, id)
+
+    local changed = false
+    for key in pairs(self.none) do
+        if read[key] ~= fresh[key] then
+            read[key] = fresh[key]
+            changed = true
+        end
+    end
+    if changed then
+        stampCount = stampCount + 1
+        read.stamp = stampCount
+    end
+    return changed
+end
+
+---Refresh every read, dropping those not in use when told which are
+---@param inUse table<number, true>?
+---@return boolean changed
+function Reads:RefreshAll(inUse)
+    local changed = false
+    for id in pairs(self.byID) do
+        if inUse and not inUse[id] then
+            self.byID[id] = nil
+        elseif self:Refresh(id) then
+            changed = true
+        end
+    end
+    return changed
+end
+
+---What a trigger type last read of each ID it follows, shared by every layer on it
+---@param none table every field a read has, with what it holds before the game answers
+---@param readInto fun(fresh: table, id: number) writes the game's answer over those
+---@return CDMReads
+function CDM.NewReads(none, readInto)
+    return setmetatable({ none = none, readInto = readInto, byID = {} }, { __index = Reads })
 end
 
 -- Watchers --

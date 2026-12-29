@@ -333,6 +333,12 @@
 ---@field Decimals number|table<string, number>? a value text's rounding, per token when a table
 ---@field Tokens table<string, fun(layer: CDMLayer): string>? named text tokens, %standing or %2.standing
 
+---What CDM.NewReads makes, each read holding its id and a stamp beside its type's own fields
+---@class CDMReads
+---@field none table a layer without an ID reads this one
+---@field readInto fun(fresh: table, id: number)
+---@field byID table<number, table>
+
 -- Options --
 
 ---What the CDM options files share (NorskenAuras_Options/Shared.lua), each file adds its own
