@@ -138,6 +138,10 @@ function CDM:OnInitialize()
     RepairTree(self.db.Displays)
     SetAsideBroken(self.db.Displays, self.db.BrokenDisplays)
     self:EnsureUids()
+    -- After the groups that couldn't be repaired are gone
+    for _, display in pairs(self.db.Displays) do
+        self:ConformMatchWidth(display, self.db.Displays)
+    end
     if not self.db.OutlinesFollowGlobal then
         for _, display in pairs(self.db.Displays) do
             if display.Style and display.Style.TimerText then

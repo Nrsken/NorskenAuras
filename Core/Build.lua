@@ -42,6 +42,9 @@ local function PlaceIcon(frame, id, display)
     local group = CDM.containers[display.parent]
     ---@cast group NorskenCore.DynamicGroup
     if frame.groupId ~= display.parent then
+        -- The group a bar matched before lets go of it
+        CDM:DropSpan(frame)
+        CDM.matchedBars[id] = nil
         group:AttachChild(frame, id, display.order)
         frame.groupId = display.parent
         frame:Show()

@@ -378,6 +378,8 @@ function CDM:SetParent(id, parentId, first)
     display.parent = parentId
     if not parentId then return end
 
+    self:ConformMatchWidth(display, Store())
+
     local ordered = first and { id } or {}
     for _, child in ipairs(self:GetChildren(parentId)) do
         if child.key ~= id then
@@ -406,6 +408,7 @@ function CDM:MoveNextTo(id, targetId, position)
     end
     display.parent = parentId
     display.order = nil
+    self:ConformMatchWidth(display, Store())
 
     local ordered = {}
     for _, child in ipairs(self:GetChildren(parentId)) do
@@ -583,18 +586,20 @@ end
 -- Copying, renaming and deleting --
 
 ---@param id string
+---@param ids table<string, string> filled with the copy each display got
 ---@param parentId string?
 ---@return string newId
-local function CopySubtree(id, parentId)
+local function CopySubtree(id, ids, parentId)
     local newId = NextId()
     local copy = CopyTable(Store()[id])
     copy.parent = parentId or copy.parent
     copy.uid = CDM:NewUid()
     copy.preferToUpdate = nil
     Store()[newId] = copy
+    ids[id] = newId
 
     for _, child in ipairs(CDM:GetChildren(id)) do
-        CopySubtree(child.key, newId)
+        CopySubtree(child.key, ids, newId)
     end
 
     return newId
@@ -624,7 +629,14 @@ function CDM:Duplicate(id)
     local source = self:Get(id)
     if not source then return nil end
 
-    local newId = CopySubtree(id)
+    local ids = {}
+    local newId = CopySubtree(id, ids)
+    -- A bar follows the copy of its group when that was copied too
+    for _, copiedId in pairs(ids) do
+        local copied = self:Get(copiedId)
+        copied.MatchWidth = ids[copied.MatchWidth] or copied.MatchWidth
+    end
+
     local copy = self:Get(newId)
     copy.name = CopyName(self:GetName(id))
     copy.order = nil
@@ -721,9 +733,15 @@ local function CopyPart(source, target, part)
             end
         end
     end
+
+    -- What it already had may not go with the new part, as a scaling preset with an aura
+    if CDM.LAYERED_TYPES[target.type] then
+        CDM:ConformMatchWidth(target, Store())
+        CDM:ConformAnimation(target)
+    end
 end
 
--- A part only goes where it fits whole, so nothing needs repairing after
+-- A part only goes where it fits whole
 ---@param source CDMDisplay
 ---@param target CDMDisplay
 ---@param part string
