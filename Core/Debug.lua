@@ -294,7 +294,7 @@ local function DebugLines(id)
             lines[#lines + 1] = '  State: ' .. triggerState
             lines[#lines + 1] = format('  Layer: %s%s', layer ~= nil and layer:IsShown() and 'shown' or 'hidden',
                 layer ~= nil and layer == icon.activeLayer and ', active layer' or '')
-            if trigger.Type == 'aura' or trigger.Type == 'auraoverlay' then
+            if CDM.AURA_TRIGGERS[trigger.Type] then
                 AuraLayerLines(lines, icon, display, i)
             end
             if layer and triggerType.DebugLines then
