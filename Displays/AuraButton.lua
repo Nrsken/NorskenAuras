@@ -9,6 +9,7 @@ local TimeCurve = CDM.Text.TimeCurve
 
 local setmetatable = setmetatable
 local ipairs = ipairs
+local unpack = unpack
 local pairs = pairs
 local next = next
 
@@ -43,6 +44,30 @@ function CDM:DroppedAuraTexts(display)
         end
     end
     return dropped
+end
+
+-- A count belongs to the display, which keeps it up while the aura is missing
+---@param layer CDMLayer
+---@param subRegions NorskenCore.SubElement[]
+---@return NorskenCore.SubElement[]
+local function WithoutCounts(layer, subRegions)
+    -- An aura group's buttons have no texts of their own and no counts
+    if layer.isGroupButton then
+        return subRegions
+    end
+
+    local list ---@type NorskenCore.SubElement[]?
+    local ordinal = 0
+    for n, element in ipairs(subRegions) do
+        if element.type == 'text' then
+            ordinal = ordinal + 1
+            if layer.texts[ordinal].kind == 'count' then
+                list = list or { unpack(subRegions) }
+                list[n] = setmetatable({ Enabled = false }, { __index = element })
+            end
+        end
+    end
+    return list or subRegions
 end
 
 -- What ApplyAuraLook reads, refilled on every pass so the hooks below find the layer in it
@@ -134,6 +159,8 @@ function CDM:StyleAuraButton(layer, trigger, preview)
         end
         subRegions = list
     end
+
+    subRegions = WithoutCounts(layer, subRegions)
 
     local color, desaturate, swipe, reverse = style.Color, style.Desaturate, style.DrawSwipe, style.Reverse
     if overlay then

@@ -174,10 +174,11 @@
 ---@class CDMIconText : NorskenCore.AuraLevelHost
 ---@field fs FontString
 ---@field binding table? C_DurationUtil duration text binding, for duration texts
----@field kind 'duration'|'charges'|'value'|'static'
+---@field kind 'duration'|'charges'|'value'|'count'|'static'
+---@field color number[] what it was last painted with
 ---@field format string
 ---@field tokens number how many %s a charges text holds
----@field order string[]? value texts: the token behind each %s, in order
+---@field order string[]? value and count texts: the token behind each argument, in order
 ---@field element table? the sub element it was configured from
 ---@field usesName boolean? holds %n, so a cast's spell name reconfigures it
 ---@field usesUnit boolean? holds %unitName, so an event's unit reconfigures it
@@ -191,6 +192,12 @@
 ---@field curveMax number? the plain max its curve was last built with
 ---@field ordinal number? its place among the display's texts, which a condition's Text N Color names
 ---@field percent boolean? value texts on a power trigger: %p reads as a share of the max
+---@field countFrom number? count texts: the trigger whose debuff %dotted and %enemies count
+---@field counter NorskenCore.AuraCounter? count texts, cleared while it's another kind
+---@field layer CDMLayer? count texts: the layer it's on
+---@field fullColor number[]? count texts: its color once every enemy has the debuff
+---@field canShow boolean? count texts: it's enabled or a condition shows it
+---@field countPreviewed boolean? count texts: it last showed the preview's numbers
 
 -- Bars --
 
@@ -295,6 +302,7 @@
 ---@field totem CDMTriggerType
 ---@field aura CDMTriggerType
 ---@field auraoverlay CDMTriggerType
+---@field debuffCount CDMTriggerType
 ---@field item CDMTriggerType
 ---@field timer CDMTriggerType
 ---@field gcd CDMTriggerType
@@ -332,6 +340,7 @@
 ---@field PlainNames boolean? its %n and named tokens are never secret, in combat too
 ---@field Value boolean? %p is a value and %t its max, not a time
 ---@field Decimals number|table<string, number>? a value text's rounding, per token when a table
+---@field Counts boolean? has %dotted and %enemies and only decides when nothing else does
 ---@field Tokens table<string, fun(layer: CDMLayer): string>? named text tokens, %standing or %2.standing
 
 ---What CDM.NewReads makes, each read holding its id and a stamp beside its type's own fields
@@ -367,6 +376,7 @@
 ---@field totem CDMTextCodes
 ---@field aura CDMTextCodes
 ---@field auraoverlay CDMTextCodes
+---@field debuffCount CDMTextCodes
 ---@field item CDMTextCodes
 ---@field timer CDMTextCodes
 ---@field gcd CDMTextCodes
@@ -395,6 +405,7 @@
 ---@field totem CDMTriggerRows
 ---@field aura CDMTriggerRows
 ---@field auraoverlay CDMTriggerRows
+---@field debuffCount CDMTriggerRows
 ---@field item CDMTriggerRows
 ---@field timer CDMTriggerRows
 ---@field gcd CDMTriggerRows

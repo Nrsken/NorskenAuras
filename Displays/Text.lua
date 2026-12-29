@@ -16,6 +16,7 @@ local CreateFrame = CreateFrame
 local format = string.format
 local strfind = string.find
 local gsub = string.gsub
+local ipairs = ipairs
 local unpack = unpack
 local type = type
 
@@ -51,6 +52,146 @@ local args = {}
 ---@return LuaColorCurveObject?
 local function TimeCurve(element)
     return element.GlobalTimeColor and NRSKNUI:GetSharedDurationColorCurve() or nil
+end
+
+-- Show and paint --
+
+---@param text CDMIconText
+local function SyncCounter(text)
+    text.counter:SetShown(text.fs:IsShown() and not CDM.IsPreviewingLayer(text.layer))
+end
+
+---@param text CDMIconText
+---@param shown boolean
+local function ShowText(text, shown)
+    text.fs:SetShown(shown)
+    if text.kind == 'count' then
+        SyncCounter(text)
+    end
+end
+
+---@param text CDMIconText
+---@param color number[]
+local function PaintText(text, color)
+    text.color = color
+    text.fs:SetTextColor(unpack(color))
+    if text.kind == 'count' then
+        text.counter:SetColors(color, text.fullColor)
+    end
+end
+
+---@param text CDMIconText
+local function ResetText(text)
+    if text.binding then
+        text.binding:SetToDefaults()
+    end
+    if text.counter then
+        text.counter:Clear()
+    end
+    text.kind = 'static'
+    text.fs:Hide()
+end
+
+-- Count --
+
+-- Stand in for the tokens until the text's format is built
+CDM.COUNT_TOKENS = { dotted = '\002', enemies = '\003' }
+
+local DOTTED = CDM.COUNT_TOKENS.dotted
+
+-- What a previewed count shows
+local PREVIEW_DOTTED = 2
+local PREVIEW_ENEMIES = 5
+
+---@param text CDMIconText
+local function WriteCount(text)
+    local previewing = CDM.IsPreviewingLayer(text.layer)
+    text.countPreviewed = previewing
+    local total, dotted = PREVIEW_ENEMIES, PREVIEW_DOTTED ---@type number, number?
+    if not previewing then
+        total, dotted = text.counter:GetCount()
+    end
+    if total == 0 then
+        text.fs:SetText('')
+        CDM:RefitText(text.layer.owner)
+        return
+    end
+
+    local count = 0
+    if text.fullColor then
+        local color = text.color
+        args[1], args[2], args[3] = color[1] * 255, color[2] * 255, color[3] * 255
+        if not previewing then
+            args[1], args[2], args[3] = text.counter:GetColor()
+        end
+        count = 3
+    end
+    for _, token in ipairs(text.order) do
+        count = count + 1
+        args[count] = token == DOTTED and dotted or total
+    end
+    text.fs:SetFormattedText(text.format, unpack(args, 1, count))
+    CDM:RefitText(text.layer.owner)
+end
+
+-- Hidden for good without a condition that shows it, so nothing gets built for it
+---@param text CDMIconText
+---@param display CDMDisplay
+---@return boolean
+local function CanShow(text, display)
+    if text.element.Enabled then return true end
+
+    for _, condition in ipairs(display.Conditions) do
+        for _, change in ipairs(condition.changes) do
+            local name, sub = CDM:SplitProperty(change.property or '')
+            if name == 'visible' and sub then
+                local element, ordinal = CDM.ConditionRegions.SubElement(display, sub)
+                if element and element.type == 'text' and ordinal == text.ordinal then return true end
+            end
+        end
+    end
+    return false
+end
+
+---@param text CDMIconText
+---@param raw string
+---@param layer CDMLayer
+local function ConfigureCount(text, raw, layer)
+    if text.binding then
+        text.binding:SetToDefaults()
+    end
+    local element, display = text.element, layer.owner.display
+    ---@cast element -nil
+    text.kind, text.source, text.layer = 'count', nil, layer
+    text.canShow = CanShow(text, display)
+
+    -- The game writes a time and stacks itself, so neither fits in here
+    local order = {}
+    raw = gsub(gsub(raw, '%%%d*%.?[pts]', ''), '%%', '%%%%')
+    local pattern = gsub(gsub(raw, '[\002\003]', function(token)
+        order[#order + 1] = token
+        return token == DOTTED and '%.0f' or '%d'
+    end), LITERAL_PERCENT, '%%%%')
+    text.order = order
+    text.fullColor = element.UseAllDottedColor and element.AllDottedColor or nil
+    text.format = text.fullColor and '|cff%02x%02x%02x' .. pattern .. '|r' or pattern
+
+    local counter = text.counter
+    if not counter then
+        counter = NRSKNUI:NewAuraCounter(text.fs:GetParent(), function() WriteCount(text) end)
+        text.counter = counter
+    end
+    counter:SetColors(text.color, text.fullColor)
+    SyncCounter(text)
+
+    local trigger = display.Triggers[text.countFrom]
+    local spellIDs = CDM:GetAuraSpellIDs(trigger)
+    if spellIDs then
+        counter:SetCount(spellIDs, trigger.OwnOnly, trigger.CountEnemies)
+    else
+        counter:Clear()
+    end
+    WriteCount(text)
 end
 
 -- Configure --
@@ -107,14 +248,25 @@ local tokenText ---@type CDMIconText
 ---@return string?
 local function TokenValue(index, name)
     local owner = tokenLayer.owner
+    local triggers = owner.display.Triggers
     local slot = index or tokenLayer.index
-    local trigger = owner.display.Triggers[slot]
-    local tokens = trigger and CDM.TriggerTypes[trigger.Type].Tokens
-    local read = tokens and tokens[name]
-    if not read then return nil end
+    if not index and CDM.COUNT_TOKENS[name] then
+        -- The layer showing a count is seldom the one that counts
+        slot = CDM.GetCountTrigger(triggers) or slot
+    end
+    local trigger = triggers[slot]
+    local triggerType = trigger and CDM.TriggerTypes[trigger.Type]
+    local read = triggerType and triggerType.Tokens and triggerType.Tokens[name]
+    local countToken = triggerType and triggerType.Counts and CDM.COUNT_TOKENS[name]
+    if not (read or countToken) then return nil end
 
     tokenText.tokenSources = tokenText.tokenSources or {}
     tokenText.tokenSources[slot] = true
+    if countToken then
+        -- A text counts for the first trigger it names
+        tokenText.countFrom = tokenText.countFrom or slot
+        return tokenText.countFrom == slot and countToken or ''
+    end
     local source = owner.layers[slot]
     return source and read(source) or ''
 end
@@ -132,12 +284,20 @@ local function ConfigureText(text, element, spellName, layer, triggers)
     text.usesName = strfind(element.Text, '%%n') ~= nil
     text.usesUnit = strfind(element.Text, UNIT_NAME_PATTERN) ~= nil
     text.abbreviate, text.valueCurve, text.percent, text.colorsByValue, text.curveMax = nil, nil, nil, nil, nil
-    text.colorCurve, text.tokenSources = nil, nil
+    text.colorCurve, text.tokenSources, text.countFrom = nil, nil, nil
 
     local own = triggers[layer.index]
     tokenLayer, tokenText = layer, text
     local raw = NRSKNUI:ExpandText(element, spellName, own and CDM:GetTriggerTexture(own), triggers, CDM, layer.unitGUID,
         TokenValue)
+    if text.countFrom then
+        ConfigureCount(text, raw, layer)
+        return
+    end
+    if text.counter then
+        text.counter:Clear()
+    end
+
     local hasDuration, hasCharges, source = NRSKNUI:ClassifyText(raw)
     if source == layer.index or not (hasDuration or hasCharges) then
         source = nil
@@ -320,6 +480,17 @@ local function UpdateText(text, from)
             local color = UnitPowerPercent('player', from.powerType --[[@as Enum.PowerType]], false, text.valueCurve) --[[@as colorRGBA]]
             text.fs:SetTextColor(color:GetRGBA())
         end
+    elseif text.kind == 'count' then
+        SyncCounter(text)
+        -- Built before it shows, as that has to wait for combat to end
+        local previewing = CDM.IsPreviewingLayer(text.layer)
+        if text.canShow and text.layer.owner.shown and not previewing then
+            text.counter:Prepare()
+        end
+        -- The counter writes the live one
+        if previewing ~= text.countPreviewed then
+            WriteCount(text)
+        end
     end
 end
 
@@ -372,8 +543,8 @@ function CDM:StyleTextCopy(layer, ordinal, copy, parent, name, triggers)
     local fs = copy.fs
     fs:SetFontStyle(element, element.FontSize, nil, nil, true)
     NRSKNUI:PlaceText(fs, element, layer.isBar and layer.Bar or layer, TextPin(layer, element))
-    fs:SetTextColor(unpack(element.Color))
-    fs:SetShown(element.Enabled)
+    PaintText(copy, element.Color)
+    ShowText(copy, element.Enabled)
 
     triggers = triggers or layer.owner.display.Triggers
     ConfigureText(copy, element, name or self:GetTriggerName(triggers[layer.index]) or '', layer, triggers)
@@ -486,7 +657,10 @@ end
 CDM.Text = {
     Acquire = AcquireText,
     Configure = ConfigureText,
+    Paint = PaintText,
     Pin = TextPin,
+    Reset = ResetText,
+    Show = ShowText,
     TIME_SCALES = TIME_SCALES,
     TimeCurve = TimeCurve,
 }

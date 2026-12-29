@@ -391,11 +391,14 @@ function CDM.ConformShowOn(trigger)
     end
 end
 
+-- The types following an aura's spells
+local AURA_SPELL_TYPES = { aura = true, auraoverlay = true, debuffCount = true }
+
 ---A custom aura goes by its own first ID, not one left from a Cooldown Manager pick
 ---@param trigger CDMTrigger
 ---@return number?
 function CDM:GetTriggerSpell(trigger)
-    if trigger.Type == 'aura' or trigger.Type == 'auraoverlay' then
+    if AURA_SPELL_TYPES[trigger.Type] then
         if trigger.Source == 'custom' then
             return trigger.SpellIDs and trigger.SpellIDs[1]
         end
@@ -682,6 +685,23 @@ local function HasReadableTrigger(display)
     return false
 end
 
+---Whether a trigger has a say in when the display shows, a count only when no other has
+---@param display CDMDisplay
+---@param index number
+---@return boolean
+function CDM.TriggerDecides(display, index)
+    local triggerTypes = CDM.TriggerTypes
+    local triggerType = triggerTypes[display.Triggers[index].Type]
+    if triggerType.Secret then return false end
+    if not triggerType.Counts then return true end
+
+    for _, trigger in ipairs(display.Triggers) do
+        local other = triggerTypes[trigger.Type]
+        if not (other.Secret or other.Counts) then return false end
+    end
+    return true
+end
+
 -- A rule that wants no readable trigger active never shows
 ---@param display CDMDisplay
 ---@return boolean
@@ -707,7 +727,8 @@ function CDM:SelectLayer(frame, display)
     for i, trigger in ipairs(triggers) do
         local triggerType = self.TriggerTypes[trigger.Type]
         local wanted = not rule or RuleWants(rule, i)
-        if not triggerType.Secret then
+        -- A Custom rule can still ask for a count
+        if CDM.TriggerDecides(display, i) or (rule and triggerType.Counts) then
             if triggerType.IsActive(frame.layers[i], trigger) then
                 if wanted then
                     first = first or i

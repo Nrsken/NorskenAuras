@@ -517,8 +517,8 @@ end
 ---@param display CDMDisplay
 ---@return CDMCheck
 function CDM:NewActivationCheck(display)
-    for index, trigger in ipairs(display.Triggers) do
-        if not self.TriggerTypes[trigger.Type].Secret then
+    for index in ipairs(display.Triggers) do
+        if self.TriggerDecides(display, index) then
             return { trigger = index, variable = 'active', value = true }
         end
     end

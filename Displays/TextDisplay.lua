@@ -47,6 +47,8 @@ local function CanBeSecret(text, triggers)
     text = gsub(gsub(text, '%%%%', LITERAL_PERCENT), UNIT_NAME_PATTERN, '')
     for index, name in gmatch(text, '%%(%d*)%.?(%a+)') do
         local first = strsub(name, 1, 1)
+        if CDM.COUNT_TOKENS[name] and CDM.GetCountTrigger(triggers) then return true end
+
         local plain, some, all = Reads(triggers, tonumber(index), name)
         if not plain and (some or first == 'n') then return true end
         -- Times, values and charges can be secret or are written by the engine

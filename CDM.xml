@@ -31,6 +31,7 @@
     <Script file="Triggers\Power.lua" />
     <Script file="Triggers\Aura.lua" />
     <Script file="Triggers\AuraSounds.lua" />
+    <Script file="Triggers\DebuffCount.lua" />
     <Script file="Displays\Bar.lua" />
     <Script file="Triggers\Special.lua" />
     <Script file="Triggers\Cast.lua" />

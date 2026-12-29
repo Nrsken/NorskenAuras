@@ -7,7 +7,9 @@ local L = NRSKNUI.Libs.AL
 local Theme = NRSKNUI.Theme
 local rowH = Theme.rowHeight
 
+local gmatch = string.gmatch
 local CopyTable = CopyTable
+local tonumber = tonumber
 local sort = table.sort
 local ipairs = ipairs
 local min = math.min
@@ -137,6 +139,34 @@ local function GlowRows(card, element, set, mixed)
     })
 end
 
+---@param text string
+---@param display CDMDisplay
+---@return boolean dotted it holds %dotted
+---@return string? problem why it can't count
+local function CheckCount(text, display)
+    local triggers = display.Triggers
+    local dotted, from, problem = false, nil, nil
+    for index, name in gmatch(text, '%%(%d*)%.?(%a+)') do
+        if CDM.COUNT_TOKENS[name] then
+            dotted = dotted or name == 'dotted'
+            local slot = tonumber(index) or CDM.GetCountTrigger(triggers)
+            local trigger = slot and triggers[slot]
+            from = from or slot
+            if not (trigger and CDM.TriggerTypes[trigger.Type].Counts) then
+                problem = L['Only an Enemy Debuff Count trigger fills in %dotted and %enemies.']
+            elseif slot ~= from then
+                problem = L['A text counts for one trigger only. Add a second text for the other.']
+            end
+        end
+    end
+
+    local hasDuration, hasCharges = NRSKNUI:ClassifyText(text)
+    if from and not problem and (hasDuration or hasCharges) then
+        problem = L["A count can't share a text with a time or stacks. Add a second text for it."]
+    end
+    return dotted, problem
+end
+
 -- Sub elements --
 
 ---The shared sub element list plus the CDM's own: glows, ticks, aura overlays between rows,
@@ -197,6 +227,7 @@ local function SubElements(card, page, icons, apply, triggerChip)
         pipName = CDM.PIP_NAMES[powerType or false],
         isValue = DisplayTab.IsValueTrigger,
         codes = NRSKNUI.CDMOptions.TextSections,
+        checkCount = first.type ~= 'auragroup' and CheckCount or nil,
         dropped = CDM:DroppedAuraTexts(first),
         rows = function(_, _, element, set, mixed, key)
             if element.type == 'glow' then
@@ -241,4 +272,5 @@ local function SubElements(card, page, icons, apply, triggerChip)
     })
 end
 
+DisplayTab.CheckCount = CheckCount
 DisplayTab.SubElements = SubElements

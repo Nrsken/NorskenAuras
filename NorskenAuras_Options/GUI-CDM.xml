@@ -19,6 +19,7 @@
     <Script file="Triggers\Glow.lua" />
     <Script file="Triggers\Known.lua" />
     <Script file="Triggers\Aura.lua" />
+    <Script file="Triggers\DebuffCount.lua" />
     <Script file="Triggers\Special.lua" />
     <Script file="Triggers\Stat.lua" />
     <Script file="Triggers\LootSpec.lua" />

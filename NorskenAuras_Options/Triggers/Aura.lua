@@ -21,6 +21,8 @@ local pairs = pairs
 local GetMaxStacks = C_Spell.GetSpellMaxCumulativeAuraApplications
 local GetSpellName = C_Spell.GetSpellName
 
+local CooldownViewerCategory = Enum.CooldownViewerCategory
+
 local Shared = NRSKNUI.CDMOptions
 local AURA_BAR_MODES = Shared.AURA_BAR_MODES
 local SPELL_SOURCES = Shared.SPELL_SOURCES
@@ -42,6 +44,8 @@ TextCodes.aura = {
     tips = { casterName = L['Only works as a text of its own.'] },
 }
 TextCodes.auraoverlay = TextCodes.aura
+
+local AURA_CATEGORIES = { CooldownViewerCategory.TrackedBuff, CooldownViewerCategory.TrackedBar }
 
 -- The Placeholder checkbox, an aura trigger's, a Specials tracker's and a GCD trigger's
 ---@param display CDMDisplay
@@ -183,6 +187,53 @@ local function SpeakerButton(trigger, id)
     }
 end
 
+-- Where the aura's spells come from and their picker, an aura trigger's and a debuff count's
+---@param card KajiGUIFluentCard
+---@param typeRow KajiGUIFluentRow
+---@param display CDMDisplay
+---@param trigger CDMTrigger
+---@param id string
+---@param apply fun(part: NorskenCore.Apply)
+---@param rowButton NorskenCore.SpellListRowButton? on each spell of a Custom list
+---@return KajiGUIFluentRow row half filled by the picker, empty under a Custom list
+local function AuraSpellRows(card, typeRow, display, trigger, id, apply, rowButton)
+    typeRow:Dropdown(L['Source'], {
+        width = 0.5,
+        options = SPELL_SOURCES,
+        value = trigger.Source,
+        callback = function(value)
+            trigger.Source = value
+            apply(Apply.All)
+            card:Rebuild()
+        end,
+    })
+
+    if trigger.Source == 'custom' then
+        local source = SpellList:ArraySource(trigger, function() return trigger.SpellIDs or {} end, function(ids)
+            trigger.SpellIDs = ids[1] and ids or nil
+        end, function()
+            apply(Apply.All)
+            card:Rebuild()
+        end)
+        source.rowButton = rowButton
+        SpellList:BuildAdd(card, source)
+        SpellList:BuildList(card, source)
+        -- The list ends flush, so the rule brings its own gap
+        card:Separator(nil, { inSection = true, height = 16 })
+        return card:Row(rowH)
+    end
+
+    local auraRow = card:Row(rowH)
+    auraRow:Dropdown(L['Aura'], {
+        width = 0.5,
+        tooltip = L["Auras Blizzard's Cooldown Manager tracks for your current spec."],
+        options = CatalogueOptions(AURA_CATEGORIES),
+        value = trigger.CooldownID,
+        callback = CataloguePicker(trigger, display, id, apply),
+    })
+    return auraRow
+end
+
 ---@param card KajiGUIFluentCard
 ---@param typeRow KajiGUIFluentRow
 ---@param display CDMDisplay
@@ -190,48 +241,14 @@ end
 ---@param id string
 ---@param apply fun(part: NorskenCore.Apply)
 function TriggerRows.aura(card, typeRow, display, trigger, id, apply)
-    local Category = Enum.CooldownViewerCategory
     local function set(key, value)
         trigger[key] = value
         apply(Apply.All)
     end
 
-    typeRow:Dropdown(L['Source'], {
-        width = 0.5,
-        options = SPELL_SOURCES,
-        value = trigger.Source,
-        callback = function(value)
-            set('Source', value)
-            card:Rebuild()
-        end,
-    })
-
-    -- custom: the spell list, then Unit beside Aura Type; the catalogue keeps Aura beside Unit
+    -- Unit sits beside Aura Type under a Custom list and beside the picker otherwise
     local custom = trigger.Source == 'custom'
-    local auraRow, mineRow
-    if custom then
-        local source = SpellList:ArraySource(trigger, function() return trigger.SpellIDs or {} end, function(ids)
-            trigger.SpellIDs = ids[1] and ids or nil
-        end, function()
-            apply(Apply.All)
-            card:Rebuild()
-        end)
-        source.rowButton = SpeakerButton(trigger, id)
-        SpellList:BuildAdd(card, source)
-        SpellList:BuildList(card, source)
-        -- the list ends flush, so the rule brings its own gap; inSection keeps it in the trigger's section
-        card:Separator(nil, { inSection = true, height = 16 })
-        auraRow = card:Row(rowH)
-    else
-        auraRow = card:Row(rowH)
-        auraRow:Dropdown(L['Aura'], {
-            width = 0.5,
-            tooltip = L["Auras Blizzard's Cooldown Manager tracks for your current spec."],
-            options = CatalogueOptions({ Category.TrackedBuff, Category.TrackedBar }),
-            value = trigger.CooldownID,
-            callback = CataloguePicker(trigger, display, id, apply),
-        })
-    end
+    local auraRow = AuraSpellRows(card, typeRow, display, trigger, id, apply, SpeakerButton(trigger, id))
     auraRow:Dropdown(L['Unit'], {
         width = 0.5,
         options = AuraTriggers.UnitOptions,
@@ -251,7 +268,7 @@ function TriggerRows.aura(card, typeRow, display, trigger, id, apply)
         callback = function(value) set('Base', value) end,
     })
 
-    mineRow = custom and card:Row(rowH) or typeRow
+    local mineRow = custom and card:Row(rowH) or typeRow
     mineRow:Checkbox(L['Cast by Me'], {
         width = 0.5,
         value = trigger.OwnOnly,
@@ -304,4 +321,5 @@ TriggerRows.auraoverlay = TriggerRows.aura
 
 -- Exports --
 
+Shared.AuraSpellRows = AuraSpellRows
 Shared.PlaceholderCheckbox = PlaceholderCheckbox

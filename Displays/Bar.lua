@@ -3,6 +3,9 @@ local NRSKNUI = _G.NorskenAuras
 ---@class CDMModule
 local CDM = NRSKNUI:GetModule('CDM')
 local ConfigureText = CDM.Text.Configure
+local PaintText = CDM.Text.Paint
+local ResetText = CDM.Text.Reset
+local ShowText = CDM.Text.Show
 
 local issecretvalue = issecretvalue
 local CreateFrame = CreateFrame
@@ -650,11 +653,7 @@ function CDM:StylePips(layer)
     local count = layer.pipCount
     for _, pip in ipairs(layer.pips) do
         for _, text in pairs(pip.texts) do
-            if text.binding then
-                text.binding:SetToDefaults()
-            end
-            text.kind = 'static'
-            text.fs:Hide()
+            ResetText(text)
         end
         for _, border in pairs(pip.borders) do
             border:Hide()
@@ -681,7 +680,7 @@ function CDM:StylePips(layer)
             local own = layer.texts[textOrdinal]
             own.eachPip = each
             if each then
-                own.fs:Hide()
+                ShowText(own, false)
                 for i = 1, count do
                     local pip = layer.pips[i]
                     local text = pip.texts[textOrdinal]
@@ -691,9 +690,9 @@ function CDM:StylePips(layer)
                     end
                     text.fs:SetFontStyle(element, element.FontSize, nil, nil, true)
                     NRSKNUI:PlaceText(text.fs, element, pip)
-                    text.fs:SetTextColor(unpack(element.Color))
+                    PaintText(text, element.Color)
                     ConfigureText(text, element, spellName, layer, triggers)
-                    text.fs:SetShown(element.Enabled)
+                    ShowText(text, element.Enabled)
                 end
             end
         elseif element.type == 'border' then

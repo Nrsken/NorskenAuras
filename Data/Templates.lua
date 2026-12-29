@@ -148,6 +148,7 @@ CDM.TRIGGER_TEMPLATES = {
     -- The same keys, as an aura beside other triggers becomes an overlay in place
     aura        = { Type = 'aura', Source = 'cdm', Unit = 'player', OwnOnly = true, Slot = 0 },
     auraoverlay = { Type = 'auraoverlay', Source = 'cdm', Unit = 'player', OwnOnly = true, Slot = 0 },
+    debuffCount = { Type = 'debuffCount', Source = 'cdm', OwnOnly = true, CountEnemies = 'group' },
     item        = { Type = 'item', Item = 'trinket1', HidePassive = true, ShowOn = 'always', ShowNotOwned = false },
     timer       = { Type = 'timer', Duration = 8 },
     gcd         = { Type = 'gcd' },
@@ -174,20 +175,21 @@ CDM.AURA_TRIGGERS = { aura = true, auraoverlay = true, special = true }
 -- A text has no aura button to draw an aura through
 CDM.DISPLAY_TRIGGERS = {
     icon = {
-        'spell', 'glow', 'known', 'usable', 'totem', 'aura', 'auraoverlay', 'item', 'timer', 'gcd', 'event',
-        'stat', 'lootSpec', 'prey', 'durability', 'faction', 'currency', 'pet', 'conditions',
+        'spell', 'glow', 'known', 'usable', 'totem', 'aura', 'auraoverlay', 'debuffCount', 'item', 'timer', 'gcd',
+        'event', 'stat', 'lootSpec', 'prey', 'durability', 'faction', 'currency', 'pet', 'conditions',
     },
     bar = {
         'cast', 'power', 'aura', 'stat', 'prey', 'durability', 'faction', 'currency', 'pet', 'conditions',
-        'viewerbar', 'spell', 'glow', 'known', 'usable', 'totem', 'item', 'timer', 'gcd', 'event', 'auraoverlay', 'special',
+        'viewerbar', 'spell', 'glow', 'known', 'usable', 'totem', 'item', 'timer', 'gcd', 'event', 'auraoverlay',
+        'debuffCount', 'special',
     },
     text = {
-        'spell', 'glow', 'known', 'usable', 'totem', 'power', 'stat', 'cast', 'item', 'timer', 'gcd', 'event',
-        'lootSpec', 'prey', 'durability', 'faction', 'currency', 'pet', 'conditions',
+        'spell', 'glow', 'known', 'usable', 'totem', 'debuffCount', 'power', 'stat', 'cast', 'item', 'timer', 'gcd',
+        'event', 'lootSpec', 'prey', 'durability', 'faction', 'currency', 'pet', 'conditions',
     },
     texture = {
-        'spell', 'glow', 'known', 'usable', 'totem', 'aura', 'power', 'stat', 'cast', 'item', 'timer', 'gcd', 'event',
-        'lootSpec', 'prey', 'durability', 'faction', 'currency', 'pet', 'conditions',
+        'spell', 'glow', 'known', 'usable', 'totem', 'aura', 'debuffCount', 'power', 'stat', 'cast', 'item', 'timer',
+        'gcd', 'event', 'lootSpec', 'prey', 'durability', 'faction', 'currency', 'pet', 'conditions',
     },
 }
 

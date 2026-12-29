@@ -134,6 +134,7 @@
 ---@field Unit string?
 ---@field OwnOnly boolean?
 ---@field Base string? custom aura triggers, 'HELPFUL' or 'HARMFUL'
+---@field CountEnemies NorskenCore.AuraCountMode? debuff count triggers, whose nameplates count
 ---@field branches NorskenCore.AuraTriggerBranch[]? custom aura triggers
 ---@field Slot number? aura overlays: the trigger it lies over
 ---@field Placeholder boolean? a lone aura holds its place while missing, a GCD trigger between GCDs, a totem trigger without its totem

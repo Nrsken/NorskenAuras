@@ -3,6 +3,7 @@ local NRSKNUI = _G.NorskenAuras
 ---@class CDMModule
 local CDM = NRSKNUI:GetModule('CDM')
 local TriggerTypes = CDM.TriggerTypes
+local ShowText = CDM.Text.Show
 local L = NRSKNUI.Libs.AL
 
 local GetCombatRatingBonus = GetCombatRatingBonus
@@ -198,7 +199,7 @@ local function StyleGates(layer, statLayer, gated)
             gate.texts[i] = copy
             if copy then
                 -- A condition's Visible stays on the original between changes
-                copy.fs:SetShown(layer.texts[i].fs:IsShown())
+                ShowText(copy, layer.texts[i].fs:IsShown())
             end
         end
 

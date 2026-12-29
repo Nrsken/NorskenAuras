@@ -4,6 +4,9 @@ local NRSKNUI = _G.NorskenAuras
 local CDM = NRSKNUI:GetModule('CDM')
 local ConfigureText = CDM.Text.Configure
 local AcquireText = CDM.Text.Acquire
+local PaintText = CDM.Text.Paint
+local ResetText = CDM.Text.Reset
+local ShowText = CDM.Text.Show
 local TextPin = CDM.Text.Pin
 
 local CreateObjectPool = CreateObjectPool
@@ -129,6 +132,9 @@ local function ResetIcon(_, frame)
             layer.timerTicker = nil
         end
         CDM:ReleaseAuraLayer(layer)
+        for _, text in ipairs(layer.texts) do
+            ResetText(text)
+        end
     end
     CDM:ResetConditions(frame)
     if frame.animator then
@@ -177,8 +183,8 @@ local function StyleLayer(layer, style, subRegions, spellName, triggers)
             local fs = text.fs
             fs:SetFontStyle(element, element.FontSize, nil, nil, true)
             NRSKNUI:PlaceText(fs, element, layer.isBar and layer.Bar or layer, TextPin(layer, element))
-            fs:SetTextColor(unpack(element.Color))
-            fs:SetShown(element.Enabled)
+            PaintText(text, element.Color)
+            ShowText(text, element.Enabled)
             ConfigureText(text, element, spellName, layer, triggers)
             if text.source then
                 layer.sourced = true
@@ -190,11 +196,7 @@ local function StyleLayer(layer, style, subRegions, spellName, triggers)
     end
 
     for i = textCount + 1, #layer.texts do
-        local text = layer.texts[i]
-        if text.binding then
-            text.binding:SetToDefaults()
-        end
-        text.fs:Hide()
+        ResetText(layer.texts[i])
     end
     layer.textCount = textCount
     CDM:BindLayerTexts(layer, true)

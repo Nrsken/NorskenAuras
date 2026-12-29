@@ -3,6 +3,8 @@ local NRSKNUI = _G.NorskenAuras
 ---@class CDMModule
 local CDM = NRSKNUI:GetModule('CDM')
 local ICON_DIVIDERS = CDM.IconDividers
+local PaintText = CDM.Text.Paint
+local ShowText = CDM.Text.Show
 
 --[[
 Everything a condition can change on a display and how to put it back
@@ -67,8 +69,10 @@ end
 ---@param name 'visible'|'subColor'
 ---@param value any
 local function PaintRegion(element, region, name, value)
-    if name == 'visible' then
-        (region.fs or region):SetShown(value == true)
+    if name == 'visible' and element.type == 'text' then
+        ShowText(region, value == true)
+    elseif name == 'visible' then
+        region:SetShown(value == true)
     elseif element.type == 'text' then
         -- A color curve beats SetTextColor, so clear it while a condition's color holds
         local curve = region.colorCurve
@@ -79,7 +83,7 @@ local function PaintRegion(element, region, name, value)
                 region.binding:ClearTextColorCurve()
             end
         end
-        region.fs:SetTextColor(unpack(value))
+        PaintText(region, value)
     else
         for _, edge in ipairs(region.edges) do
             edge:SetColorTexture(unpack(value))

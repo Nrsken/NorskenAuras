@@ -17,6 +17,7 @@ local ipairs = ipairs
 local Shared = NRSKNUI.CDMOptions
 local Applier = Shared.Applier
 local LinkedAuraTrigger = Shared.LinkedAuraTrigger
+local LinkedCountTrigger = Shared.LinkedCountTrigger
 local NormalizeAuraTypes = Shared.NormalizeAuraTypes
 local TRIGGER_GROUPS = Shared.TRIGGER_GROUPS
 local TRIGGER_LISTS = Shared.TRIGGER_LISTS
@@ -53,7 +54,9 @@ local function BuildTriggerTab(page, id)
         local combined, hasAura = {}, false
         for i, trigger in ipairs(triggers) do
             hasAura = hasAura or CDM.AURA_TRIGGERS[trigger.Type] == true
-            if trigger.Type ~= 'auraoverlay' then
+            -- A count has no say beside others either, but a Custom rule can ask for it
+            local counts = CDM.TriggerTypes[trigger.Type].Counts and not CDM.TriggerDecides(display, i)
+            if trigger.Type ~= 'auraoverlay' and (not counts or display.Activation == 'custom') then
                 combined[#combined + 1] = i
             end
         end
@@ -211,7 +214,12 @@ local function BuildTriggerTab(page, id)
                 local function SetType(value)
                     if value == trigger.Type then return end
                     Edit(function()
-                        local new = (value == 'aura' or value == 'auraoverlay') and LinkedAuraTrigger(display) or CDM:NewTrigger(value)
+                        local new
+                        if value == 'debuffCount' then
+                            new = LinkedCountTrigger(display)
+                        else
+                            new = (value == 'aura' or value == 'auraoverlay') and LinkedAuraTrigger(display) or CDM:NewTrigger(value)
+                        end
                         new.Type = value
                         triggers[index] = new
                         -- A Specials bar shows its earlier casts as ticks, so it starts with one

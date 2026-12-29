@@ -139,6 +139,7 @@ function DisplayTab:Build(page, iconIds, apply, refreshTree, triggerChip, opts)
                     main = true,
                     isValue = DisplayTab.IsValueTrigger,
                     codes = NRSKNUI.CDMOptions.TextSections,
+                    checkCount = DisplayTab.CheckCount,
                 })
             end
             Heading(card, L['Layout'])

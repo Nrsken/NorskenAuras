@@ -12,6 +12,7 @@ local Reopen = Shared.Reopen
 local format = string.format
 local tinsert = table.insert
 local tremove = table.remove
+local CopyTable = CopyTable
 local floor = math.floor
 local sort = table.sort
 local ipairs = ipairs
@@ -28,6 +29,7 @@ local TRIGGER_NAMES = {
     totem       = L['Totem'],
     aura        = L['Aura'],
     auraoverlay = L['Aura Overlay'],
+    debuffCount = L['Enemy Debuff Count'],
     item        = L['Item'],
     timer       = L['Cast Timer'],
     gcd         = L['Global Cooldown'],
@@ -223,6 +225,27 @@ local function LinkedAuraTrigger(display)
     end
 end
 
+-- A new debuff count for the debuff the display already tracks
+---@param display table
+---@return table trigger
+local function LinkedCountTrigger(display)
+    local source = LinkedAuraTrigger(display)
+    for _, trigger in ipairs(display.Triggers) do
+        if (trigger.Type == 'aura' or trigger.Type == 'auraoverlay') and CDM:GetAuraBase(trigger) == 'HARMFUL' then
+            source = trigger
+            break
+        end
+    end
+
+    local new = CDM:NewTrigger('debuffCount')
+    if source then
+        new.Source, new.OwnOnly = source.Source, source.OwnOnly
+        new.CooldownID, new.SpellID = source.CooldownID, source.SpellID
+        new.SpellIDs = source.SpellIDs and CopyTable(source.SpellIDs)
+    end
+    return new
+end
+
 -- Every Cooldown Manager spell in these categories, unknown ones dimmed at the end
 ---@param categories number[] Enum.CooldownViewerCategory values
 ---@return table[] options
@@ -341,6 +364,7 @@ Shared.CatalogueOptions = CatalogueOptions
 Shared.CataloguePicker = CataloguePicker
 Shared.ITEMS = ITEMS
 Shared.LinkedAuraTrigger = LinkedAuraTrigger
+Shared.LinkedCountTrigger = LinkedCountTrigger
 Shared.NormalizeAuraTypes = NormalizeAuraTypes
 Shared.PositionConfig = PositionConfig
 Shared.RenameForSpell = RenameForSpell

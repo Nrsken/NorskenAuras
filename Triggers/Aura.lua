@@ -2,11 +2,13 @@
 local NRSKNUI = _G.NorskenAuras
 ---@class CDMModule
 local CDM = NRSKNUI:GetModule('CDM')
-local TriggerTypes = CDM.TriggerTypes
-local IsPreviewing = CDM.IsPreviewingLayer
-local PreviewDuration = CDM.PreviewDuration
-local PREVIEW_LENGTH = CDM.PREVIEW_LENGTH
 local PREVIEW_PANDEMIC = CDM.PREVIEW_PANDEMIC
+local PreviewDuration = CDM.PreviewDuration
+local IsPreviewing = CDM.IsPreviewingLayer
+local PREVIEW_LENGTH = CDM.PREVIEW_LENGTH
+local TriggerTypes = CDM.TriggerTypes
+local PaintText = CDM.Text.Paint
+local ShowText = CDM.Text.Show
 local QUESTION_MARK = NRSKNUI.QuestionMarkTexture
 local L = NRSKNUI.Libs.AL
 
@@ -15,8 +17,8 @@ local format = string.format
 local tconcat = table.concat
 local tostring = tostring
 local GetTime = GetTime
-local wipe = table.wipe
 local sort = table.sort
+local wipe = table.wipe
 local ceil = math.ceil
 local ipairs = ipairs
 local unpack = unpack
@@ -74,8 +76,8 @@ local function PaintStandIn(layer, display, style, changes, textsShown)
                 visible = textsShown and element.Enabled
             end
             local text = layer.texts[texts]
-            text.fs:SetShown(visible)
-            text.fs:SetTextColor(unpack(color))
+            ShowText(text, visible)
+            PaintText(text, color)
         end
     end
 end
@@ -296,7 +298,9 @@ TriggerTypes.aura = {
             for index, element in ipairs(display.SubRegions) do
                 if element.type == 'text' then
                     ordinal = ordinal + 1
-                    layer.texts[ordinal].fs:SetShown(active['sub.' .. index .. '.visible'] == true)
+                    local text = layer.texts[ordinal]
+                    -- The base's layer shows the counts
+                    ShowText(text, active['sub.' .. index .. '.visible'] == true and text.kind ~= 'count')
                 end
             end
             CDM:BindLayerTexts(layer)
