@@ -380,6 +380,7 @@ function CDM:StyleIcon(frame, display, style)
     for i = count + 1, #frame.layers do
         local layer = frame.layers[i]
         self:SetLayerTimer(layer, nil)
+        self:ReleaseAuraLayer(layer)
         layer:Hide()
     end
     frame.layerCount = count

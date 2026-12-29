@@ -301,11 +301,17 @@ function CDM:ConfigureAuraLayer(layer, trigger, spellIDs)
     layer.auraRefs = aura.slots[1].refs
 end
 
----Stop a layer's aura display, its trigger is no longer an aura or its icon is pooled
+---Stop a layer's aura display, it has no aura to show any more or its icon is pooled
 ---@param layer CDMLayer
 function CDM:ReleaseAuraLayer(layer)
     -- A slot still waiting for combat to end has a key but no button
     layer.auraKey, layer.auraConfigured = nil, nil
+    -- A hidden container stops updating, so its button could hold a chain slot open
+    local chain, refs = layer.owner.chainGroup, layer.auraRefs
+    if chain and refs and refs.button then
+        chain:UnwatchAuraButton(layer.owner.id, refs.button)
+    end
+    layer.auraRefs, layer.auraTrigger, layer.auraSourced = nil, nil, nil
     if layer.aura then
         layer.aura:Release()
     end

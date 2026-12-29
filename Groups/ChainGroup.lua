@@ -492,6 +492,22 @@ function ChainMixin:WatchAuraButton(key, button)
     SizeChain(self)
 end
 
+---Stop measuring an aura button its layer gave up
+---@param key string
+---@param button table
+function ChainMixin:UnwatchAuraButton(key, button)
+    local record = self.records[key]
+    local probe = record and record.auraProbes[button]
+    if not probe then return end
+
+    record.auraProbes[button] = nil
+    probe:ClearAllPoints()
+    probe:Hide()
+    SizeRecord(record, Padding(self))
+    PlaceChain(self)
+    SizeChain(self)
+end
+
 ---What a bar with a minimum width hangs its ends off, the wider of the row and that minimum
 ---@param bar CDMPlaced
 ---@param minWidth number
