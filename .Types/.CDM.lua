@@ -147,6 +147,7 @@
 ---@field barThickness number? bar displays: the bar's cross size, a tick's automatic length
 ---@field tickSets CDMTickSet[] bar displays, one per tick sub element
 ---@field autoTicks number[]? bar displays: where the trigger puts Automatic ticks
+---@field tickScale number? bar displays: the bar's last plain maximum, which At Value ticks count to
 ---@field Bar CDMBar? bar displays: the status bar beside the icon
 ---@field value number? value triggers: what %p shows
 ---@field max number? value triggers: what %t shows

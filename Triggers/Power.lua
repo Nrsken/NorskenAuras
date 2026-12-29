@@ -424,6 +424,7 @@ TriggerTypes.power = {
         end
         layer.autoTicks = ticks
         CDM:DrawTicks(layer)
+        CDM:SetTickScale(layer, layer.max) -- SetLayerValue does this on an unsplit bar
 
         -- Power Color from the unit frames' palette, runes by spec, Stagger by band in Update
         CDM:SetIconTexture(layer, nil)

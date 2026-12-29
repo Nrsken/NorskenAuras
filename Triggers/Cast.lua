@@ -317,7 +317,7 @@ end
 
 ---@param layer CDMLayer
 local function ClearExtras(layer)
-    layer.max = nil
+    CDM:SetTickScale(layer, nil)
     CDM:SetLayerTicks(layer, nil)
     CDM:SetBarLatency(layer, nil, false)
 end
@@ -349,11 +349,11 @@ TriggerTypes.cast = {
     Update = function(layer, style, trigger)
         if cast.castBarID and Matches(trigger) then
             layer.duration = cast.duration
-            layer.max = cast.total -- At Value ticks are seconds into the cast
             CDM:SetLayerTimer(layer, cast.duration, cast.kind == 'channel' and CDM.BAR_REMAINING or CDM.BAR_ELAPSED)
             CDM:SetIconTexture(layer, cast.texture)
             CDM:SetLayerName(layer, cast.name or '')
             if layer.isBar then
+                CDM:SetTickScale(layer, cast.total) -- At Value ticks are seconds into the cast
                 CDM:SetLayerTicks(layer, cast.kind == 'empower' and cast.stages or cast.ticks)
                 local latency = trigger.ShowLatency and cast.kind ~= 'empower' and cast.total and cast.total > 0 and cast.latency / cast.total or nil
                 CDM:SetBarLatency(layer, latency, cast.kind == 'channel', style.LatencyColor)

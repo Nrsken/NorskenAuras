@@ -365,6 +365,7 @@ function CDM:SetLayerValue(layer, value, maxValue, sparkAlpha)
     layer.Bar:SetMinMaxValues(0, maxValue, interpolation)
     layer.Bar:SetValue(value, interpolation)
     layer.Bar.spark:SetAlpha(sparkAlpha or 0)
+    self:SetTickScale(layer, maxValue)
 end
 
 -- Progress source --
@@ -720,7 +721,7 @@ local PREVIEW_CASTS = { 2 / 3, 1 / 3 }
 -- Over the aura button's fill, which sits a few levels into its host
 local CAST_TICK_LEVEL = 20
 
--- A tick element's places as fractions of the bar, At Value reads the trigger's max
+-- A tick element's places as fractions of the bar
 ---@param layer CDMLayer
 ---@param element NorskenCore.SubElement
 ---@return number[]
@@ -741,8 +742,8 @@ local function TickFractions(layer, element)
     end
     local scale = 100
     if element.Placement == 'value' then
-        scale = layer.max
-        if scale == nil or issecretvalue(scale) or scale <= 0 then
+        scale = layer.tickScale
+        if not scale or scale <= 0 then
             return NO_TICKS
         end
     end
@@ -882,6 +883,18 @@ function CDM:StyleTicks(layer, subRegions)
     for i = count + 1, #sets do
         sets[i].element = nil
     end
+    -- The trigger sets its own again, another type may set none
+    layer.autoTicks, layer.tickScale = nil, nil
+    self:DrawTicks(layer)
+end
+
+---What At Value ticks count to, the bar's own maximum
+---@param layer CDMLayer
+---@param scale number? a secret one keeps the last, as Lua can't place a tick by it
+function CDM:SetTickScale(layer, scale)
+    if issecretvalue(scale) or layer.tickScale == scale then return end
+
+    layer.tickScale = scale
     self:DrawTicks(layer)
 end
 
@@ -901,7 +914,7 @@ local stackFractions = {} -- [max stacks] = the place of every stack but the las
 ---@param trigger CDMTrigger
 function CDM:SetStackTicks(layer, trigger)
     local maxStacks = layer.isBar and trigger.BarMode == 'stacks' and self:GetMaxStacks(layer, trigger) or nil
-    layer.max = maxStacks
+    self:SetTickScale(layer, maxStacks)
     local fractions = maxStacks and stackFractions[maxStacks]
     if maxStacks and not fractions then
         fractions = {}
