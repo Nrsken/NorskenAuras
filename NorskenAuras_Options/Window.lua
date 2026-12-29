@@ -25,21 +25,7 @@ window = GUI:CreateGUIWindow({
     size = { 950, 700 },
     minSize = { 800, 700 },
     defaultPage = PAGE,
-    logo = {
-        layers = {
-            {
-                texture = NRSKNUI.Media.Logo,
-                glow = NRSKNUI.Media.LogoGlow,
-                size = 40,
-                anchor = { 'LEFT', 'LEFT', -8, 1 },
-                color = 'accent',
-                alpha = 1,
-            },
-        },
-        title = 'Norsken',
-        titleAccent = NRSKNUI.shortName,
-        version = NRSKNUI:GetVersionText(),
-    },
+    logo = SharedPages:WindowLogo(NRSKNUI),
     state = {
         load = function()
             return NRSKNUI.db.global.GUIState
