@@ -376,9 +376,11 @@ function CDM:SetParent(id, parentId, first)
     self:KeepPlace(id, parentId)
     display.order = nil
     display.parent = parentId
+    if parentId then
+        self:ConformMatchWidth(display, Store())
+    end
+    self:DropBadAnchors()
     if not parentId then return end
-
-    self:ConformMatchWidth(display, Store())
 
     local ordered = first and { id } or {}
     for _, child in ipairs(self:GetChildren(parentId)) do
@@ -409,6 +411,7 @@ function CDM:MoveNextTo(id, targetId, position)
     display.parent = parentId
     display.order = nil
     self:ConformMatchWidth(display, Store())
+    self:DropBadAnchors()
 
     local ordered = {}
     for _, child in ipairs(self:GetChildren(parentId)) do
@@ -632,10 +635,14 @@ function CDM:Duplicate(id)
 
     local ids = {}
     local newId = CopySubtree(id, ids)
-    -- A bar follows the copy of its group when that was copied too
+    -- A bar and an anchored display follow the copy of the other one when that was copied too
     for _, copiedId in pairs(ids) do
         local copied = self:Get(copiedId)
         copied.MatchWidth = ids[copied.MatchWidth] or copied.MatchWidth
+        local anchorId = CDM.GetAnchorId(copied.ParentFrame)
+        if anchorId and ids[anchorId] then
+            copied.ParentFrame = CDM.MapAnchor(copied.ParentFrame, ids)
+        end
     end
 
     local copy = self:Get(newId)
@@ -672,6 +679,8 @@ function CDM:Delete(id, keepChildren)
         end
     end
 
+    -- While its frame is up, so what's anchored to it can stay where it is
+    self:DropBadAnchors(id)
     self:Release(id)
     self:ForgetSoundUsers(id)
     Store()[id] = nil
@@ -740,6 +749,7 @@ local function CopyPart(source, target, part)
         CDM:ConformMatchWidth(target, Store())
         CDM:ConformAnimation(target)
     end
+    CDM:DropBadAnchors()
 end
 
 -- A part only goes where it fits whole

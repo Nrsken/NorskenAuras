@@ -24,7 +24,7 @@ local pairs = pairs
 
 -- Placing --
 
----Give a display its box for the window, where its position lives and how it re-applies
+---Give a placed display its box for the window and bring along what's anchored to it
 ---@param frame Frame
 ---@param id string
 ---@param locked boolean|string? something else places it, so it only selects; a string says what
@@ -40,6 +40,8 @@ function CDM:RegisterAnchor(frame, id, locked, fixedX)
         fixedX = fixedX,
         yKey = fixedX and 'MatchYOffset' or nil,
     })
+    self:MoveDisplayAnchor(id)
+    self:RefreshFollowers(id)
 end
 
 ---A static group's frame is a small handle, this is the area of what hangs off it
@@ -53,7 +55,7 @@ function CDM:GetGroupBounds(id)
     local base = UIParent:GetEffectiveScale()
 
     for _, leaf in ipairs(self:GetLeaves(id)) do
-        local frame = self.icons[leaf] or self.containers[leaf] or self:GetAuraHost(leaf)
+        local frame = self:GetDisplayFrame(leaf)
         if frame and frame:IsShown() then
             local x, y, width, height = NRSKNUI:GetSafeRect(frame)
             -- Empty slots keep a sliver of size and an icon holding an aura can have a secret one
@@ -211,6 +213,7 @@ function CDM:Place(frame, id, display, point)
             local edge, groupEdge = above and 'BOTTOM' or 'TOP', above and 'TOP' or 'BOTTOM'
             local y = position.MatchYOffset + extraY
             frame:SetParent(parent and self.containers[display.parent] or UIParent)
+            self.anchoredTo[id] = nil
             frame:ClearAllPoints()
 
             local minWidth = position.MatchMinWidth
@@ -251,6 +254,8 @@ function CDM:Place(frame, id, display, point)
     elseif display.MatchWidth then
         frame:NCSetSize(display.Style.Width, display.Style.Height)
     end
+
+    self:HangDisplay(id, display)
 
     -- Inside a group it hangs off the group's frame
     if parent then
@@ -301,7 +306,7 @@ end
 function CDM:KeepPlace(id, parentId)
     local display = self:Get(id)
     local position = display and display.Position
-    local frame = self.containers[id] or self.icons[id] or self:GetAuraHost(id)
+    local frame = self:GetDisplayFrame(id)
     if not (position and frame) then return end
     -- Anchored to its frame or nameplate, wherever its group goes
     if display.anchorFrameType == 'SELECTFRAME' or display.anchorFrameType == 'NAMEPLATE' then return end
@@ -330,12 +335,17 @@ local standby = {} ---@type table<string, string>
 local groupStates = {} ---@type table<string, CDMLoadState>
 
 ---Whether a display hangs off a nameplate, where nothing can be measured
----By itself or through a group it's in
+---By itself, through a group it's in or through the display it's anchored to
 ---@param display CDMDisplay?
 ---@return boolean
 function CDM:OnNameplate(display)
     while display do
-        if display.anchorFrameType == 'NAMEPLATE' and not self:IsDynamic(display.parent) then return true end
+        if not self:IsDynamic(display.parent) then
+            local anchorType = display.anchorFrameType
+            if anchorType == 'NAMEPLATE' then return true end
+            local anchorId = anchorType == 'SELECTFRAME' and CDM.GetAnchorId(display.ParentFrame)
+            if anchorId and self:OnNameplate(self:Get(anchorId)) then return true end
+        end
         display = display.parent and self:Get(display.parent)
     end
     return false

@@ -46,6 +46,7 @@ local function PlaceIcon(frame, id, display)
         -- The group a bar matched before lets go of it
         CDM:DropSpan(frame)
         CDM.matchedBars[id] = nil
+        CDM.anchoredTo[id] = nil
         group:AttachChild(frame, id, display.order)
         -- It can have been on a nameplate by itself
         NRSKNUI:UpdateNameplateAnchors()
@@ -188,6 +189,8 @@ function CDM:Release(id)
     end
 
     self:ReleaseAuraGroup(id)
+    self.anchoredTo[id] = nil
+    self:MoveDisplayAnchor(id)
     self.displayShown[id] = nil
     self.loadStates[id] = nil
     Anchors:Unregister(id)
@@ -276,6 +279,8 @@ end
 
 -- Parents before children, so each finds the frame it hangs off
 local function BuildEverything()
+    CDM:CutOldAnchors()
+
     local containers = {}
     for key in pairs(CDM.db.Displays) do
         if CDM:IsGroup(key) then

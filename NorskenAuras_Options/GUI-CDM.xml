@@ -12,6 +12,7 @@
     <Script file="Tabs\DisplaySettings\Build.lua" />
     <Script file="Tabs\Conditions.lua" />
     <Script file="Shared.lua" />
+    <Script file="FrameNames.lua" />
     <Script file="Data\Factions.lua" />
     <Script file="Triggers\Triggers.lua" />
     <Script file="Triggers\Spell.lua" />

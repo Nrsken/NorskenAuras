@@ -101,12 +101,6 @@ local function AuraLayerLines(lines, frame, display, i)
     end
 end
 
----@param id string
----@return Frame?
-local function RuntimeFrame(id)
-    return CDM.containers[id] or CDM.icons[id] or CDM:GetAuraHost(id)
-end
-
 -- Its item, power type or spell
 ---@param trigger CDMTrigger
 ---@return string
@@ -137,7 +131,7 @@ local function Verdict(id)
         return state .. ': ' .. tostring(reason)
     end
 
-    local frame = RuntimeFrame(id)
+    local frame = CDM:GetDisplayFrame(id)
     if not frame then
         return 'loaded, but not built'
     end
@@ -254,7 +248,7 @@ local function DebugLines(id)
     lines[#lines + 1] = '  Preview: ' .. (PREVIEW_NAMES[CDM:GetPreview(id)] or '?')
 
     local container, icon = CDM.containers[id], CDM.icons[id]
-    local frame = RuntimeFrame(id)
+    local frame = CDM:GetDisplayFrame(id)
     if not frame then
         lines[#lines + 1] = '  Frame: not built'
         return lines
@@ -271,7 +265,7 @@ local function DebugLines(id)
             lines[#lines + 1] = '  none'
         end
         for _, child in ipairs(children) do
-            local childFrame = RuntimeFrame(child.key)
+            local childFrame = CDM:GetDisplayFrame(child.key)
             lines[#lines + 1] = format('  %s (%s, %s): frame %s', child.text, child.key, CDM:Get(child.key).type,
                 childFrame and (childFrame:IsShown() and 'shown' or 'hidden') or 'not built')
         end

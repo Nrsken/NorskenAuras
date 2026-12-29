@@ -192,6 +192,7 @@ function CDM:Export(id)
     for _, copy in pairs(d) do
         self:ConformMatchWidth(copy, d)
     end
+    CDM.ConformAnchors(d)
 
     -- The sounds its spells play go with it
     local sounds = {}
@@ -572,6 +573,7 @@ local function ValidateTree(d, root)
         end
         CDM:ConformMatchWidth(display, d)
     end
+    CDM.ConformAnchors(d)
 end
 
 -- Imported sounds keep what makes sense, the rest is dropped
@@ -672,6 +674,10 @@ local function Differences(old, new, isRoot, matches, into)
             -- A group only the import has is always a difference
             local match = MatchHere(new.MatchWidth, matches)
             if old.MatchWidth ~= match or new.MatchWidth and not match then
+                into[FieldCategory(key, isRoot)] = true
+            end
+        elseif key == 'ParentFrame' then
+            if old.ParentFrame ~= CDM.MapAnchor(new.ParentFrame, matches) then
                 into[FieldCategory(key, isRoot)] = true
             end
         elseif not Equal(old[key], new[key]) then
@@ -814,6 +820,7 @@ local function ImportAsCopy(payload)
         local display = store[id]
         display.parent = d[key].parent and ids[d[key].parent]
         display.MatchWidth = MatchHere(display.MatchWidth, ids)
+        display.ParentFrame = CDM.MapAnchor(display.ParentFrame, ids)
     end
 
     store[ids[root]].order = nil
@@ -853,6 +860,7 @@ local function ImportAsUpdate(plan, picked)
         for _, key in ipairs(plan.added) do
             local copy = store[ids[key]]
             copy.MatchWidth = MatchHere(copy.MatchWidth, ids)
+            copy.ParentFrame = CDM.MapAnchor(copy.ParentFrame, ids)
         end
     end
 
@@ -867,9 +875,11 @@ local function ImportAsUpdate(plan, picked)
         end
         for field in pairs(keys) do
             if not INTERNAL[field] and field ~= 'Style' and picked[FieldCategory(field, key == root)] then
-                -- MatchWidth holds an import key, so it needs the id that key got here
+                -- These hold an import key, so they need the id that key got here
                 if field == 'MatchWidth' then
                     old.MatchWidth = MatchHere(new.MatchWidth, ids)
+                elseif field == 'ParentFrame' then
+                    old.ParentFrame = CDM.MapAnchor(new.ParentFrame, ids)
                 else
                     old[field] = Copy(new[field])
                 end
@@ -950,6 +960,7 @@ local function ImportAsUpdate(plan, picked)
             CDM:ConformAnimation(display)
         end
     end
+    CDM.ConformAnchors(store)
 end
 
 ---Add or update displays from a planned import, the caller refreshes what shows

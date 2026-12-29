@@ -574,4 +574,5 @@ L['Only an Enemy Debuff Count trigger fills in %dotted and %enemies.'] = true
 L['Nameplate'] = true
 L['Target'] = true
 L['It shows while the unit has a nameplate.'] = true
+L["A frame's name, or NorskenAuras: and the name of a display."] = true
 L["%s keeps its spot on a nameplate, even while it isn't showing. An aura group closes the gaps."] = true

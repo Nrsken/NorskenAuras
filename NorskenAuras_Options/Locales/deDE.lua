@@ -481,4 +481,5 @@ L['Only an Enemy Debuff Count trigger fills in %dotted and %enemies.'] = "Nur ei
 L['Nameplate'] = "Namensplakette"
 L['Target'] = "Ziel"
 L['It shows while the unit has a nameplate.'] = "Wird angezeigt, solange die Einheit eine Namensplakette hat."
+L["A frame's name, or NorskenAuras: and the name of a display."] = "Der Name eines Frames oder NorskenAuras: und der Name einer Anzeige."
 L["%s keeps its spot on a nameplate, even while it isn't showing. An aura group closes the gaps."] = "%s behält seinen Platz auf einer Namensplakette, auch wenn es nicht angezeigt wird. Eine Aura-Gruppe schließt die Lücken."

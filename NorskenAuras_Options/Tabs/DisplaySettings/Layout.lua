@@ -131,6 +131,7 @@ local function PositionAndSize(card, page, style, set, mixed, displays, apply, m
                 end
             end
             if key == 'MatchWidth' then
+                CDM:DropBadAnchors()
                 apply(Apply.Animation)
             end
             apply(Apply.Layout) -- A bar's Place reads its group, the group re-places its bars after each layout
@@ -223,12 +224,19 @@ local function PositionAndSize(card, page, style, set, mixed, displays, apply, m
         if any(function(d) return d.anchorFrameType == 'SELECTFRAME' end) then
             local gui = page.gui
             local frameRow = card:Row(rowH)
-            local frameBox = frameRow:EditBox(L['Frame'], {
+            local names = NRSKNUI.CDMOptions.FrameNames(displays)
+            local frameBox
+            frameBox = frameRow:EditBox(L['Frame'], {
                 width = 0.5,
                 conditions = { freeGroup },
-                value = display.ParentFrame or '',
+                tooltip = names.tooltip,
+                value = names.describe(display.ParentFrame),
                 mixed = placed({ 'ParentFrame' }),
-                callback = function(text) place({ 'ParentFrame' }, text ~= '' and text or nil) end,
+                callback = function(text)
+                    local frameName = names.read(text) or display.ParentFrame
+                    frameBox:SetValue(names.describe(frameName))
+                    place({ 'ParentFrame' }, frameName, Apply.Layout)
+                end,
             })
             frameRow:Button(L['Select Frame'], {
                 width = 0.5,
@@ -240,11 +248,11 @@ local function PositionAndSize(card, page, style, set, mixed, displays, apply, m
                     chooser:Start(function(frameName, isPreview)
                         if not frameName then return end
 
-                        frameBox:SetValue(frameName)
+                        frameBox:SetValue(names.describe(frameName))
                         if not isPreview then
-                            place({ 'ParentFrame' }, frameName)
+                            place({ 'ParentFrame' }, frameName, Apply.Layout)
                         end
-                    end, display.ParentFrame or '')
+                    end, display.ParentFrame, names.find)
                 end,
             })
 

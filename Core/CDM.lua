@@ -144,6 +144,7 @@ function CDM:OnInitialize()
     for _, display in pairs(self.db.Displays) do
         self:ConformMatchWidth(display, self.db.Displays)
     end
+    CDM.ConformAnchors(self.db.Displays)
     if not self.db.OutlinesFollowGlobal then
         for _, display in pairs(self.db.Displays) do
             if display.Style and display.Style.TimerText then
@@ -165,6 +166,7 @@ function CDM:OnInitialize()
     self.displayShown = {} ---@type table<string, boolean>
     self.loadStates = {} ---@type table<string, CDMLoadState>
     self.matchedBars = {} ---@type table<string, string>
+    self.anchoredTo = {} ---@type table<string, string>
     self.roleGroups = {} ---@type table<string, string>
     self.spareStatic = {} ---@type Frame[]
     self.spareDynamic = {} ---@type NorskenCore.DynamicGroup[]

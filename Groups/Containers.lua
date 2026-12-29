@@ -106,6 +106,7 @@ function CDM:BuildContainer(id)
         ---@cast frame NorskenCore.DynamicGroup
         frame.onLayout = function()
             self:PlaceMatchedBars(id)
+            self:RefreshFollowers(id)
         end
 
         frame:SetConfig(display.Layout)

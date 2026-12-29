@@ -176,6 +176,17 @@ local function NextFlip(check, frame, now)
     end
 end
 
+-- Whether a display hangs off a frame that isn't ours, through its groups and links too
+---@param display CDMDisplay
+---@return boolean
+local function OnPickedFrame(display)
+    local anchorId = CDM.GetAnchorId(display.ParentFrame)
+    if display.anchorFrameType == 'SELECTFRAME' and display.ParentFrame ~= 'UIParent' then
+        if not anchorId or OnPickedFrame(CDM:Get(anchorId)) then return true end
+    end
+    return display.parent ~= nil and OnPickedFrame(CDM:Get(display.parent))
+end
+
 ---@param frame CDMIcon
 ---@param display CDMDisplay
 local function PlaceOffset(frame, display)
@@ -191,13 +202,9 @@ local function PlaceOffset(frame, display)
 
     -- Hung off a picked frame it can join a protected anchor family,
     -- so it waits for combat to end
-    local current = display
-    while current do
-        if current.anchorFrameType == 'SELECTFRAME' and current.ParentFrame and current.ParentFrame ~= 'UIParent' then
-            NRSKNUI:RunWhenSafe(frame.placeOffset)
-            return
-        end
-        current = current.parent and CDM:Get(current.parent)
+    if OnPickedFrame(display) then
+        NRSKNUI:RunWhenSafe(frame.placeOffset)
+        return
     end
     frame.placeOffset()
 end

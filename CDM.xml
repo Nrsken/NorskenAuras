@@ -6,6 +6,7 @@
     <Script file="Core\Visibility.lua" />
     <Script file="Core\Blizzard.lua" />
     <Script file="Core\Placement.lua" />
+    <Script file="Core\DisplayAnchors.lua" />
     <Script file="Core\Debug.lua" />
     <Script file="Core\Commands.lua" />
     <Script file="Groups\Containers.lua" />

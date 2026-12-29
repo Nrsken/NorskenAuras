@@ -31,6 +31,7 @@ function NorskenAuras:NewModule(name, ...) end
 ---@field displayShown table<string, boolean> each built icon and aura group, shown by load or preview
 ---@field loadStates table<string, CDMLoadState> the same displays, as the last load pass read them
 ---@field matchedBars table<string, string> each built bar's MatchWidth, while it has one
+---@field anchoredTo table<string, string> the display each placed one is anchored to, while it is
 ---@field roleGroups table<string, string> the group holding each anchor role, kept while a bar matches one
 ---@field spareStatic Frame[]
 ---@field spareDynamic NorskenCore.DynamicGroup[]

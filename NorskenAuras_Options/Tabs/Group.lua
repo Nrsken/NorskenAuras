@@ -101,6 +101,7 @@ local function BuildGroupTab(page, id)
                 tooltip = L['Unit frames and bars set to Class Primary or Class Secondary follow the loaded group with this role. Give one group per class or spec the Primary role.'],
                 callback = function(value)
                     display.UFAnchor = value ~= 'none' and value or nil
+                    CDM:DropBadAnchors()
                     ScheduleAnchorUpdate()
                 end,
             })

@@ -105,6 +105,7 @@ end
 ---@return table
 local function PositionConfig(id)
     local display = CDM:Get(id)
+    ---@cast display -nil
     local dynamic = display.type == 'dynamicgroup'
     local frame = dynamic and CDM.containers[id]
     return {
@@ -113,6 +114,7 @@ local function PositionConfig(id)
         showAnchorFrameType = not CDM:IsDynamic(display.parent),
         showStrata = display.parent == nil,
         showNameplate = true,
+        frameNames = Shared.FrameNames({ display }),
         -- A dynamic group's saved AnchorFrom was never read, so its pick has a key of its own
         dbKeys = dynamic and { selfPoint = 'SelfPoint' } or nil,
         defaults = dynamic and { selfPoint = frame and CDM:GroupPoint(frame, display) } or nil,
